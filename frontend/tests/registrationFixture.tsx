@@ -1,0 +1,42 @@
+import React, { useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import PhraseRegistration from '../src/PhraseRegistration'
+import PracticeSession from '../src/PracticeSession'
+import { savePhrase } from '../src/phraseStorage'
+import type { StoredPhrase } from '../src/phraseStorage'
+import '../src/index.css'
+import '../src/App.css'
+
+const calls = { suggestions: 0, classifications:0, materials: 0, english: '',choice:'' }
+const panel = document.createElement('pre')
+panel.setAttribute('role', 'status')
+const refresh = () => { panel.textContent = JSON.stringify(calls) }
+document.body.append(panel); refresh()
+window.fetch = async (input, init) => {
+  const body = JSON.parse(String(init?.body))
+  if (String(input).endsWith('/suggest')) {
+    calls.suggestions++; refresh()
+    return Response.json({main:{english:'I ended up not going.',explanation:'最終的な結果を表します。'},alternatives:[{english:'In the end, I did not go.',explanation:'結論を強調します。'}]})
+  }
+  if(String(input).endsWith('/classify')){
+    calls.classifications++;refresh()
+    const pattern=body.english.includes('ended up')
+    return Response.json({practiceType:pattern?'pattern':'reaction',targetExpression:pattern?'end up + -ing':body.english,replaceablePart:pattern?'動名詞句':'',explanation:'学びたい使い方に合わせて変更できます。',example:pattern?'I ended up buying it.':body.english})
+  }
+  calls.materials++; calls.english=body.english;calls.choice=body.learning_choice?.practiceType??''; refresh()
+  const reaction=(body.learning_choice?.practiceType??(body.english==='That makes sense.'?'reaction':'pattern'))==='reaction'
+  const ended=body.english.includes('ended up')
+  const structure=body.learning_choice?.targetExpression??(reaction?body.english:ended?'end up + -ing':'In the end + clause')
+  const believe=body.english.includes('believe')
+  const references=believe?['I believe it was Monday.','I believe it was Tuesday.','I believe it was Friday.']:ended?['I ended up buying it.','I ended up staying home.','I ended up changing my mind.']:['In the end, I bought it.','In the end, I stayed at a hotel.','In the end, I chose the train.']
+  return Response.json({english:body.english,explanation:reaction?'納得を伝えるリアクションです。':'最終的な結果を表します。',practiceType:body.learning_choice?.practiceType??(reaction?'reaction':'pattern'),target_forms:reaction?[]:[believe?'i believe':ended?'ended up':'in the end'],targetExpression:structure,sentence_practice:{prompt:'相手に返答しましょう。',reference:body.english},variations:[1,2,3].map((i)=>({prompt:reaction?`説明を理解した場面${i}で納得を伝えましょう。`:`応用場面${i}を英語で伝えましょう。`,reference:reaction?body.english:references[i-1],structure})),conversation_practice:{context:'同僚と予定を話している',partner:'Does that work for you?',prompt:'返答しましょう。',reference:body.english}})
+}
+const values = new Map<string,string>()
+const storage={getItem:(key:string)=>values.get(key)??null,setItem:(key:string,value:string)=>{values.set(key,value)}}
+let failSave=new URLSearchParams(location.search).has('failSave')
+export function Fixture() {
+  const [phrase,setPhrase]=useState<StoredPhrase>()
+  return <div className="app"><main className="main"><p className="form-note">ASA-25 モック検証 · 実API呼び出しなし</p>{phrase?<PracticeSession phrase={phrase} onHome={()=>setPhrase(undefined)}/>:<PhraseRegistration onSave={(draft)=>{if(failSave){failSave=false;throw new Error('Mock quota error')}return savePhrase(storage,draft)}} onHome={()=>{}} onPractice={setPhrase}/>}</main></div>
+}
+createRoot(document.getElementById('root')!).render(<Fixture />)
+

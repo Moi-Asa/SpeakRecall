@@ -1,0 +1,28 @@
+:root {
+  --color-background: #0a0a0a;
+  --color-text: #ffffff;
+  --color-muted: #a3a3a3;
+  --color-border: #525252;
+  --font-sans: 'Inter', 'Noto Sans JP', sans-serif;
+  --radius: 8px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 48px;
+  --space-6: 64px;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-background);
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--color-text); outline-offset: 5px; }
+h1:focus { outline: none; }

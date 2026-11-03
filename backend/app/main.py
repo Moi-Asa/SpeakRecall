@@ -1,0 +1,158 @@
+import asyncio
+import time
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
+
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import ValidationError
+
+from app.config import Settings
+from app.cloud import SupabaseGateway, CardInput, ReviewInput, AttemptsInput
+from app.diagnostics import PROMPT_VERSION, failure_info, write_failure
+from app.phrases import (GenerateRequest, MaterialsRequest, PhraseSuggestion, ConfirmedMaterials,
+    ExpressionSuggestions, UsageLimiter, failure, generate_suggestion, suggest_expressions,
+    generate_materials, ai_metrics)
+from app.phrases import ClassifyRequest, ClassificationProposal, classify_expression
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings=settings if settings is not None else Settings()
+    app=FastAPI(title='SpeakRecall API',version='0.2.0',docs_url=None if settings.environment=='production' else '/docs',redoc_url=None if settings.environment=='production' else '/redoc',openapi_url=None if settings.environment=='production' else '/openapi.json')
+    app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,
+        allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Accept','Content-Type','Authorization','X-Generation-Id'])
+    cloud=SupabaseGateway(settings)
+    limiter=UsageLimiter(settings.ai_requests_per_hour)
+
+    @app.get('/api/v1/health')
+    def health(): return {'status':'healthy','service':'speakrecall-api'}
+
+    @app.get('/api/v1/access')
+    async def access(request: Request):
+        user=await cloud.user(request,allow_deletion=True)
+        return await cloud.access(user)
+
+    @app.get('/api/v1/ready')
+    async def ready():
+        if settings.environment=='production':
+            status=await cloud.rpc('speakrecall_alpha_status',{'p_user':'00000000-0000-0000-0000-000000000000'})
+            if not status.get('private_enabled'):raise failure(503,'alpha_not_configured','Not ready')
+        return {'status':'ready'}
+
+    @app.post('/api/v1/account/deletion-request')
+    async def request_deletion(request: Request):
+        user=await cloud.user(request,allow_deletion=True)
+        await cloud.rpc('speakrecall_request_deletion',{},user=user)
+        return {'status':'requested'}
+
+    async def ai_request(request, payload, stage, provider):
+        if not settings.supabase_configured and settings.allow_local_ai:
+            # Explicit opt-in for isolated local development/tests only; default is disabled.
+            if not settings.openai_api_key.get_secret_value(): raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
+            limiter.reserve()
+            return await provider(payload,settings)
+        user=await cloud.user(request)
+        if not settings.openai_api_key.get_secret_value(): raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
+        try: job=UUID(request.headers.get('X-Generation-Id',''))
+        except ValueError: raise failure(422,'generation_id_required','新しいカード登録を開始してください。') from None
+        request_id,reservation=await cloud.begin(user,job,stage,payload)
+        if reservation.get('cached'): return reservation['result']
+        metrics={'calls':0,'input':0,'output':0}
+        context=ai_metrics.set(metrics)
+        started=time.monotonic()
+        try:
+            result=await provider(payload,settings)
+            await cloud.finish(request_id,True,result.model_dump(mode='json',by_alias=True),metrics)
+            return result
+        except BaseException as error:
+            record={'request_id':request_id,'stage':stage,'operation':type(payload).__name__,'model':settings.openai_model,
+                    'prompt_version':PROMPT_VERSION,'at':datetime.now(timezone.utc).isoformat(),
+                    'duration_ms':round((time.monotonic()-started)*1000),**failure_info(error)}
+            try: write_failure(record)
+            except Exception: pass  # Diagnostics must never hide the original failure.
+            if isinstance(error,HTTPException) and isinstance(error.detail,dict):
+                error.detail={**error.detail,'request_id':request_id}
+            try: await asyncio.shield(cloud.finish(request_id,False,{'failure':record},metrics))
+            except Exception: pass  # Reservation/lease stays bounded even if accounting is unavailable.
+            raise
+        finally: ai_metrics.reset(context)
+
+    @app.post('/api/v1/phrases/generate',response_model=PhraseSuggestion)
+    async def generate(request: Request,payload: GenerateRequest):
+        return await ai_request(request,payload,'materials',generate_suggestion)
+
+    @app.post('/api/v1/phrases/suggest',response_model=ExpressionSuggestions)
+    async def suggest(request: Request,payload: GenerateRequest):
+        return await ai_request(request,payload,'suggest',suggest_expressions)
+
+    @app.post('/api/v1/phrases/materials',response_model=ConfirmedMaterials)
+    async def materials(request: Request,payload: MaterialsRequest):
+        return await ai_request(request,payload,'materials',generate_materials)
+
+    @app.post('/api/v1/phrases/classify',response_model=ClassificationProposal)
+    async def classify(request: Request,payload: ClassifyRequest):
+        return await ai_request(request,payload,'materials',classify_expression)
+
+    @app.get('/api/v1/usage')
+    async def usage(request: Request):
+        user=await cloud.user(request)
+        return await cloud.rpc('speakrecall_usage',{'p_user':user.id})
+
+    @app.get('/api/v1/cards')
+    async def cards(request: Request,offset: int=0):
+        user=await cloud.user(request)
+        if offset<0: raise failure(422,'invalid_offset','取得位置が不正です。')
+        return await cloud.rest('GET',f'cards?select=*,review_history(count)&order=created_at.desc,id.asc&limit=500&offset={offset}',user=user)
+
+    @app.post('/api/v1/cards')
+    async def create_card(request: Request,data: CardInput):
+        user=await cloud.user(request)
+        try: body=cloud.card_body(data)
+        except ValidationError: raise failure(422,'invalid_materials','教材の形式を確認できませんでした。') from None
+        body['user_id']=user.id
+        # Migration is repeatable without duplicates. The local copy is never removed.
+        if data.legacy_id:
+            from urllib.parse import quote
+            existing=await cloud.rest('GET','cards?select=*&legacy_id=eq.'+quote(data.legacy_id,safe=''),user=user)
+            if existing: return existing[0]
+        result=await cloud.rest('POST','cards',user=user,body=body,prefer='return=representation')
+        return result[0]
+
+    @app.patch('/api/v1/cards/{card_id}')
+    async def edit_card(card_id: UUID,request: Request,data: CardInput):
+        user=await cloud.user(request)
+        try: body=cloud.card_body(data)
+        except ValidationError: raise failure(422,'invalid_materials','教材の形式を確認できませんでした。') from None
+        result=await cloud.rest('PATCH',f'cards?id=eq.{card_id}',user=user,body=body,prefer='return=representation')
+        if not result: raise failure(404,'card_not_found','カードが見つかりません。')
+        return result[0]
+
+    @app.delete('/api/v1/cards/{card_id}')
+    async def delete_card(card_id: UUID,request: Request):
+        user=await cloud.user(request)
+        result=await cloud.rest('DELETE',f'cards?id=eq.{card_id}',user=user,prefer='return=representation')
+        if not result: raise failure(404,'card_not_found','カードが見つかりません。')
+        return {'deleted':str(card_id)}
+
+    @app.post('/api/v1/cards/{card_id}/reviews')
+    async def review(card_id: UUID,request: Request,data: ReviewInput):
+        user=await cloud.user(request)
+        return await cloud.rpc('speakrecall_review',{'p_card':str(card_id),'p_event':str(data.event_id),'p_rating':data.rating,'p_exercise':data.exercise_id},user=user)
+
+    @app.get('/api/v1/cards/{card_id}/attempts')
+    async def attempts(card_id: UUID,request: Request,offset: int=0):
+        user=await cloud.user(request)
+        if offset<0: raise failure(422,'invalid_offset','取得位置が不正です。')
+        return await cloud.rest('GET',f'practice_attempts?card_id=eq.{card_id}&select=*&order=practiced_at.desc,id.desc&limit=50&offset={offset}',user=user)
+
+    @app.post('/api/v1/cards/{card_id}/attempts')
+    async def save_attempts(card_id: UUID,request: Request,data: AttemptsInput):
+        user=await cloud.user(request)
+        await cloud.rpc('speakrecall_attempts',{'p_card':str(card_id),'p_attempts':[item.model_dump(mode='json') for item in data.attempts],'p_complete':data.complete,'p_schedule':data.schedule},user=user)
+        return {'saved':len(data.attempts)}
+
+    return app
+
+
+app=create_app()
+

@@ -1,0 +1,47 @@
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Literal
+from pydantic import model_validator
+
+
+class Settings(BaseSettings):
+    environment: Literal['local','production'] = 'local'
+    supabase_url: str = ''
+    supabase_publishable_key: SecretStr = SecretStr('')
+    supabase_service_role_key: SecretStr = SecretStr('')
+    allow_local_ai: bool = False
+
+    @property
+    def supabase_configured(self) -> bool:
+        return bool(self.supabase_url and self.supabase_publishable_key.get_secret_value() and self.supabase_service_role_key.get_secret_value())
+    openai_api_key: SecretStr = SecretStr('')
+    openai_model: str = 'gpt-4o-mini'
+    ai_timeout_seconds: float = Field(default=20, ge=1, le=60)
+    ai_requests_per_hour: int = Field(default=30, ge=1, le=10000)
+
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+    ]
+
+    @model_validator(mode='after')
+    def production_settings(self):
+        if self.environment=='production':
+            if self.allow_local_ai or not self.supabase_configured or not self.supabase_url.startswith('https://'):
+                raise ValueError('Production requires Supabase HTTPS and authenticated AI')
+            if not self.cors_origins or any(not origin.startswith('https://') or '*' in origin for origin in self.cors_origins):
+                raise ValueError('Production requires explicit HTTPS frontend origins')
+        return self
+
+    model_config = SettingsConfigDict(
+        hide_input_in_errors=True,
+        env_file=Path(__file__).resolve().parents[1] / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+

@@ -1,0 +1,42 @@
+import {sessionHeaders} from './session.ts'
+import type {PhraseSuggestion} from './api'
+import type {PhraseDraft,StoredPhrase,SavedAttempt} from './phraseStorage'
+import {normalizePracticeType} from './practiceTypes.ts'
+import type {PracticeType} from './practiceTypes.ts'
+export type Usage={month:string;limit:number;used:number;api_calls:number;input_tokens:number;output_tokens:number}
+const base=()=> (import.meta.env?.VITE_API_BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')
+async function request(path:string,method='GET',body?:object){
+ const response=await fetch(`${base()}/api/v1/${path}`,{method,headers:{'Content-Type':'application/json',...await sessionHeaders()},...(body?{body:JSON.stringify(body)}:{})})
+ const data=await response.json().catch(()=>null)
+ if(!response.ok)throw new Error(response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。')
+ return data
+}
+export function wireMaterials(material:PhraseSuggestion){
+ return {practiceType:normalizePracticeType(material.practice_type),english:material.english,explanation:material.explanation,targetExpression:material.target_structure,target_forms:material.target_forms??[],sentence_practice:material.sentence_practice,variations:material.variations??[],conversation_practice:material.conversation_practice}
+}
+function normalizeCard(row:Record<string,any>):StoredPhrase{
+ const raw=row.materials
+ const materials:PhraseSuggestion|null=raw?{english:raw.english,explanation:raw.explanation,target_structure:raw.targetExpression??raw.target_structure,target_forms:raw.target_forms,practice_type:raw.practiceType??raw.practice_type,sentence_practice:raw.sentence_practice,variations:raw.variations,conversation_practice:raw.conversation_practice}:null
+ return {id:row.id,japanese:row.japanese,english:row.english,context:row.context,source:row.source,explanation:materials?.explanation??'',materials,createdAt:row.created_at,practiceType:row.practice_type as PracticeType|undefined,targetExpression:row.target_expression,nextReviewAt:row.next_review_at,reviewStep:row.review_step,hasReviewed:Array.isArray(row.review_history)?Number(row.review_history[0]?.count??0)>0:undefined}
+}
+function body(draft:PhraseDraft){return {japanese:draft.japanese,english:draft.english,context:draft.context,source:draft.source??(draft.materials?'ai':'manual'),materials:draft.materials?wireMaterials(draft.materials):null}}
+export async function listCards(){
+ const cards:StoredPhrase[]=[]
+ for(let offset=0;;offset+=500){const page=await request(`cards?offset=${offset}`);cards.push(...page.map(normalizeCard));if(page.length<500)return cards}
+}
+export async function createCard(draft:PhraseDraft,legacyId?:string){return normalizeCard(await request('cards','POST',{...body(draft),...(legacyId?{legacy_id:legacyId}:{})}))}
+export async function editCard(id:string,draft:PhraseDraft){return normalizeCard(await request(`cards/${id}`,'PATCH',body(draft)))}
+export async function deleteCard(id:string){await request(`cards/${id}`,'DELETE')}
+export async function getUsage():Promise<Usage>{return request('usage')}
+export async function submitReview(id:string,rating:string,eventId:string,exerciseId:string){return request(`cards/${id}/reviews`,'POST',{rating,event_id:eventId,exercise_id:exerciseId})}
+export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule})}
+export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{return request(`cards/${id}/attempts?offset=${offset}`)}
+
+export async function requestDeletion(){return request('account/deletion-request','POST',{})}
+
+export type AccessStatus={authenticated:true;private_enabled:boolean;allowed:boolean}
+export async function getAccess():Promise<AccessStatus>{
+ const result=await request('access')
+ if(result?.authenticated!==true||typeof result.allowed!=='boolean'||typeof result.private_enabled!=='boolean')throw new Error('利用権限の確認に失敗しました。')
+ return result
+}
