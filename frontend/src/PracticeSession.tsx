@@ -11,7 +11,7 @@ import { ratings, createInitialState, practiceReducer, planNext, MAX_ATTEMPTS } 
 
 import type { StoredPhrase, SavedAttempt } from './phraseStorage'
 
-const nextLabels = { recall: '元フレーズを確認する', fluency: '同じ構文の応用問題へ', transfer: 'ミニ会話へ進む', repair: '表現を確認する', complete: '練習を完了する' }
+const nextLabels = { recall: '元フレーズを確認する', fluency: '応用問題へ', transfer: 'ミニ会話へ進む', repair: '表現を確認する', complete: '練習を完了する' }
 
 export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, onReview, onComplete, onAttempts, aiAllowed=true,compact=false,sessionOwner,sessionKind='individual',scheduledSession=false }: { onHome: () => void; phrase?: StoredPhrase; onMaterialsUpdated?: (id: string, materials: PhraseSuggestion) => StoredPhrase|Promise<StoredPhrase>; onReview?: (attempt:Attempt,eventId:string)=>Promise<void>; aiAllowed?:boolean;compact?:boolean;sessionOwner?:string;sessionKind?:SessionKind;scheduledSession?:boolean; onComplete?:()=>void;onAttempts?:(attempts:SavedAttempt[],complete:boolean)=>Promise<void> }) {
   const [restored]=useState(()=>phrase&&sessionOwner?restoreSession(browserCheckpointStorage,sessionOwner,sessionKind,phrase,scheduledSession):null)
@@ -49,7 +49,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
         if(onAttempts){
           const records=state.attempts.map((attempt,index)=>{
             const eventId=attemptEventId(sessionId.current,index)
-            return {...(attempt.question_id?{question_id:attempt.question_id,category:attempt.category,grammar:attempt.grammar??null}:{}),event_id:eventId,exercise_id:attempt.exerciseId,input_mode:'flashcard' as const,answer:null,ai_result:null,self_rating:attempt.rating,prompt:attempt.prompt??'',reference:attempt.reference??'',practiced_at:attempt.practicedAt??new Date().toISOString()}
+            return {recall_context:attempt.recall_context,...(attempt.practiceMethods?.length?{practiceMethods:attempt.practiceMethods}:{}),...(attempt.question_id?{question_id:attempt.question_id,category:attempt.category,grammar:attempt.grammar??null}:{}),event_id:eventId,exercise_id:attempt.exerciseId,input_mode:'flashcard' as const,answer:null,ai_result:null,self_rating:attempt.rating,prompt:attempt.prompt??'',reference:attempt.reference??'',practiced_at:attempt.practicedAt??new Date().toISOString()}
           })
           await onAttempts(records,state.phase==='complete')
         }

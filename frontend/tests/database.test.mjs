@@ -13,6 +13,7 @@ before(async()=>{
  await db.exec((await readFile(new URL('../../supabase/migrations/20261103_asa14.sql',import.meta.url),'utf8')).trimStart())
  await db.exec((await readFile(new URL('../../supabase/migrations/20261103_asa16.sql',import.meta.url),'utf8')).trimStart())
  await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa57.sql',import.meta.url),'utf8')).trimStart())
+ await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa60.sql',import.meta.url),'utf8')).trimStart())
 })
 beforeEach(async()=>{await db.exec('reset role;update public.alpha_config set private_enabled=false;update public.profiles set alpha_access=false;truncate public.deletion_requests,public.cards,public.review_history,public.ai_requests,public.ai_jobs,public.ai_usage cascade')})
 after(async()=>{await db.close()})
@@ -179,6 +180,7 @@ test('ASA57 manual/legacy metadata remains nullable and repeating migration pres
  await db.query('select public.speakrecall_attempts_v2($1,$2,true,false)',[card,[attempt]])
  await db.exec('reset role')
  await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa57.sql',import.meta.url),'utf8')).trimStart())
+ await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa60.sql',import.meta.url),'utf8')).trimStart())
  await asUser(a)
  assert.equal((await db.query('select grammar from public.practice_attempts')).rows[0].grammar.primary_skill,'negative')
  const legacy={...attempt,event_id:req,exercise_id:'original'};delete legacy.question_id;delete legacy.category;delete legacy.grammar
@@ -213,4 +215,22 @@ test('ASA59 original and application recall remain separate while completing onl
  assert.equal((await db.query('select count(*)::int n from public.practice_attempts')).rows[0].n,2)
  assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
  assert.deepEqual((await db.query('select category from public.practice_attempts order by category')).rows.map(item=>item.category),['application','original'])
+})
+
+test('ASA60 flexible methods/null grammar and recall conditions are canonical, private and idempotent',async()=>{
+ const first=await taggedCard57()
+ const q={question_id:'q-flex',category:'application',prompt:'お願いを取り消して、自分でやると伝える',reference:"Actually, never mind. I'll do it myself.",grammar:null,practiceMethods:['expansion','context']}
+ await db.query('update public.cards set materials=$1 where id=$2',[{exerciseVersion:2,variations:[q],conversations:[]},card])
+ const item={...first,question_id:q.question_id,exercise_id:card+'-'+q.question_id,prompt:q.prompt,reference:q.reference,grammar:null,practiceMethods:q.practiceMethods,recall_context:'independent'}
+ const save=items=>db.query('select public.speakrecall_attempts_v2($1,$2,true,true)',[card,items])
+ await save([item]);await save([item])
+ assert.deepEqual((await db.query('select practice_methods,grammar,recall_context from public.practice_attempts')).rows[0],{practice_methods:q.practiceMethods,grammar:null,recall_context:'independent'})
+ assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
+ await assert.rejects(save([{...item,practiceMethods:['transformation']}]),/invalid_question/)
+ await assert.rejects(save([{...item,recall_context:'after_reference'}]),/event_conflict/)
+ await assert.rejects(save([{...item,recall_context:'invented'}]),/invalid_question/)
+ await asUser(b);assert.equal((await db.query('select * from public.practice_attempts')).rows.length,0)
+ await assert.rejects(save([item]),/card_not_found/)
+ await db.exec('reset role');await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa60.sql',import.meta.url),'utf8')).trimStart())
+ await asUser(a);assert.equal((await db.query('select recall_context from public.practice_attempts')).rows[0].recall_context,'independent')
 })

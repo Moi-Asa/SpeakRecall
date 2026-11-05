@@ -9,7 +9,7 @@ export type SentencePractice = { prompt: string; reference: string }
 export type VariationPractice = SentencePractice & QuestionMetadata & { structure: string;category?:'application'|null }
 export type ConversationPractice = SentencePractice & QuestionMetadata & { context: string; partner: string;category?:'conversation'|null }
 
-export type PhraseSuggestion = { expressionInsight?: SavedExpressionInsight; english: string; explanation: string; target_structure: string; sentence_practice: SentencePractice; conversation_practice: ConversationPractice; variations?: VariationPractice[]; conversations?: ConversationPractice[]; practice_type?: LegacyPracticeType; target_forms?: string[] }
+export type PhraseSuggestion = { exerciseVersion?:2|null; expressionInsight?: SavedExpressionInsight; english: string; explanation: string; target_structure: string; sentence_practice: SentencePractice; conversation_practice: ConversationPractice; variations?: VariationPractice[]; conversations?: ConversationPractice[]; practice_type?: LegacyPracticeType; target_forms?: string[] }
 export type LearningChoice={practiceType:PracticeType;targetExpression:string;replaceablePart:string}
 export type ClassificationProposal=LearningChoice&{explanation:string;example:string}
 export type ExpressionOption = { insight?: ExpressionInsight|null; english: string; explanation: string }
@@ -75,7 +75,7 @@ export async function suggestExpressions(japanese: string, context: string, sign
 export async function generateMaterials(japanese: string, context: string, english: string, signal: AbortSignal, jobId?: string, learningChoice?:LearningChoice): Promise<PhraseSuggestion> {
   const result = parseMaterials(await post('materials', { japanese, context, english,...(learningChoice?{learning_choice:learningChoice}:{}) }, signal, jobId), japanese)
   if (result.variations?.length !== 5 || result.conversations?.length !== 2) throw new Error('応用5問・会話2問が揃っていません。もう一度生成してください。')
-  if ((result.practice_type === 'pattern' || result.practice_type === 'vocabulary') && !result.target_forms?.length) throw new Error('教材の対象表現を確認できませんでした。もう一度生成してください。')
+  if ((result.exerciseVersion===2||result.practice_type === 'pattern' || result.practice_type === 'vocabulary') && !result.target_forms?.length) throw new Error('教材の対象表現を確認できませんでした。もう一度生成してください。')
   if(learningChoice&&(result.practice_type!==learningChoice.practiceType||result.target_structure!==learningChoice.targetExpression))throw new Error('確認した学び方と生成教材が一致しません。教材は保存していません。')
   if (result.english !== english) throw new Error('確定した英文と生成結果が一致しません。入力した英文は保持されています。')
   return result

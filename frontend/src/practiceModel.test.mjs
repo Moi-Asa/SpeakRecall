@@ -46,7 +46,7 @@ test('cannot skip; rating edits do not duplicate; next resets answer and evaluat
   assert.equal(state.rating,null)
   assert.equal(state.evaluation,null)
   assert.equal(state.phase,'prompt')
-  assert.deepEqual(reduce(state,{type:'restart'}),initialState)
+  assert.deepEqual(reduce(state,{type:'restart'}),{...initialState,referenceSeen:true,recallContext:'after_reference'})
 })
 test('Good keeps the conversation category even with an auxiliary evaluation', () => {
   assert.equal(routePractice('transfer','good','correct',2),'transfer')

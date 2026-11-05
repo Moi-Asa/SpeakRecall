@@ -71,7 +71,7 @@ def test_success_and_server_only_credentials(monkeypatch):
     assert response.status_code == 200
     def legacy_fields(value):
         if isinstance(value,list):return [legacy_fields(item) for item in value]
-        if isinstance(value,dict):return {key:legacy_fields(item) for key,item in value.items() if key not in ('question_id','category','grammar')}
+        if isinstance(value,dict):return {key:legacy_fields(item) for key,item in value.items() if key not in ('question_id','category','grammar','practiceMethods')}
         return value
     assert legacy_fields(response.json()) == SUGGESTION
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
@@ -197,7 +197,7 @@ def test_materials_uses_exact_confirmed_expression(monkeypatch):
     def handler(request):
         body=json.loads(request.content)
         assert json.loads(body["input"])["english"] == SUGGESTION["english"]
-        assert "preserve it EXACTLY" in body["instructions"]
+        assert "preserve confirmed english character for character" in body["instructions"]
         return completed()
     response=client_for(monkeypatch,handler).post("/api/v1/phrases/materials",json={"japanese":"聞き直したい", "english":SUGGESTION["english"]})
     assert response.status_code == 200
@@ -323,9 +323,8 @@ def test_classification_regressions(monkeypatch, english, kind, expected):
     value = classification_fixture(english, kind)
     def handler(request):
         instructions = json.loads(request.content)['instructions']
-        assert 'prioritize pattern' in instructions
-        assert 'not sentence length' in instructions
-        assert 'I ended up not going.' in instructions
+        assert 'NEVER dictate exercise methods' in instructions
+        assert 'No fixed quotas' in instructions
         return completed(value)
     response = client_for(monkeypatch, handler).post('/api/v1/phrases/materials', json={'japanese':'結局行かなかった' if 'ended up' in english else '信じられない', 'english':english})
     assert response.status_code == expected
@@ -369,8 +368,8 @@ def test_short_scene_is_preserved(monkeypatch):
 def test_generation_schema_requires_evidence_and_limits_scene():
     from app.phrases import GeneratedMaterials
     schema = GeneratedMaterials.model_json_schema()
-    assert 'classification' in schema['required']
-    assert schema['properties']['classification'].get('$ref')
+    assert 'classification' not in schema['properties']
+    assert 'practiceMethods' in schema['$defs']['GeneratedVariation']['properties']
     assert schema['$defs']['GeneratedConversation']['properties']['context']['maxLength'] == 80
 
 
@@ -401,7 +400,7 @@ def test_materials_honor_confirmed_learning_choice(monkeypatch,mismatch):
     def handler(request):
         body=json.loads(request.content)
         assert json.loads(body['input'])['learning_choice']==choice
-        assert 'USER CONFIRMED' in body['instructions']
+        assert 'Copy user learning_choice.practiceType' in body['instructions']
         return completed(value)
     response=client_for(monkeypatch,handler).post('/api/v1/phrases/materials',json={'japanese':'結局行かなかった','english':value['english'],'learning_choice':choice})
     assert response.status_code==(502 if mismatch else 200)
@@ -449,7 +448,7 @@ def test_paired_application_answers_survive_api(monkeypatch,kind,english,forms,p
     result['variations']=[{'prompt':prompt,'reference':reference,'structure':target} for prompt,reference in pairs]
     result['conversation_practice'].update(prompt=pairs[-1][0],reference=pairs[-1][1])
     def handler(request):
-        assert 'indivisible question/answer pair' in json.loads(request.content)['instructions']
+        assert "A reference must fulfill its own prompt" in json.loads(request.content)['instructions']
         return completed(result)
     response=client_for(monkeypatch,handler).post('/api/v1/phrases/materials',json={'japanese':'元の日本語','english':english})
     assert response.status_code==200

@@ -50,6 +50,8 @@ class PracticeAttemptInput(BaseModel):
     question_id: str | None = Field(default=None,min_length=1,max_length=200,pattern=r'^[A-Za-z0-9_-]+$')
     category: Literal['original','application','conversation'] | None = None
     grammar: GrammarLabel | None = None
+    practiceMethods: list[Literal['transformation','expansion','context']] | None = Field(default=None,max_length=3)
+    recall_context: Literal['independent','after_reference'] | None = None
 
 
 class AttemptsInput(BaseModel):

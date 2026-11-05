@@ -13,7 +13,7 @@ async function request(path:string,method='GET',body?:object){
  return data
 }
 export function wireMaterials(material:PhraseSuggestion){
- return {expressionInsight:savedInsight(material.expressionInsight,material.english),practiceType:normalizePracticeType(material.practice_type),english:material.english,explanation:material.explanation,targetExpression:material.target_structure,target_forms:material.target_forms??[],sentence_practice:material.sentence_practice,variations:material.variations??[],conversation_practice:material.conversation_practice,...(material.conversations?{conversations:material.conversations}:{})}
+ return {...(material.exerciseVersion?{exerciseVersion:material.exerciseVersion}:{}),expressionInsight:savedInsight(material.expressionInsight,material.english),practiceType:normalizePracticeType(material.practice_type),english:material.english,explanation:material.explanation,targetExpression:material.target_structure,target_forms:material.target_forms??[],sentence_practice:material.sentence_practice,variations:material.variations??[],conversation_practice:material.conversation_practice,...(material.conversations?{conversations:material.conversations}:{})}
 }
 function learningHistory(row:Record<string,any>){
  if(!Array.isArray(row.recent_attempts)&&!Array.isArray(row.recent_reviews))return undefined
@@ -25,7 +25,7 @@ function learningHistory(row:Record<string,any>){
 }
 function normalizeCard(row:Record<string,any>):StoredPhrase{
  const raw=row.materials
- const materials:PhraseSuggestion|null=raw?{...(savedInsight(raw.expressionInsight,raw.english)?{expressionInsight:savedInsight(raw.expressionInsight,raw.english)}:{}),english:raw.english,explanation:raw.explanation,target_structure:raw.targetExpression??raw.target_structure,target_forms:raw.target_forms,practice_type:raw.practiceType??raw.practice_type,sentence_practice:raw.sentence_practice,variations:raw.variations,conversation_practice:raw.conversation_practice,...(raw.conversations?{conversations:raw.conversations}:{})}:null
+ const materials:PhraseSuggestion|null=raw?{...(raw.exerciseVersion?{exerciseVersion:raw.exerciseVersion}:{}),...(savedInsight(raw.expressionInsight,raw.english)?{expressionInsight:savedInsight(raw.expressionInsight,raw.english)}:{}),english:raw.english,explanation:raw.explanation,target_structure:raw.targetExpression??raw.target_structure,target_forms:raw.target_forms,practice_type:raw.practiceType??raw.practice_type,sentence_practice:raw.sentence_practice,variations:raw.variations,conversation_practice:raw.conversation_practice,...(raw.conversations?{conversations:raw.conversations}:{})}:null
  return {id:row.id,japanese:row.japanese,english:row.english,context:row.context,source:row.source,explanation:materials?.explanation??'',materials,createdAt:row.created_at,practiceType:row.practice_type as PracticeType|undefined,targetExpression:row.target_expression,nextReviewAt:row.next_review_at,reviewStep:row.review_step,learningHistory:learningHistory(row),hasReviewed:Array.isArray(row.review_history)?Number(row.review_history[0]?.count??0)>0:undefined}
 }
 function body(draft:PhraseDraft){return {japanese:draft.japanese,english:draft.english,context:draft.context,source:draft.source??(draft.materials?'ai':'manual'),materials:draft.materials?wireMaterials(draft.materials):null}}
@@ -39,7 +39,7 @@ export async function deleteCard(id:string){await request(`cards/${id}`,'DELETE'
 export async function getUsage():Promise<Usage>{return request('usage')}
 export async function submitReview(id:string,rating:string,eventId:string,exerciseId:string){return request(`cards/${id}/reviews`,'POST',{rating,event_id:eventId,exercise_id:exerciseId})}
 export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule,history_version:2})}
-export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{return request(`cards/${id}/attempts?offset=${offset}`)}
+export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{const rows=await request(`cards/${id}/attempts?offset=${offset}`);return rows.map((row:SavedAttempt&{practice_methods?:unknown})=>({...row,...(Array.isArray(row.practice_methods)?{practiceMethods:row.practice_methods}:{})}))}
 
 export async function requestDeletion(){return request('account/deletion-request','POST',{})}
 

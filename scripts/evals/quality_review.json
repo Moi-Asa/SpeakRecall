@@ -1,0 +1,88 @@
+{
+  "scope": "20-expression corpus; 9 curated synthetic regression fixtures (3 per legacy type); matched live Terra comparison on 3 expressions, Luna comparison on 1 expression; intermediate prompt revisions retained separately. Not a 20-expression live benchmark.",
+  "price_source": "https://developers.openai.com/api/docs/pricing?tab=suite",
+  "price_note": "Standard uncached list-price estimate in USD; account invoice/service tier/cache discounts not verified.",
+  "comparisons": [
+    {
+      "id": "never-mind",
+      "before": {
+        "prompt_version": "2026-11-05-expression-insight-v7",
+        "input_tokens": 2182,
+        "output_tokens": 836,
+        "duration_ms": 12406,
+        "estimated_usd_uncached": 0.006362
+      },
+      "after": {
+        "prompt_version": "exercise_v11",
+        "schema_sha256": "542ca3df9c11452557a8ceed9e9acfb3698ba201461453d003b155b593f72f50",
+        "input_tokens": 1973,
+        "output_tokens": 1256,
+        "duration_ms": 18766,
+        "estimated_usd_uncached": 0.008253
+      },
+      "review": {
+        "naturalness": "短い取り消しに自然な後続発話。",
+        "clarity": "日本語で取り消しと追加内容を指示。",
+        "target": "全7問で登録表現を維持。",
+        "diversity": "旧5同一回答から、短答1+異なる続き4へ。",
+        "difficulty": "1〜2文の範囲。単独返答より負荷は上がる。",
+        "tags": "短答grammar=null、追加節に実在する文法、primary_skill=null。",
+        "judgment": "採用（エージェント目視、第三者評価ではない）"
+      }
+    },
+    {
+      "id": "end-up",
+      "before": {
+        "prompt_version": "2026-11-05-expression-insight-v7",
+        "input_tokens": 2188,
+        "output_tokens": 820,
+        "duration_ms": 12328,
+        "estimated_usd_uncached": 0.006288
+      },
+      "after": {
+        "prompt_version": "exercise_v11",
+        "schema_sha256": "542ca3df9c11452557a8ceed9e9acfb3698ba201461453d003b155b593f72f50",
+        "input_tokens": 1979,
+        "output_tokens": 874,
+        "duration_ms": 11859,
+        "estimated_usd_uncached": 0.006349
+      },
+      "review": {
+        "naturalness": "否定・疑問・理由・別場面が自然。",
+        "clarity": "雨、映画、店の混雑など発話内容が具体的。",
+        "target": "全7問にend upの活用形。",
+        "diversity": "理由追加と変形、別場面を併用。",
+        "difficulty": "最長の理由付き文はやや長いが短い2節。",
+        "tags": "gerundを保持、negative/questionのみ主技能を設定。",
+        "judgment": "採用（エージェント目視、第三者評価ではない）"
+      }
+    },
+    {
+      "id": "reluctant",
+      "before": {
+        "prompt_version": "2026-11-05-expression-insight-v7",
+        "input_tokens": 2185,
+        "output_tokens": 882,
+        "duration_ms": 11906,
+        "estimated_usd_uncached": 0.006595
+      },
+      "after": {
+        "prompt_version": "exercise_v11",
+        "schema_sha256": "542ca3df9c11452557a8ceed9e9acfb3698ba201461453d003b155b593f72f50",
+        "input_tokens": 1976,
+        "output_tokens": 861,
+        "duration_ms": 11313,
+        "estimated_usd_uncached": 0.006281
+      },
+      "review": {
+        "naturalness": "ためらいを表す語彙用法として自然。",
+        "clarity": "主語・時制・理由・質問意図が日本語で分かる。",
+        "target": "全7問にreluctant。",
+        "diversity": "現在/過去/否定/疑問/理由、会話2場面。",
+        "difficulty": "急な高度構文の強制なし。",
+        "tags": "実在するinfinitive、primary_skill=null。",
+        "judgment": "採用（エージェント目視、第三者評価ではない）"
+      }
+    }
+  ]
+}

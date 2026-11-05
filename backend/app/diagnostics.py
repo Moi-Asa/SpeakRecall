@@ -7,8 +7,8 @@ from pathlib import Path
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-PROMPT_VERSION = '2026-11-05-expression-insight-v7'
-FIELDS = {'classification','reason','learning_focus','replaceable_part','practiceType','practice_type',
+from app.prompts import PROMPT_VERSION
+FIELDS = {'exerciseVersion','practiceMethods','classification','reason','learning_focus','replaceable_part','practiceType','practice_type',
           'targetExpression','target_structure','target_forms','english','explanation',
           'replaceablePart','example','learning_choice','sentence_practice','conversation_practice','conversations','variations','prompt','reference','context','partner','structure','question_id','category','grammar','tense_time','aspect','polarity','sentence_type','structures','primary_skill'}
 
@@ -45,3 +45,16 @@ def write_failure(record):
         logger.setLevel(logging.INFO)
         logger.propagate=False
     logger.info(json.dumps(record,ensure_ascii=False))
+
+
+def write_generation(record):
+    """Only operational metadata; no inputs, answers or provider messages."""
+    logger=logging.getLogger('speakrecall.ai_generations')
+    if not logger.handlers:
+        directory=Path(__file__).resolve().parents[1]/'logs'
+        directory.mkdir(exist_ok=True)
+        handler=RotatingFileHandler(directory/'ai_generations.jsonl',maxBytes=2_000_000,backupCount=3,encoding='utf-8')
+        handler.setFormatter(logging.Formatter('%(message)s'))
+        logger.addHandler(handler);logger.setLevel(logging.INFO);logger.propagate=False
+    allowed={'operation','model','reasoning_effort','prompt_version','input_tokens','output_tokens','duration_ms','status'}
+    logger.info(json.dumps({key:value for key,value in record.items() if key in allowed},ensure_ascii=False))

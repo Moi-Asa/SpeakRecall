@@ -40,7 +40,7 @@ def test_exact_stage_model_effort_and_single_call(monkeypatch,route,value,model)
     finally:ai_metrics.reset(context)
     assert response.status_code==200
     assert len(requests)==1
-    assert metrics=={'calls':1,'input':73,'output':101,'model':model,'reasoning_effort':'none'}
+    assert metrics=={'calls':1,'input':73,'output':101,'model':model,'reasoning_effort':'none','prompt_version':{'suggest':'phrase_v8','classify':'classification_v2','materials':'exercise_v11','generate':'exercise_v11'}[route]}
 
 
 def test_models_and_efforts_are_independently_configurable(monkeypatch):

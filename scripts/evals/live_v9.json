@@ -1,0 +1,591 @@
+[
+  {
+    "id": "never-mind",
+    "operation": "materials",
+    "variant": "current",
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "none",
+    "prompt_version": "exercise_v9",
+    "status": "succeeded",
+    "result": {
+      "exerciseVersion": 2,
+      "practiceType": "reaction",
+      "english": "Actually, never mind.",
+      "explanation": "頼んだことや聞こうとしたことを、やはり取りやめるときの一言です。",
+      "targetExpression": "Actually, never mind.",
+      "target_forms": [
+        "Actually, never mind"
+      ],
+      "sentence_practice": {
+        "prompt": "やっぱりいいや、と伝える。",
+        "reference": "Actually, never mind."
+      },
+      "conversation_practice": {
+        "practiceMethods": [
+          "context",
+          "expansion"
+        ],
+        "question_id": "94d8661c-f1a2-41f0-bcba-2f12d03b128c",
+        "grammar": {
+          "tense_time": "present",
+          "aspect": "simple",
+          "polarity": "affirmative",
+          "sentence_type": "statement",
+          "structures": [],
+          "primary_skill": null
+        },
+        "prompt": "道を尋ねるのをやめ、地図を持っていると伝える。",
+        "reference": "Actually, never mind. I have a map.",
+        "category": "conversation",
+        "context": "駅の近くで道を尋ねようとしたが、地図を持っていることに気づいた。",
+        "partner": "Can I help you find your way?"
+      },
+      "variations": [
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "93c42d18-05bd-4c40-82e9-ae24c5d7c3dd",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [],
+            "primary_skill": null
+          },
+          "prompt": "探し物を手伝ってもらうのをやめ、見つかったと伝える。",
+          "reference": "Actually, never mind. I found it.",
+          "category": "application",
+          "structure": "Actually, never mind."
+        },
+        {
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "question_id": "b5c854f3-7be9-4381-b6a2-023ed526bf37",
+          "grammar": {
+            "tense_time": "future_reference",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "作業を頼むのをやめ、自分でやると伝える。",
+          "reference": "Actually, never mind. I'll do it myself.",
+          "category": "application",
+          "structure": "Actually, never mind."
+        },
+        {
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "question_id": "92997f85-5af9-4f4c-9d87-9dff02002d8b",
+          "grammar": {
+            "tense_time": "future_reference",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "質問するのをやめ、後で自分で調べると伝える。",
+          "reference": "Actually, never mind. I'll look it up later.",
+          "category": "application",
+          "structure": "Actually, never mind."
+        },
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "8b488b70-6c37-452c-a93d-b8b29e1361dc",
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [],
+            "primary_skill": null
+          },
+          "prompt": "予約変更をお願いするのをやめ、変更する必要はないと伝える。",
+          "reference": "Actually, never mind. I don't need to change the reservation.",
+          "category": "application",
+          "structure": "Actually, never mind."
+        },
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "45a005bf-d355-4851-982a-68d004739930",
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [],
+            "primary_skill": null
+          },
+          "prompt": "飲み物の追加注文をやめ、今ので十分だと伝える。",
+          "reference": "Actually, never mind. This is enough.",
+          "category": "application",
+          "structure": "Actually, never mind."
+        }
+      ],
+      "conversations": [
+        {
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "question_id": "94d8661c-f1a2-41f0-bcba-2f12d03b128c",
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [],
+            "primary_skill": null
+          },
+          "prompt": "道を尋ねるのをやめ、地図を持っていると伝える。",
+          "reference": "Actually, never mind. I have a map.",
+          "category": "conversation",
+          "context": "駅の近くで道を尋ねようとしたが、地図を持っていることに気づいた。",
+          "partner": "Can I help you find your way?"
+        },
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "f6496858-74c1-4212-8f43-39e2146adc37",
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [],
+            "primary_skill": null
+          },
+          "prompt": "傘を借りるのをやめ、雨がやんだと伝える。",
+          "reference": "Actually, never mind. The rain has stopped.",
+          "category": "conversation",
+          "context": "傘を借りようとしたが、外を見ると雨がやんでいた。",
+          "partner": "Would you like to borrow my umbrella?"
+        }
+      ]
+    },
+    "input_tokens": 1929,
+    "output_tokens": 895,
+    "duration_ms": 15516,
+    "calls": 1,
+    "estimated_usd_uncached": 0.006404
+  },
+  {
+    "id": "end-up",
+    "operation": "materials",
+    "variant": "current",
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "none",
+    "prompt_version": "exercise_v9",
+    "status": "succeeded",
+    "result": {
+      "exerciseVersion": 2,
+      "practiceType": "pattern",
+      "english": "I ended up staying home.",
+      "explanation": "「end up + 動詞の-ing形」で、最終的にそうなった結果を表します。",
+      "targetExpression": "end up + -ing",
+      "target_forms": [
+        "end up",
+        "ends up",
+        "ended up",
+        "ending up"
+      ],
+      "sentence_practice": {
+        "prompt": "結局家にいた、と言いましょう。",
+        "reference": "I ended up staying home."
+      },
+      "conversation_practice": {
+        "practiceMethods": [
+          "context"
+        ],
+        "question_id": "63ae68f7-b4ba-4536-aebb-2cb2a6348239",
+        "grammar": {
+          "tense_time": "past",
+          "aspect": "simple",
+          "polarity": "affirmative",
+          "sentence_type": "statement",
+          "structures": [
+            "gerund"
+          ],
+          "primary_skill": null
+        },
+        "prompt": "結局、図書館で勉強したと答えましょう。",
+        "reference": "I ended up studying at the library.",
+        "category": "conversation",
+        "context": "友人に、昨日どこで勉強したか聞かれています。",
+        "partner": "Where did you study yesterday?"
+      },
+      "variations": [
+        {
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "question_id": "e12f3a20-1f72-409d-ac9b-5084adffa783",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "結局そこには行かなかった、と言いましょう。",
+          "reference": "I didn't end up going there.",
+          "category": "application",
+          "structure": "end up + -ing"
+        },
+        {
+          "practiceMethods": [
+            "expansion"
+          ],
+          "question_id": "77d4fac5-c12a-4e59-b0a2-f9e558ff374e",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "雨が降ったので、結局家にいたと言いましょう。",
+          "reference": "I ended up staying home because it rained.",
+          "category": "application",
+          "structure": "end up + -ing"
+        },
+        {
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "question_id": "d4512da7-92f9-49ab-a535-4ac8868115e7",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "question",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "相手に、結局何を買ったのか尋ねましょう。",
+          "reference": "What did you end up buying?",
+          "category": "application",
+          "structure": "end up + -ing"
+        },
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "a9cc96b9-0589-467e-9757-9cc869250829",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "道に迷い、結局タクシーに乗ったと言いましょう。",
+          "reference": "I got lost and ended up taking a taxi.",
+          "category": "application",
+          "structure": "end up + -ing"
+        },
+        {
+          "practiceMethods": [
+            "transformation",
+            "expansion",
+            "context"
+          ],
+          "question_id": "54c1cb4d-6050-4e30-afba-625271a95676",
+          "grammar": {
+            "tense_time": "future_reference",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "conditional",
+              "modal",
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "今出発しなければ、結局遅刻することになる、と言いましょう。",
+          "reference": "If we don't leave now, we'll end up being late.",
+          "category": "application",
+          "structure": "end up + -ing"
+        }
+      ],
+      "conversations": [
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "63ae68f7-b4ba-4536-aebb-2cb2a6348239",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "結局、図書館で勉強したと答えましょう。",
+          "reference": "I ended up studying at the library.",
+          "category": "conversation",
+          "context": "友人に、昨日どこで勉強したか聞かれています。",
+          "partner": "Where did you study yesterday?"
+        },
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "015a551f-4309-4063-9d7c-7531d7d25416",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "結局、別の店で夕食を食べたと答えましょう。",
+          "reference": "We ended up eating at another restaurant.",
+          "category": "conversation",
+          "context": "行く予定だったレストランが閉まっていて、その後どうしたか聞かれています。",
+          "partner": "The restaurant was closed. What did you do?"
+        }
+      ]
+    },
+    "input_tokens": 1935,
+    "output_tokens": 879,
+    "duration_ms": 12015,
+    "calls": 1,
+    "estimated_usd_uncached": 0.00633
+  },
+  {
+    "id": "reluctant",
+    "operation": "materials",
+    "variant": "current",
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "none",
+    "prompt_version": "exercise_v9",
+    "status": "succeeded",
+    "result": {
+      "exerciseVersion": 2,
+      "practiceType": "vocabulary",
+      "english": "I was reluctant to go.",
+      "explanation": "reluctantは、気が進まない、またはためらう気持ちを表します。",
+      "targetExpression": "reluctant",
+      "target_forms": [
+        "reluctant"
+      ],
+      "sentence_practice": {
+        "prompt": "行くのをためらった。",
+        "reference": "I was reluctant to go."
+      },
+      "conversation_practice": {
+        "practiceMethods": [
+          "context"
+        ],
+        "question_id": "5fc2ceb6-6d1b-4863-9626-1288948e6c79",
+        "grammar": {
+          "tense_time": "present",
+          "aspect": "simple",
+          "polarity": "affirmative",
+          "sentence_type": "statement",
+          "structures": [
+            "infinitive"
+          ],
+          "primary_skill": null
+        },
+        "prompt": "面接で前職を辞めた理由を話すのは気が進まないと伝える。",
+        "reference": "I'm reluctant to talk about why I left my last job.",
+        "category": "conversation",
+        "context": "面接で前職を辞めた理由を聞かれる。",
+        "partner": "Why did you leave your last job?"
+      },
+      "variations": [
+        {
+          "practiceMethods": [
+            "transformation"
+          ],
+          "question_id": "2d29898a-618a-4c5d-800d-5d564d04f260",
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "今、その集まりに行くのは気が進まないと言う。",
+          "reference": "I'm reluctant to go to the gathering.",
+          "category": "application",
+          "structure": "reluctant"
+        },
+        {
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "question_id": "9a469d9d-a5c5-4f6b-ae5a-777063e0fb85",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "question",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "相手に、その申し出を受けるのをためらったか尋ねる。",
+          "reference": "Were you reluctant to accept the offer?",
+          "category": "application",
+          "structure": "reluctant"
+        },
+        {
+          "practiceMethods": [
+            "expansion"
+          ],
+          "question_id": "60790e81-8b43-4c0a-bc7e-685e16b3500a",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "疲れていたので外出するのをためらったと言う。",
+          "reference": "I was reluctant to go out because I was tired.",
+          "category": "application",
+          "structure": "reluctant"
+        },
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "248931cb-913a-4470-82dd-7ec95355b88e",
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "同僚がその計画を変えるのをためらっていると言う。",
+          "reference": "My coworker is reluctant to change the plan.",
+          "category": "application",
+          "structure": "reluctant"
+        },
+        {
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "question_id": "55f89e07-ccf1-48bc-9a8a-1e9c4ed2aab7",
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "助けを求めるのをためらったが、結局お願いしたと言う。",
+          "reference": "I was reluctant to ask for help, but I eventually did.",
+          "category": "application",
+          "structure": "reluctant"
+        }
+      ],
+      "conversations": [
+        {
+          "practiceMethods": [
+            "context"
+          ],
+          "question_id": "5fc2ceb6-6d1b-4863-9626-1288948e6c79",
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "面接で前職を辞めた理由を話すのは気が進まないと伝える。",
+          "reference": "I'm reluctant to talk about why I left my last job.",
+          "category": "conversation",
+          "context": "面接で前職を辞めた理由を聞かれる。",
+          "partner": "Why did you leave your last job?"
+        },
+        {
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "question_id": "20af510b-4fec-4fd2-887e-e08f16d67243",
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "契約書をまだ読んでいないので、署名するのはためらわれると伝える。",
+          "reference": "I'm reluctant to sign it because I haven't read it yet.",
+          "category": "conversation",
+          "context": "契約書に署名するよう求められる。",
+          "partner": "Could you sign the contract now?"
+        }
+      ]
+    },
+    "input_tokens": 1932,
+    "output_tokens": 884,
+    "duration_ms": 11485,
+    "calls": 1,
+    "estimated_usd_uncached": 0.006352
+  }
+]

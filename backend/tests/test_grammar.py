@@ -30,7 +30,7 @@ def test_grammar_question_pairs_and_unique_ids_in_one_provider_request(monkeypat
  def handler(request):
   body=json.loads(request.content);calls.append(body)
   assert body['model']=='gpt-6.1-terra';assert body['reasoning']=={'effort':'none'}
-  assert 'PAST TENSE IS NOT PAST PARTICIPLE' in body['instructions']
+  assert 'simple past ended= past/simple' in body['instructions']
   assert 'question_id' not in body['text']['format']['schema']['$defs']['GeneratedVariation']['properties']
   return completed(value)
  response=client_for(monkeypatch,handler).post('/api/v1/phrases/materials',json={'japanese':'元の表現','english':english})

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "never-mind",
+    "kind": "reaction",
+    "japanese": "やっぱりいいや",
+    "english": "Actually, never mind.",
+    "target": "Actually, never mind.",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "agree",
+    "kind": "reaction",
+    "japanese": "まったくその通りだ",
+    "english": "I couldn't agree more.",
+    "target": "I couldn't agree more.",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "no-way",
+    "kind": "reaction",
+    "japanese": "まさか",
+    "english": "No way!",
+    "target": "No way!",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "end-up",
+    "kind": "pattern",
+    "japanese": "結局家にいた",
+    "english": "I ended up staying home.",
+    "target": "end up + -ing",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "wish",
+    "kind": "pattern",
+    "japanese": "知っていればよかった",
+    "english": "I wish I had known.",
+    "target": "wish + past perfect",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "rather",
+    "kind": "pattern",
+    "japanese": "歩く方がいい",
+    "english": "I would rather walk.",
+    "target": "would rather + verb",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "reluctant",
+    "kind": "vocabulary",
+    "japanese": "行くのをためらった",
+    "english": "I was reluctant to go.",
+    "target": "reluctant",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "figure-out",
+    "kind": "vocabulary",
+    "japanese": "解決できた",
+    "english": "I figured it out.",
+    "target": "figure out",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "look-forward",
+    "kind": "vocabulary",
+    "japanese": "会えるのが楽しみ",
+    "english": "I look forward to seeing you.",
+    "target": "look forward to",
+    "context": "",
+    "check": "意味・発話内容と追加情報の一致。自然な別解も許容。"
+  },
+  {
+    "id": "makes-sense",
+    "kind": "reaction",
+    "japanese": "なるほど",
+    "english": "That makes sense.",
+    "target": "That makes sense.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "fair-enough",
+    "kind": "reaction",
+    "japanese": "それなら納得",
+    "english": "Fair enough.",
+    "target": "Fair enough.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "believe",
+    "kind": "pattern",
+    "japanese": "月曜日だった気がする",
+    "english": "I believe it was Monday.",
+    "target": "I believe it was Monday.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "used-to",
+    "kind": "pattern",
+    "japanese": "以前はここで働いていた",
+    "english": "I used to work here.",
+    "target": "I used to work here.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "if-known",
+    "kind": "pattern",
+    "japanese": "知っていたら手伝ったのに",
+    "english": "If I had known, I would have helped.",
+    "target": "If I had known, I would have helped.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "turn-down",
+    "kind": "vocabulary",
+    "japanese": "その申し出を断った",
+    "english": "I turned down the offer.",
+    "target": "I turned down the offer.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "worth",
+    "kind": "vocabulary",
+    "japanese": "試す価値はある",
+    "english": "It's worth a try.",
+    "target": "It's worth a try.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "fragment",
+    "kind": "vocabulary",
+    "japanese": "ありえない",
+    "english": "Not a chance.",
+    "target": "Not a chance.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "ambiguous",
+    "kind": "reaction",
+    "japanese": "それはさすがに無理",
+    "english": "I'm afraid I can't do that.",
+    "target": "I'm afraid I can't do that.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "manual-edit",
+    "kind": "pattern",
+    "japanese": "自分で入力した英文",
+    "english": "Could you give me a hand with this?",
+    "target": "Could you give me a hand with this?",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  },
+  {
+    "id": "leave",
+    "kind": "reaction",
+    "japanese": "行ってきます",
+    "english": "I'm heading out.",
+    "target": "I'm heading out.",
+    "context": "",
+    "check": "曖昧さ・語調・省略・入力英文の保持を確認。"
+  }
+]

@@ -1,0 +1,1139 @@
+[
+  {
+    "id": "never-mind",
+    "japanese": "やっぱりいいや",
+    "context": "",
+    "english": "Actually, never mind.",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "reaction",
+      "english": "Actually, never mind.",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "Actually, never mind.",
+      "target_forms": [
+        "actually never mind"
+      ],
+      "sentence_practice": {
+        "prompt": "やっぱりいいや",
+        "reference": "Actually, never mind."
+      },
+      "variations": [
+        {
+          "question_id": "never-mind-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "店員にサイズを尋ねたが目の前にあった。「あ、やっぱり大丈夫です」と依頼を取り消す",
+          "reference": "Actually, never mind.",
+          "structure": "Actually, never mind."
+        },
+        {
+          "question_id": "never-mind-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "店員に探してもらう前に発見。「やっぱり大丈夫です。見つけました」と言う",
+          "reference": "Actually, never mind. I found it.",
+          "structure": "Actually, never mind."
+        },
+        {
+          "question_id": "never-mind-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "友人に手伝いを頼みかけた。「やっぱりいいや。自分でやるよ」と言う",
+          "reference": "Actually, never mind. I'll do it myself.",
+          "structure": "Actually, never mind."
+        },
+        {
+          "question_id": "never-mind-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "質問を取り消し「やっぱりいいや。後で自分で調べる」と言う",
+          "reference": "Actually, never mind. I'll look it up later.",
+          "structure": "Actually, never mind."
+        },
+        {
+          "question_id": "never-mind-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "電話での予約依頼を取り消し「やっぱりいいです。予定が変わりました」と伝える",
+          "reference": "Actually, never mind. My plans have changed.",
+          "structure": "Actually, never mind."
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "never-mind-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "context": "資料を送ってほしいと同僚に頼んだ直後です。",
+          "partner": "Which file do you need?",
+          "prompt": "依頼を取り消し、もう送ってもらったと気づいたことを伝える",
+          "reference": "Actually, never mind. You already sent it."
+        },
+        {
+          "question_id": "never-mind-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "context": "友人にドアを開けてもらおうとしていました。",
+          "partner": "Do you need some help?",
+          "prompt": "頼みを取り消し、鍵が見つかったと伝える",
+          "reference": "Actually, never mind. I found my key."
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "never-mind-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "expansion",
+          "context"
+        ],
+        "grammar": null,
+        "context": "資料を送ってほしいと同僚に頼んだ直後です。",
+        "partner": "Which file do you need?",
+        "prompt": "依頼を取り消し、もう送ってもらったと気づいたことを伝える",
+        "reference": "Actually, never mind. You already sent it."
+      }
+    }
+  },
+  {
+    "id": "agree",
+    "japanese": "まったくその通りだ",
+    "context": "",
+    "english": "I couldn't agree more.",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "reaction",
+      "english": "I couldn't agree more.",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "I couldn't agree more.",
+      "target_forms": [
+        "couldn't agree more"
+      ],
+      "sentence_practice": {
+        "prompt": "まったくその通りだ",
+        "reference": "I couldn't agree more."
+      },
+      "variations": [
+        {
+          "question_id": "agree-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "同僚の休憩の提案に「大賛成です」と返す",
+          "reference": "I couldn't agree more.",
+          "structure": "I couldn't agree more."
+        },
+        {
+          "question_id": "agree-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "安全が最優先だという意見に「大賛成。急ぐ必要はない」と返す",
+          "reference": "I couldn't agree more. We don't need to rush.",
+          "structure": "I couldn't agree more."
+        },
+        {
+          "question_id": "agree-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "友人の節約の提案に「まったく同感。貯金を始める時だ」と返す",
+          "reference": "I couldn't agree more. It's time to start saving.",
+          "structure": "I couldn't agree more."
+        },
+        {
+          "question_id": "agree-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "説明が長すぎるという意見に「まったく同感。もっと簡潔にしよう」と返す",
+          "reference": "I couldn't agree more. Let's keep it shorter.",
+          "structure": "I couldn't agree more."
+        },
+        {
+          "question_id": "agree-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "毎日運動した方がいいと言われ「大賛成。散歩でも効果がある」と答える",
+          "reference": "I couldn't agree more. Even a walk helps.",
+          "structure": "I couldn't agree more."
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "agree-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "context": "会議で締切に無理があると話しています。",
+          "partner": "We need more time for this.",
+          "prompt": "大賛成だと言い、あと一週間必要だと伝える",
+          "reference": "I couldn't agree more. We need another week."
+        },
+        {
+          "question_id": "agree-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "context": "友達と料理を味見しています。",
+          "partner": "This needs a little more salt.",
+          "prompt": "まったく同感だと言い、塩を取ってくると伝える",
+          "reference": "I couldn't agree more. I'll get some salt."
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "agree-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "expansion",
+          "context"
+        ],
+        "grammar": null,
+        "context": "会議で締切に無理があると話しています。",
+        "partner": "We need more time for this.",
+        "prompt": "大賛成だと言い、あと一週間必要だと伝える",
+        "reference": "I couldn't agree more. We need another week."
+      }
+    }
+  },
+  {
+    "id": "no-way",
+    "japanese": "まさか",
+    "context": "",
+    "english": "No way!",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "reaction",
+      "english": "No way!",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "No way!",
+      "target_forms": [
+        "no way"
+      ],
+      "sentence_practice": {
+        "prompt": "まさか",
+        "reference": "No way!"
+      },
+      "variations": [
+        {
+          "question_id": "no-way-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "友人が宝くじの高額当せんを報告。「まさか！」と驚く",
+          "reference": "No way!",
+          "structure": "No way!"
+        },
+        {
+          "question_id": "no-way-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "友人が突然海外へ引っ越すと聞き「まさか！いつ出発するの？」と聞く",
+          "reference": "No way! When are you leaving?",
+          "structure": "No way!"
+        },
+        {
+          "question_id": "no-way-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "知人が有名人と親戚だと聞き「まさか！全然知らなかった」と驚く",
+          "reference": "No way! I had no idea.",
+          "structure": "No way!"
+        },
+        {
+          "question_id": "no-way-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "友人が競技で優勝。「まさか！おめでとう！」と驚いて祝う",
+          "reference": "No way! Congratulations!",
+          "structure": "No way!"
+        },
+        {
+          "question_id": "no-way-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "同僚が突然昇進した。「まさか！本当にうれしいよ」と喜ぶ",
+          "reference": "No way! I'm so happy for you!",
+          "structure": "No way!"
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "no-way-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "context": "友達が抽選の結果を話しています。",
+          "partner": "I won a trip to Paris!",
+          "prompt": "まさかと驚き、一生に一度の旅になりそうだと伝える",
+          "reference": "No way! That sounds like the trip of a lifetime!"
+        },
+        {
+          "question_id": "no-way-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "context": "同僚が新しい特技を明かしました。",
+          "partner": "I can speak six languages.",
+          "prompt": "まさかと驚き、どこで学んだか尋ねる",
+          "reference": "No way! Where did you learn them?"
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "no-way-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "expansion",
+          "context"
+        ],
+        "grammar": null,
+        "context": "友達が抽選の結果を話しています。",
+        "partner": "I won a trip to Paris!",
+        "prompt": "まさかと驚き、一生に一度の旅になりそうだと伝える",
+        "reference": "No way! That sounds like the trip of a lifetime!"
+      }
+    }
+  },
+  {
+    "id": "end-up",
+    "japanese": "結局家にいた",
+    "context": "",
+    "english": "I ended up staying home.",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "pattern",
+      "english": "I ended up staying home.",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "end up + -ing",
+      "target_forms": [
+        "ended up",
+        "end up"
+      ],
+      "sentence_practice": {
+        "prompt": "結局家にいた",
+        "reference": "I ended up staying home."
+      },
+      "variations": [
+        {
+          "question_id": "end-up-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": "negative"
+          },
+          "prompt": "結局そこには行かなかったと伝える",
+          "reference": "I didn't end up going there.",
+          "structure": "end up + -ing"
+        },
+        {
+          "question_id": "end-up-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "結局家にいたのは雨が降ったからだと伝える",
+          "reference": "I ended up staying home because it rained.",
+          "structure": "end up + -ing"
+        },
+        {
+          "question_id": "end-up-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "買い物の話で「結局それを買った」と伝える",
+          "reference": "I ended up buying it.",
+          "structure": "end up + -ing"
+        },
+        {
+          "question_id": "end-up-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "question",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": "question"
+          },
+          "prompt": "友人に「結局何を買ったの？」と聞く",
+          "reference": "What did you end up buying?",
+          "structure": "end up + -ing"
+        },
+        {
+          "question_id": "end-up-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "future_reference",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund",
+              "modal"
+            ],
+            "primary_skill": null
+          },
+          "prompt": "仕事の話で「たぶん結局残業することになる」と伝える",
+          "reference": "I'll probably end up working late.",
+          "structure": "end up + -ing"
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "end-up-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "同僚に昨日の移動の話をしています。",
+          "partner": "How did you get to the office yesterday?",
+          "prompt": "自転車が壊れて、結局バスに乗ったと答える",
+          "reference": "My bike broke, so I ended up taking the bus."
+        },
+        {
+          "question_id": "end-up-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "友達と夕食を振り返っています。",
+          "partner": "What did you have for dinner?",
+          "prompt": "結局カレーを作ったと答える",
+          "reference": "I ended up making curry."
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "end-up-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "context"
+        ],
+        "grammar": null,
+        "context": "同僚に昨日の移動の話をしています。",
+        "partner": "How did you get to the office yesterday?",
+        "prompt": "自転車が壊れて、結局バスに乗ったと答える",
+        "reference": "My bike broke, so I ended up taking the bus."
+      }
+    }
+  },
+  {
+    "id": "wish",
+    "japanese": "知っていればよかった",
+    "context": "",
+    "english": "I wish I had known.",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "pattern",
+      "english": "I wish I had known.",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "wish + past perfect",
+      "target_forms": [
+        "wish"
+      ],
+      "sentence_practice": {
+        "prompt": "知っていればよかった",
+        "reference": "I wish I had known."
+      },
+      "variations": [
+        {
+          "question_id": "wish-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": null,
+          "prompt": "もっと早く知っていればよかったと伝える",
+          "reference": "I wish I had known sooner.",
+          "structure": "wish + past perfect"
+        },
+        {
+          "question_id": "wish-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "会議の前に確認していればよかったと言う",
+          "reference": "I wish I had checked before the meeting.",
+          "structure": "wish + past perfect"
+        },
+        {
+          "question_id": "wish-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "その住所を保存していればよかったと言う",
+          "reference": "I wish I had saved the address.",
+          "structure": "wish + past perfect"
+        },
+        {
+          "question_id": "wish-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": null,
+          "prompt": "警告を聞いていればよかった、そうすれば待てたのにと伝える",
+          "reference": "I wish I had listened. I could have waited.",
+          "structure": "wish + past perfect"
+        },
+        {
+          "question_id": "wish-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "写真を撮っていればよかったと言う",
+          "reference": "I wish I had taken a photo.",
+          "structure": "wish + past perfect"
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "wish-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "旅行で充電器を忘れました。",
+          "partner": "My battery is almost dead.",
+          "prompt": "自分の充電器を持ってくればよかったと言う",
+          "reference": "I wish I had brought my charger."
+        },
+        {
+          "question_id": "wish-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "友達からコンサートの感想を聞きました。",
+          "partner": "The concert was amazing!",
+          "prompt": "自分も行っていればよかったと答える",
+          "reference": "I wish I had gone too."
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "wish-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "context"
+        ],
+        "grammar": null,
+        "context": "旅行で充電器を忘れました。",
+        "partner": "My battery is almost dead.",
+        "prompt": "自分の充電器を持ってくればよかったと言う",
+        "reference": "I wish I had brought my charger."
+      }
+    }
+  },
+  {
+    "id": "rather",
+    "japanese": "歩く方がいい",
+    "context": "",
+    "english": "I would rather walk.",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "pattern",
+      "english": "I would rather walk.",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "would rather + verb",
+      "target_forms": [
+        "would rather",
+        "i'd rather",
+        "would you rather"
+      ],
+      "sentence_practice": {
+        "prompt": "歩く方がいい",
+        "reference": "I would rather walk."
+      },
+      "variations": [
+        {
+          "question_id": "rather-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "今日は家にいる方がいいと言う",
+          "reference": "I'd rather stay home today.",
+          "structure": "would rather + verb"
+        },
+        {
+          "question_id": "rather-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": null,
+          "prompt": "タクシーより歩きたい、すぐ近くだからと伝える",
+          "reference": "I'd rather walk. It's nearby.",
+          "structure": "would rather + verb"
+        },
+        {
+          "question_id": "rather-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": null,
+          "prompt": "今は話さない方がいいと言う",
+          "reference": "I would rather not talk right now.",
+          "structure": "would rather + verb"
+        },
+        {
+          "question_id": "rather-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "今行くより明日行く方がいいと言う",
+          "reference": "I'd rather go tomorrow than go now.",
+          "structure": "would rather + verb"
+        },
+        {
+          "question_id": "rather-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": null,
+          "prompt": "友人にバスに乗るより歩く方がいいか尋ねる",
+          "reference": "Would you rather walk than take the bus?",
+          "structure": "would rather + verb"
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "rather-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "友達と飲み物を選んでいます。",
+          "partner": "Would you like some coffee?",
+          "prompt": "お茶の方がいいと答える",
+          "reference": "I'd rather have tea."
+        },
+        {
+          "question_id": "rather-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "同僚と会議の方法を決めています。",
+          "partner": "Shall we meet in person?",
+          "prompt": "オンラインで話す方がいいと答える",
+          "reference": "I'd rather talk online."
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "rather-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "context"
+        ],
+        "grammar": null,
+        "context": "友達と飲み物を選んでいます。",
+        "partner": "Would you like some coffee?",
+        "prompt": "お茶の方がいいと答える",
+        "reference": "I'd rather have tea."
+      }
+    }
+  },
+  {
+    "id": "reluctant",
+    "japanese": "行くのをためらった",
+    "context": "",
+    "english": "I was reluctant to go.",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "vocabulary",
+      "english": "I was reluctant to go.",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "reluctant",
+      "target_forms": [
+        "reluctant"
+      ],
+      "sentence_practice": {
+        "prompt": "行くのをためらった",
+        "reference": "I was reluctant to go."
+      },
+      "variations": [
+        {
+          "question_id": "reluctant-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": null,
+          "prompt": "彼女は答えるのをためらっていると伝える",
+          "reference": "She is reluctant to answer.",
+          "structure": "reluctant"
+        },
+        {
+          "question_id": "reluctant-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": null,
+          "prompt": "彼は帰るのをためらわなかったと伝える",
+          "reference": "He was not reluctant to leave.",
+          "structure": "reluctant"
+        },
+        {
+          "question_id": "reluctant-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "高すぎるので払うのをためらうと伝える",
+          "reference": "I'm reluctant to pay because it's too expensive.",
+          "structure": "reluctant"
+        },
+        {
+          "question_id": "reluctant-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "経験がないので引き受けるのをためらうと伝える",
+          "reference": "I'm reluctant to accept. I have no experience.",
+          "structure": "reluctant"
+        },
+        {
+          "question_id": "reluctant-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "彼らが助けを求めるのをためらっているか尋ねる",
+          "reference": "Are they reluctant to ask for help?",
+          "structure": "reluctant"
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "reluctant-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "同僚と書類の確認をしています。",
+          "partner": "Can you sign this now?",
+          "prompt": "読むまでは署名するのが気が進まないと答える",
+          "reference": "I'm reluctant to sign it before reading it."
+        },
+        {
+          "question_id": "reluctant-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "友人に引っ越しの相談をされています。",
+          "partner": "Would you move to another city?",
+          "prompt": "家族のそばを離れるのは気が進まないと答える",
+          "reference": "I'm reluctant to leave my family."
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "reluctant-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "context"
+        ],
+        "grammar": null,
+        "context": "同僚と書類の確認をしています。",
+        "partner": "Can you sign this now?",
+        "prompt": "読むまでは署名するのが気が進まないと答える",
+        "reference": "I'm reluctant to sign it before reading it."
+      }
+    }
+  },
+  {
+    "id": "figure-out",
+    "japanese": "解決できた",
+    "context": "",
+    "english": "I figured it out.",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "vocabulary",
+      "english": "I figured it out.",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "figure out",
+      "target_forms": [
+        "figured",
+        "figure"
+      ],
+      "sentence_practice": {
+        "prompt": "解決できた",
+        "reference": "I figured it out."
+      },
+      "variations": [
+        {
+          "question_id": "figure-out-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "最終的に問題を解決できたと伝える",
+          "reference": "I finally figured out the problem.",
+          "structure": "figure out"
+        },
+        {
+          "question_id": "figure-out-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": null,
+          "prompt": "まだどう動くかわからないと伝える",
+          "reference": "I can't figure out how it works yet.",
+          "structure": "figure out"
+        },
+        {
+          "question_id": "figure-out-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "一緒に解決しようと提案する",
+          "reference": "Let's figure it out together.",
+          "structure": "figure out"
+        },
+        {
+          "question_id": "figure-out-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": null,
+          "prompt": "答えがわかったので説明できると伝える",
+          "reference": "I figured out the answer. I can explain it.",
+          "structure": "figure out"
+        },
+        {
+          "question_id": "figure-out-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "友人に道順がわかったか尋ねる",
+          "reference": "Did you figure out the route?",
+          "structure": "figure out"
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "figure-out-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "同僚と壊れた印刷機を見ています。",
+          "partner": "Why does it keep stopping?",
+          "prompt": "原因を突き止めようと提案する",
+          "reference": "Let's figure out what's wrong."
+        },
+        {
+          "question_id": "figure-out-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "友達からパズルについて聞かれました。",
+          "partner": "Did you solve the puzzle?",
+          "prompt": "ようやく解けたと答える",
+          "reference": "I finally figured it out."
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "figure-out-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "context"
+        ],
+        "grammar": null,
+        "context": "同僚と壊れた印刷機を見ています。",
+        "partner": "Why does it keep stopping?",
+        "prompt": "原因を突き止めようと提案する",
+        "reference": "Let's figure out what's wrong."
+      }
+    }
+  },
+  {
+    "id": "look-forward",
+    "japanese": "会えるのが楽しみ",
+    "context": "",
+    "english": "I look forward to seeing you.",
+    "explanation": "自然な用法を場面に合わせて練習します。",
+    "source": "ai",
+    "materials": {
+      "exerciseVersion": 2,
+      "practice_type": "vocabulary",
+      "english": "I look forward to seeing you.",
+      "explanation": "自然な用法を場面に合わせて練習します。",
+      "target_structure": "look forward to",
+      "target_forms": [
+        "look forward",
+        "looking forward"
+      ],
+      "sentence_practice": {
+        "prompt": "会えるのが楽しみ",
+        "reference": "I look forward to seeing you."
+      },
+      "variations": [
+        {
+          "question_id": "look-forward-app-0",
+          "category": "application",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "週末を楽しみにしていると伝える",
+          "reference": "I'm looking forward to the weekend.",
+          "structure": "look forward to"
+        },
+        {
+          "question_id": "look-forward-app-1",
+          "category": "application",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "会えるのが楽しみで話したいことがたくさんあると伝える",
+          "reference": "I'm looking forward to seeing you. I have so much to tell you.",
+          "structure": "look forward to"
+        },
+        {
+          "question_id": "look-forward-app-2",
+          "category": "application",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": null,
+          "prompt": "旅行を楽しみにしているか友人に尋ねる",
+          "reference": "Are you looking forward to the trip?",
+          "structure": "look forward to"
+        },
+        {
+          "question_id": "look-forward-app-3",
+          "category": "application",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "prompt": "新しいチームで働くのを楽しみにしていると伝える",
+          "reference": "I look forward to working with the new team.",
+          "structure": "look forward to"
+        },
+        {
+          "question_id": "look-forward-app-4",
+          "category": "application",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": null,
+          "prompt": "休みに入るのが楽しみで疲れていると伝える",
+          "reference": "I'm looking forward to a break. I'm tired.",
+          "structure": "look forward to"
+        }
+      ],
+      "conversations": [
+        {
+          "question_id": "look-forward-conv-0",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "同僚と新しい研修について話しています。",
+          "partner": "The training starts on Monday.",
+          "prompt": "新しいことを学ぶのが楽しみだと返す",
+          "reference": "I'm looking forward to learning something new."
+        },
+        {
+          "question_id": "look-forward-conv-1",
+          "category": "conversation",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "友達に近況を聞かれました。",
+          "partner": "How are things going?",
+          "prompt": "次の冒険を楽しみにしていると答える",
+          "reference": "I'm looking forward to my next adventure."
+        }
+      ],
+      "conversation_practice": {
+        "question_id": "look-forward-conv-0",
+        "category": "conversation",
+        "practiceMethods": [
+          "context"
+        ],
+        "grammar": null,
+        "context": "同僚と新しい研修について話しています。",
+        "partner": "The training starts on Monday.",
+        "prompt": "新しいことを学ぶのが楽しみだと返す",
+        "reference": "I'm looking forward to learning something new."
+      }
+    }
+  }
+]

@@ -38,7 +38,7 @@ export function createLesson(phrase?: StoredPhrase): PracticeLesson {
   return {
     manual: false,
     needsRegeneration: false,
-    variations: variations.map((item, index) => ({ id: item.question_id?`${phrase.id}-${item.question_id}`:`${phrase.id}-variation-${index}`, ...(item.question_id?{question_id:item.question_id,category:item.category,grammar:item.grammar??null}:{}), title: material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase' ? 'Situation practice' : 'Variation practice', structure: item.structure, context: material.practice_type && material.practice_type !== 'pattern' ? '場面に合う表現を声に出しましょう。' : base.context, prompt: item.prompt, reference: item.reference })),
+    variations: variations.map((item, index) => ({ id: item.question_id?`${phrase.id}-${item.question_id}`:`${phrase.id}-variation-${index}`, ...(item.question_id?{question_id:item.question_id,category:item.category,grammar:item.grammar??null,...(item.practiceMethods?.length?{practiceMethods:item.practiceMethods}:{})}:{}), title: material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase' ? 'Situation practice' : 'Variation practice', structure: item.structure, context: material.practice_type && material.practice_type !== 'pattern' ? '場面に合う表現を声に出しましょう。' : base.context, prompt: item.prompt, reference: item.reference })),
     conversations: (material.conversations ?? [material.conversation_practice]).map((item,index) => ({...item,id:item.question_id?`${phrase.id}-${item.question_id}`:`${phrase.id}-conversation-${index}`,structure:material.target_structure,title:'Mini conversation'})),
     phraseId: phrase.id,
     initial: base,
@@ -69,7 +69,7 @@ export function routePractice(stage: unknown, rating: unknown, _evaluation: unkn
 }
 
 export type Attempt = QuestionMetadata & { kind: ExerciseKind; phraseId: string | null; mode: LearningMode; exerciseId: string; structure: string; stage: Exclude<PracticeStage, 'complete'>; rating: Rating; evaluation: Evaluation | null; prompt?:string; reference?:string; practicedAt?:string }
-export type PracticeState = { applicationFirst:boolean; completionReason: 'good-streak' | 'limit' | 'conversation' | null; kind: ExerciseKind; variationCursor: number; lesson: PracticeLesson; mode: LearningMode; stage: PracticeStage; exercise: Exercise; phase: 'prompt' | 'revealed' | 'complete'; rating: Rating | null; evaluation: Evaluation | null; attempts: Attempt[] }
+export type PracticeState = {referenceSeen:boolean;recallContext:'independent'|'after_reference'|null; applicationFirst:boolean; completionReason: 'good-streak' | 'limit' | 'conversation' | null; kind: ExerciseKind; variationCursor: number; lesson: PracticeLesson; mode: LearningMode; stage: PracticeStage; exercise: Exercise; phase: 'prompt' | 'revealed' | 'complete'; rating: Rating | null; evaluation: Evaluation | null; attempts: Attempt[] }
 export type PracticeAction = { type: 'reveal' } | { type: 'rate'; value: Rating; practicedAt?:string } | { type: 'evaluate'; value: Evaluation | null } | { type: 'next'; practicedAt?:string; random?:number } | {type:'change-question';random?:number} | { type: 'restart' } | { type: 'replace-lesson'; phrase: StoredPhrase }
 export function hasCompletedReview(phrase?:StoredPhrase):boolean{
   if(!phrase||phrase.hasReviewed===false)return false
@@ -79,7 +79,7 @@ export function hasCompletedReview(phrase?:StoredPhrase):boolean{
 function startLesson(mode:LearningMode,lesson:PracticeLesson,applicationFirst:boolean,random:number):PracticeState{
   const exercise=applicationFirst?chooseDifferent(lesson.variations,'',random)??lesson.initial:lesson.initial
   const variation=exercise!==lesson.initial
-  return {applicationFirst,completionReason:null,kind:variation?'variation':'original',variationCursor:variation?lesson.variations.indexOf(exercise):-1,lesson,mode,stage:variation?'fluency':'recall',exercise,phase:'prompt',rating:null,evaluation:null,attempts:[]}
+  return {referenceSeen:false,recallContext:'independent',applicationFirst,completionReason:null,kind:variation?'variation':'original',variationCursor:variation?lesson.variations.indexOf(exercise):-1,lesson,mode,stage:variation?'fluency':'recall',exercise,phase:'prompt',rating:null,evaluation:null,attempts:[]}
 }
 export function createInitialState(mode:LearningMode='flashcard',phrase?:StoredPhrase,review=false,random=Math.random()):PracticeState{
   const lesson=createLesson(phrase)
@@ -112,11 +112,11 @@ export function planNext(state: PracticeState, random = Math.random()): Practice
 }
 export function practiceReducer(state: PracticeState, action: PracticeAction): PracticeState {
   switch (action.type) {
-    case 'reveal': return state.phase === 'prompt' ? { ...state, phase: 'revealed' } : state
+    case 'reveal': return state.phase === 'prompt' ? { ...state, phase: 'revealed',referenceSeen:true } : state
     case 'rate': {
       if (state.phase !== 'revealed' || !ratings.some((item) => item.value === action.value)) return state
       if ((action.value === 'good' && state.attempts.at(-1)?.rating === 'good') || state.attempts.length + 1 >= MAX_ATTEMPTS) {
-        const attempt: Attempt = { ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage as Exclude<PracticeStage, 'complete'>, rating: action.value, evaluation: state.evaluation }
+        const attempt: Attempt = { recall_context:state.recallContext,...(state.exercise.practiceMethods?.length?{practiceMethods:state.exercise.practiceMethods}:{}), ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage as Exclude<PracticeStage, 'complete'>, rating: action.value, evaluation: state.evaluation }
         return { ...state, rating: action.value, stage: 'complete', phase: 'complete', completionReason: action.value === 'good' && state.attempts.at(-1)?.rating === 'good' ? 'good-streak' : 'limit', attempts: [...state.attempts, attempt] }
       }
       return { ...state, rating: action.value }
@@ -124,22 +124,22 @@ export function practiceReducer(state: PracticeState, action: PracticeAction): P
     case 'evaluate': return state.phase === 'revealed' ? { ...state, evaluation: action.value } : state
     case 'next': {
       if (state.phase !== 'revealed' || !state.rating || state.stage === 'complete') return state
-      const attempt: Attempt = { ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage, rating: state.rating, evaluation: state.evaluation }
+      const attempt: Attempt = { recall_context:state.recallContext,...(state.exercise.practiceMethods?.length?{practiceMethods:state.exercise.practiceMethods}:{}), ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage, rating: state.rating, evaluation: state.evaluation }
       const attempts = [...state.attempts, attempt]
       const plan = planNext(state,action.random)
       const stage = plan.stage
       if (stage === 'complete') return { ...state, stage, phase: 'complete', attempts, completionReason: attempts.length >= MAX_ATTEMPTS ? 'limit' : 'conversation' }
-      return { ...state, ...plan, phase: 'prompt', rating: null, evaluation: null, attempts }
+      return { ...state, ...plan, recallContext:'after_reference', phase: 'prompt', rating: null, evaluation: null, attempts }
     }
     case 'change-question': {
       if (state.phase === 'complete' || state.rating || state.kind === 'original') return state
       const pool = state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations
       const exercise = chooseDifferent(pool,state.exercise.id,action.random ?? Math.random())
       if (!exercise || exercise.id === state.exercise.id) return state
-      return {...state,exercise,variationCursor:pool.indexOf(exercise),phase:'prompt',rating:null,evaluation:null}
+      return {...state,exercise,recallContext:state.referenceSeen?'after_reference':'independent',variationCursor:pool.indexOf(exercise),phase:'prompt',rating:null,evaluation:null}
     }
     case 'replace-lesson': return createInitialState(state.mode, action.phrase)
-    case 'restart': return startLesson(state.mode,state.lesson,state.applicationFirst,Math.random())
+    case 'restart': {const next=startLesson(state.mode,state.lesson,state.applicationFirst,Math.random());return {...next,referenceSeen:state.referenceSeen,recallContext:state.referenceSeen?'after_reference':'independent'}}
     default: return state
   }
 }

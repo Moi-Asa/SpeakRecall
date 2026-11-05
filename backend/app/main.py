@@ -67,7 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return result
         except BaseException as error:
             record={'request_id':request_id,'stage':stage,'operation':type(payload).__name__,'model':metrics['model'],'reasoning_effort':metrics['reasoning_effort'],
-                    'prompt_version':PROMPT_VERSION,'at':datetime.now(timezone.utc).isoformat(),
+                    'prompt_version':metrics.get('prompt_version',PROMPT_VERSION),'input_tokens':metrics.get('input',0),'output_tokens':metrics.get('output',0),'at':datetime.now(timezone.utc).isoformat(),
                     'duration_ms':round((time.monotonic()-started)*1000),**failure_info(error)}
             try: write_failure(record)
             except Exception: pass  # Diagnostics must never hide the original failure.
@@ -78,15 +78,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise
         finally: ai_metrics.reset(context)
 
-    @app.post('/api/v1/phrases/generate',response_model=PhraseSuggestion,response_model_exclude_none=True)
+    @app.post('/api/v1/phrases/generate',response_model=PhraseSuggestion)
     async def generate(request: Request,payload: GenerateRequest):
         return await ai_request(request,payload,'materials',generate_suggestion)
 
-    @app.post('/api/v1/phrases/suggest',response_model=ExpressionSuggestions,response_model_exclude_none=True)
+    @app.post('/api/v1/phrases/suggest',response_model=ExpressionSuggestions)
     async def suggest(request: Request,payload: GenerateRequest):
         return await ai_request(request,payload,'suggest',suggest_expressions)
 
-    @app.post('/api/v1/phrases/materials',response_model=ConfirmedMaterials,response_model_exclude_none=True)
+    @app.post('/api/v1/phrases/materials',response_model=ConfirmedMaterials)
     async def materials(request: Request,payload: MaterialsRequest):
         return await ai_request(request,payload,'materials',generate_materials)
 
