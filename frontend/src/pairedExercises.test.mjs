@@ -16,12 +16,14 @@ for(const example of examples)test(`${example.type}: stored question/answer pair
  let data=null;const storage={getItem:()=>data,setItem:(_,value)=>{data=value}}
  savePhrase(storage,draft(example));const card=readPhrases(storage)[0]
  assert.deepEqual(wireMaterials(card.materials).variations,card.materials.variations)
- let state=createInitialState('flashcard',card)
- for(const [prompt,reference] of example.pairs.slice(0,2)){
-  state=answer(state,'hard');assert.equal(state.phase,'prompt');assert.equal(state.exercise.prompt,prompt);assert.equal(state.exercise.reference,reference)
-  state=answer(state,'again');assert.equal(state.exercise.prompt,prompt);assert.equal(state.exercise.reference,reference)
+ for(const [index,[prompt,reference]] of example.pairs.entries()){
+  let state=createInitialState('flashcard',card)
+  state=reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value:'hard'}),{type:'next',random:index/example.pairs.length})
+  assert.equal(state.exercise.prompt,prompt);assert.equal(state.exercise.reference,reference)
+  state=answer(state,'again')
+  assert.equal(state.kind,'original');assert.equal(state.exercise.prompt,card.japanese);assert.equal(state.exercise.reference,card.english)
+  assert.equal(state.attempts.at(-1).prompt,prompt);assert.equal(state.attempts.at(-1).reference,reference)
  }
- assert.deepEqual(state.attempts.filter(a=>a.kind==='variation').map(a=>[a.prompt,a.reference]),[example.pairs[0],example.pairs[0],example.pairs[1]])
 })
 for(const damage of ['missing-answer','missing-conversation'])test(`legacy ${damage}: original remains reviewable without fabricated application answer`,()=>{
  const card={...draft(examples[0]),id:'legacy',createdAt:'2026-11-05'}

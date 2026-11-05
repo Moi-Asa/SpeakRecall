@@ -200,3 +200,17 @@ test('ASA57 one five-answer session creates five question rows and exactly one s
  await db.query('update public.cards set materials=$1 where id=$2',[{variations:[],conversations:[]},card])
  assert.equal((await db.query('select grammar from public.practice_attempts limit 1')).rows[0].grammar.polarity,'negative')
 })
+
+test('ASA59 original and application recall remain separate while completing only one scheduled review',async()=>{
+ const application=await taggedCard57()
+ const original={event_id:req,exercise_id:card+'-sentence',input_mode:'flashcard',answer:null,ai_result:null,self_rating:'again',prompt:'結局行かなかった',reference:'I ended up not going.',practiced_at:'2026-11-05T00:00:00Z'}
+ await db.query('select public.speakrecall_attempts_v2($1,$2,false,true)',[card,[original]])
+ const stored=(await db.query('select question_id,category,grammar from public.practice_attempts where event_id=$1',[req])).rows[0]
+ assert.deepEqual(stored,{question_id:card+'-sentence',category:'original',grammar:null})
+ assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,0)
+ await db.query('select public.speakrecall_attempts_v2($1,$2,true,true)',[card,[original,application]])
+ await db.query('select public.speakrecall_attempts_v2($1,$2,true,true)',[card,[original,application]])
+ assert.equal((await db.query('select count(*)::int n from public.practice_attempts')).rows[0].n,2)
+ assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
+ assert.deepEqual((await db.query('select category from public.practice_attempts order by category')).rows.map(item=>item.category),['application','original'])
+})

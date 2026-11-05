@@ -75,7 +75,7 @@ test('changed exercise material and already-completed due lists do not resume an
  assert.equal(restoreSession(storage,'alice','review',changed,true,now),null)
  assert.equal(resumableCard(storage,'alice','review',[],true,now),undefined)
 })
-test('an Again hint is preserved but changing to a new problem does not invent a hint after reopening',()=>{
+test('Again restores the original without inventing a structure hint',()=>{
  const storage=memory();let state=answer(createInitialState('flashcard',card),'hard')
  state=answer(state,'again');saveSession(storage,'alice','review',card,true,sessionId,state,now)
  assert.equal(restoreSession(storage,'alice','review',card,true,now).state.exercise.hint,state.exercise.hint)

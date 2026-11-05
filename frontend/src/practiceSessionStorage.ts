@@ -22,7 +22,7 @@ export function restoreSession(storage:StorageAccess,owner:string,kind:SessionKi
  try{
   const raw=JSON.parse(storage.getItem(sessionKey(owner,kind))??'null')
   if(!raw||raw.version!==1||raw.day!==japanDay(now)||raw.phraseId!==card.id||raw.signature!==signature(card)||raw.scheduled!==scheduled||!uuid(raw.sessionId))return null
-  const initial=createInitialState('flashcard',card),lesson=initial.lesson
+  const initial=createInitialState('flashcard',card,kind==='review'&&scheduled),lesson=initial.lesson
   const find=(id:string,category:string):Exercise|undefined=>category==='original'?[lesson.initial,...Object.values(lesson.byStage)].find(item=>item.id===id):category==='variation'?lesson.variations.find(item=>item.id===id):category==='conversation'?lesson.conversations.find(item=>item.id===id):undefined
   const exercise=find(raw.exerciseId,raw.kind)
   const rating=(value:unknown)=>['again','hard','good'].includes(String(value))

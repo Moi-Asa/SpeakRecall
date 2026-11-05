@@ -60,11 +60,11 @@ for(const sequence of [['good','good'],['again','hard','again','hard','good'],['
  assert.equal(MAX_ATTEMPTS,5);assert.equal(state.phase,'complete');assert.equal(state.attempts.length,sequence.length)
  assert.equal(reduce(state,{type:'change-question'}),state)
 })
-test('Again retains the exact switched pair and history records that pair',()=>{
+test('Again returns to the original while history records the actual switched pair',()=>{
  let state=answer(createInitialState('flashcard',card),'hard')
  state=reduce(state,{type:'change-question',random:0.99});const question=state.exercise
  state=answer(state,'again')
- assert.equal(state.exercise.id,question.id);assert.equal(state.exercise.reference,question.reference)
+ assert.equal(state.kind,'original');assert.equal(state.exercise.id,state.lesson.initial.id);assert.equal(state.exercise.reference,card.english)
  assert.equal(state.attempts.at(-1).prompt,question.prompt);assert.equal(state.attempts.at(-1).reference,question.reference)
 })
 test('missing category never switches to the other category',()=>{

@@ -37,7 +37,7 @@ export async function editCard(id:string,draft:PhraseDraft){return normalizeCard
 export async function deleteCard(id:string){await request(`cards/${id}`,'DELETE')}
 export async function getUsage():Promise<Usage>{return request('usage')}
 export async function submitReview(id:string,rating:string,eventId:string,exerciseId:string){return request(`cards/${id}/reviews`,'POST',{rating,event_id:eventId,exercise_id:exerciseId})}
-export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule,...(attempts.some(item=>item.question_id||item.category||item.grammar)?{history_version:2}:{})})}
+export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule,history_version:2})}
 export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{return request(`cards/${id}/attempts?offset=${offset}`)}
 
 export async function requestDeletion(){return request('account/deletion-request','POST',{})}

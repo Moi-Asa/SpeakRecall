@@ -36,7 +36,7 @@ test('saved lesson uses user English, generated variation and new-context conver
   state=answer(state,'again')
   assert.equal(state.stage,'recall')
   assert.equal(state.exercise.reference,phrase.english)
-  assert.ok(state.exercise.hint.includes(phrase.materials.target_structure))
+  assert.equal(state.exercise.hint,undefined)
   state=answer(state,'hard')
   assert.equal(state.exercise.prompt,phrase.materials.sentence_practice.prompt)
   assert.equal(state.exercise.reference,phrase.materials.sentence_practice.reference)
@@ -51,14 +51,14 @@ test('saved lesson uses user English, generated variation and new-context conver
   assert.equal(restarted.exercise.reference,phrase.english)
   assert.equal(restarted.lesson.phraseId,phrase.id)
 })
-test('repair and attempt limit keep the saved lesson; no saved data uses sample', () => {
+test('auxiliary evaluation and attempt limit keep the saved lesson; no saved data uses sample', () => {
   const phrase=savePhrase(memory(),draft)
   let state=createInitialState('flashcard',phrase)
   state=reduce(reduce(state,{type:'reveal'}),{type:'rate',value:'good'})
   state=reduce(state,{type:'evaluate',value:'uncertain'})
   state=reduce(state,{type:'next',random:state.kind==='variation' && state.variationCursor===1?0.9:0})
-  assert.equal(state.stage,'repair')
-  assert.equal(state.exercise.reference,phrase.english)
+  assert.equal(state.stage,'transfer')
+  assert.equal(state.exercise.reference,phrase.materials.conversation_practice.reference)
   while(state.phase!=='complete') state=answer(state,'again')
   assert.equal(state.attempts.length,MAX_ATTEMPTS)
   assert.equal(createInitialState().lesson.phraseId,null)
@@ -79,7 +79,7 @@ test('new variation materials persist with no loss and work alongside legacy rec
   assert.equal(first.exercise.prompt,materials.variations[0].prompt)
   const second=answer(first,'hard')
   assert.equal(second.exercise.prompt,materials.variations[1].prompt)
-  assert.equal(answer(second,'again').exercise.id,second.exercise.id)
+  assert.equal(answer(second,'again').exercise.id,state.lesson.initial.id)
 })
 
 import { distinctVariations } from './variationValidation.ts'

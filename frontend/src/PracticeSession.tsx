@@ -11,11 +11,11 @@ import { ratings, createInitialState, practiceReducer, planNext, MAX_ATTEMPTS } 
 
 import type { StoredPhrase, SavedAttempt } from './phraseStorage'
 
-const nextLabels = { recall: 'ヒント付きで練習する', fluency: '同じ構文の応用問題へ', transfer: 'ミニ会話へ進む', repair: '表現を確認する', complete: '練習を完了する' }
+const nextLabels = { recall: '元フレーズを確認する', fluency: '同じ構文の応用問題へ', transfer: 'ミニ会話へ進む', repair: '表現を確認する', complete: '練習を完了する' }
 
 export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, onReview, onComplete, onAttempts, aiAllowed=true,compact=false,sessionOwner,sessionKind='individual',scheduledSession=false }: { onHome: () => void; phrase?: StoredPhrase; onMaterialsUpdated?: (id: string, materials: PhraseSuggestion) => StoredPhrase|Promise<StoredPhrase>; onReview?: (attempt:Attempt,eventId:string)=>Promise<void>; aiAllowed?:boolean;compact?:boolean;sessionOwner?:string;sessionKind?:SessionKind;scheduledSession?:boolean; onComplete?:()=>void;onAttempts?:(attempts:SavedAttempt[],complete:boolean)=>Promise<void> }) {
   const [restored]=useState(()=>phrase&&sessionOwner?restoreSession(browserCheckpointStorage,sessionOwner,sessionKind,phrase,scheduledSession):null)
-  const [state, dispatch] = useReducer(practiceReducer, phrase, (saved) => restored?.state??createInitialState('flashcard', saved))
+  const [state, dispatch] = useReducer(practiceReducer, phrase, (saved) => restored?.state??createInitialState('flashcard', saved,sessionKind==='review'&&scheduledSession))
   const [checkpointError,setCheckpointError]=useState(false)
   const [generationId]=useState(newId)
   const [generationStarted,setGenerationStarted]=useState(false)
@@ -133,7 +133,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
             {!aiAllowed&&!generationStarted&&<p className="form-note">AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。</p>}
             {generationError && <p className="form-error" role="alert">{generationError}</p>}
           </div>}
-          {<>{compact?<div className="review-question">{exercise.partner&&<><p className="form-note">{exercise.context}</p><p lang="en">“{exercise.partner}”</p></>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><h2>会話の場面</h2><p>{exercise.context}</p>{exercise.partner && <><h2>相手の言葉</h2><p lang="en">“{exercise.partner}”</p></>}<h2>あなたの番</h2><p className="practice-question">{exercise.prompt}</p>{exercise.hint && <><h2>ヒント</h2><p>{exercise.hint}</p></>}</div>}
+          {<>{compact?<div className="review-question">{exercise.partner&&<><p className="form-note">{exercise.context}</p><p lang="en">“{exercise.partner}”</p></>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><h2>会話の場面</h2><p>{exercise.context}</p>{exercise.partner && <><h2>相手の言葉</h2><p lang="en">“{exercise.partner}”</p></>}<h2>あなたの番</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>ヒント</h2><p>{exercise.hint}</p></>}</div>}
           {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewPending > 0} onClick={() => dispatch({type:'change-question'})}>別の問題に切り替える</button>}
           <fieldset className="practice-controls" disabled={generating}><SpeakingAnswer compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
           {state.phase === 'revealed' && <><p className="form-note">{state.lesson.manual?'自己評価を選んで、このカードの復習を完了します。':'自己評価に合わせて次へ進みます。Goodが2回連続すると終了します。'}</p><button className="button button-primary" disabled={!state.rating} onClick={() => dispatch({ type: 'next',practicedAt:new Date().toISOString() })}>{state.rating ? nextLabels[nextStage] : '自己評価を選んでください'}</button></>}</fieldset></>}

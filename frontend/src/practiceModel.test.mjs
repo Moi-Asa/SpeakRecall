@@ -9,9 +9,9 @@ for (const [rating, expected] of [['again','recall'],['hard','fluency'],['good',
     assert.ok(exerciseByStage[expected].reference)
   })
 }
-test('incorrect, partial, uncertain and unknown evaluations route to repair', () => {
+test('auxiliary evaluation never changes the self-rating category; malformed states repair safely', () => {
   for (const evaluation of ['incorrect','partial','uncertain','unknown']) {
-    for (const rating of ['again','hard','good']) assert.equal(routePractice('transfer',rating,evaluation,2), 'repair')
+    for (const rating of ['again','hard','good']) assert.equal(routePractice('transfer',rating,evaluation,2), rating==='again'?'recall':rating==='hard'?'fluency':'transfer')
   }
   assert.equal(routePractice('unexpected','good',null,1),'repair')
   assert.equal(routePractice('recall','unexpected',null,1),'repair')
@@ -48,13 +48,13 @@ test('cannot skip; rating edits do not duplicate; next resets answer and evaluat
   assert.equal(state.phase,'prompt')
   assert.deepEqual(reduce(state,{type:'restart'}),initialState)
 })
-test('Good keeps the conversation category and uncertain evaluation repairs instead', () => {
+test('Good keeps the conversation category even with an auxiliary evaluation', () => {
   assert.equal(routePractice('transfer','good','correct',2),'transfer')
   assert.equal(routePractice('transfer','good',null,2),'transfer')
   let state=reduce(reduce(initialState,{type:'reveal'}),{type:'rate',value:'good'})
   state=reduce(state,{type:'evaluate',value:'uncertain'})
   state=reduce(state,{type:'next'})
-  assert.equal(state.stage,'repair')
+  assert.equal(state.stage,'transfer')
   assert.equal(state.attempts[0].evaluation,'uncertain')
   assert.equal(routePractice('recall','again',null,MAX_ATTEMPTS),'complete')
 })
@@ -121,18 +121,19 @@ test('changing a radio selection on one question cannot count as two Goods', () 
   assert.equal(state.attempts.length,0)
   assert.equal(reduce(state,{type:'restart'}).completionReason,null)
 })
-test('Again keeps exact question and adds hint; Hard chooses another saved variation', () => {
+test('Again returns to the original without a structure hint; Hard selects saved variations', () => {
   const answer = (state,rating) => reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value:rating}),{type:'next'})
   let state=answer(initialState,'hard')
   const question=state.exercise
   state=answer(state,'again')
-  assert.equal(state.exercise.id,question.id)
-  assert.equal(state.exercise.prompt,question.prompt)
-  assert.equal(state.exercise.reference,question.reference)
-  assert.ok(state.exercise.hint)
+  assert.equal(state.kind,'original')
+  assert.equal(state.exercise.id,state.lesson.initial.id)
+  assert.equal(state.exercise.reference,state.lesson.initial.reference)
+  assert.equal(state.exercise.hint,undefined)
   state=answer(state,'hard')
   const second=state.exercise
   state=answer(state,'hard')
-  assert.notEqual(question.id,second.id);assert.notEqual(second.id,state.exercise.id)
+  assert.ok(state.lesson.variations.some(item=>item.id===second.id));assert.notEqual(second.id,state.exercise.id)
+  assert.equal(state.attempts[1].exerciseId,question.id)
 })
 
