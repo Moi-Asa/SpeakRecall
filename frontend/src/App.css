@@ -104,3 +104,10 @@ h1 { margin: 0; font-size: clamp(48px, 10vw, 72px); font-weight: 700; line-heigh
 .privacy-notice p { font-size: 14px; line-height: 1.8; }
 
 .auth-divider { margin-top: 24px; text-align: center; }
+
+.registration details { width: 100%; }
+.registration summary { cursor: pointer; padding: 12px 0; color: var(--color-muted); font-size: 14px; }
+.registration details[open] summary { margin-bottom: 12px; }
+.registration details .field + .field { margin-top: 16px; }
+
+.registration .field textarea { min-height: 84px; padding: 12px; }

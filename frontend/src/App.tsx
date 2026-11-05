@@ -59,8 +59,8 @@ export default function App(){
  },[user])
  const phrases=library.phrases,selected=phrases.find(phrase=>phrase.id===selectedId)??phrases[0]
  const aiAllowed=Boolean(access==='allowed'&&user&&usage&&usage.used<usage.limit)
- async function store(draft:PhraseDraft){
-  const owner=user,stored=authConfigured?await cloud.createCard(draft):savePhrase(localStorage,draft)
+ async function store(draft:PhraseDraft,saveId?:string){
+  const owner=user,stored=authConfigured?await cloud.createCard(draft,saveId):savePhrase(localStorage,draft,saveId)
   if(authConfigured&&actor.current!==owner)throw new Error('Session changed')
   setLibrary(previous=>({phrases:[stored,...previous.phrases.filter(item=>item.id!==stored.id)],error:''}));setSelectedId(stored.id)
   return stored

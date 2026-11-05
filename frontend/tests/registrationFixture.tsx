@@ -2,12 +2,12 @@ import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import PhraseRegistration from '../src/PhraseRegistration'
 import PracticeSession from '../src/PracticeSession'
-import { savePhrase } from '../src/phraseStorage'
+import { savePhrase,readPhrases } from '../src/phraseStorage'
 import type { StoredPhrase } from '../src/phraseStorage'
 import '../src/index.css'
 import '../src/App.css'
 
-const calls = { suggestions: 0, classifications:0, materials: 0, english: '',choice:'' }
+const calls = { suggestions: 0, classifications:0, materials: 0, english: '',choice:'',saveCalls:0,cards:0 }
 const panel = document.createElement('pre')
 panel.setAttribute('role', 'status')
 const refresh = () => { panel.textContent = JSON.stringify(calls) }
@@ -23,6 +23,7 @@ window.fetch = async (input, init) => {
     const pattern=body.english.includes('ended up')
     return Response.json({practiceType:pattern?'pattern':'reaction',targetExpression:pattern?'end up + -ing':body.english,replaceablePart:pattern?'動名詞句':'',explanation:'学びたい使い方に合わせて変更できます。',example:pattern?'I ended up buying it.':body.english})
   }
+  if(new URLSearchParams(location.search).has('slow'))await new Promise(resolve=>setTimeout(resolve,1500))
   calls.materials++; calls.english=body.english;calls.choice=body.learning_choice?.practiceType??''; refresh()
   const reaction=(body.learning_choice?.practiceType??(body.english==='That makes sense.'?'reaction':'pattern'))==='reaction'
   const ended=body.english.includes('ended up')
@@ -37,7 +38,7 @@ const storage={getItem:(key:string)=>values.get(key)??null,setItem:(key:string,v
 let failSave=new URLSearchParams(location.search).has('failSave')
 export function Fixture() {
   const [phrase,setPhrase]=useState<StoredPhrase>()
-  return <div className="app"><main className="main"><p className="form-note">ASA-25 モック検証 · 実API呼び出しなし</p>{phrase?<PracticeSession phrase={phrase} onHome={()=>setPhrase(undefined)}/>:<PhraseRegistration onSave={(draft)=>{if(failSave){failSave=false;throw new Error('Mock quota error')}return savePhrase(storage,draft)}} onHome={()=>{}} onPractice={setPhrase}/>}</main></div>
+  return <div className="app"><main className="main"><p className="form-note">ASA-53 モック検証 · 実API呼び出しなし</p>{phrase?<PracticeSession phrase={phrase} onHome={()=>setPhrase(undefined)}/>:<PhraseRegistration onSave={(draft,saveId)=>{calls.saveCalls++;const stored=savePhrase(storage,draft,saveId);calls.cards=readPhrases(storage).length;refresh();if(failSave){failSave=false;throw new Error('Mock lost save response')}return stored}} onHome={()=>{}} onPractice={setPhrase}/>}</main></div>
 }
 createRoot(document.getElementById('root')!).render(<Fixture />)
 

@@ -33,9 +33,11 @@ export function readPhrases(storage:StorageAccess):StoredPhrase[]{
  return data.phrases.map(phrase=>({...phrase,source:phrase.source??(phrase.materials?'ai':'manual'),practiceType:phrase.materials?normalizePracticeType(phrase.materials.practice_type):undefined,targetExpression:phrase.materials?.target_structure}))
 }
 function write(storage:StorageAccess,phrases:StoredPhrase[]){const data:PhraseStore={version:1,phrases};storage.setItem(PHRASE_STORAGE_KEY,JSON.stringify(data))}
-export function savePhrase(storage:StorageAccess,draft:PhraseDraft):StoredPhrase{
+export function savePhrase(storage:StorageAccess,draft:PhraseDraft,saveId?:string):StoredPhrase{
  const phrases=readPhrases(storage)
- const phrase:StoredPhrase={...draft,source:draft.source??(draft.materials?'ai':'manual'),practiceType:draft.materials?normalizePracticeType(draft.materials.practice_type):undefined,targetExpression:draft.materials?.target_structure,id:newId(),createdAt:new Date().toISOString(),nextReviewAt:new Date().toISOString(),reviewStep:0,hasReviewed:false}
+ const existing=saveId?phrases.find(phrase=>phrase.id===saveId):undefined
+ if(existing)return existing
+ const phrase:StoredPhrase={...draft,source:draft.source??(draft.materials?'ai':'manual'),practiceType:draft.materials?normalizePracticeType(draft.materials.practice_type):undefined,targetExpression:draft.materials?.target_structure,id:saveId??newId(),createdAt:new Date().toISOString(),nextReviewAt:new Date().toISOString(),reviewStep:0,hasReviewed:false}
  if(!validPhrase(phrase)||(phrase.materials&&(phrase.english!==phrase.materials.english||!hasValidLearningReferences(phrase.materials))))throw new Error('Invalid phrase')
  write(storage,[phrase,...phrases]);return phrase
 }
