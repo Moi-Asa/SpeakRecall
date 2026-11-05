@@ -8,7 +8,7 @@ const base=()=> (import.meta.env?.VITE_API_BASE_URL||'http://127.0.0.1:8000').re
 async function request(path:string,method='GET',body?:object){
  const response=await fetch(`${base()}/api/v1/${path}`,{method,headers:{'Content-Type':'application/json',...await sessionHeaders()},...(body?{body:JSON.stringify(body)}:{})})
  const data=await response.json().catch(()=>null)
- if(!response.ok)throw new Error(response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。')
+ if(!response.ok)throw new Error(data?.detail?.code==='practice_update_required'?'履歴保存の更新が必要です。管理者にASA-57のSQL適用をご確認ください。':response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。')
  return data
 }
 export function wireMaterials(material:PhraseSuggestion){
@@ -37,7 +37,7 @@ export async function editCard(id:string,draft:PhraseDraft){return normalizeCard
 export async function deleteCard(id:string){await request(`cards/${id}`,'DELETE')}
 export async function getUsage():Promise<Usage>{return request('usage')}
 export async function submitReview(id:string,rating:string,eventId:string,exerciseId:string){return request(`cards/${id}/reviews`,'POST',{rating,event_id:eventId,exercise_id:exerciseId})}
-export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule})}
+export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule,...(attempts.some(item=>item.question_id||item.category||item.grammar)?{history_version:2}:{})})}
 export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{return request(`cards/${id}/attempts?offset=${offset}`)}
 
 export async function requestDeletion(){return request('account/deletion-request','POST',{})}

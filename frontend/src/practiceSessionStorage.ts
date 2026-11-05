@@ -33,7 +33,7 @@ export function restoreSession(storage:StorageAccess,owner:string,kind:SessionKi
   for(const item of raw.attempts){
    const question=find(item.exerciseId,item.kind)
    if(!question||!stage(item.stage)||!rating(item.rating)||typeof item.practicedAt!=='string'||!Number.isFinite(Date.parse(item.practicedAt)))return null
-   attempts.push({exerciseId:question.id,stage:item.stage,kind:item.kind,rating:item.rating,practicedAt:item.practicedAt,phraseId:card.id,mode:'flashcard',structure:question.structure,prompt:question.prompt,reference:question.reference,evaluation:null})
+   attempts.push({...(question.question_id?{question_id:question.question_id,category:question.category,grammar:question.grammar??null}:{}),exerciseId:question.id,stage:item.stage,kind:item.kind,rating:item.rating,practicedAt:item.practicedAt,phraseId:card.id,mode:'flashcard',structure:question.structure,prompt:question.prompt,reference:question.reference,evaluation:null})
   }
   const hint=raw.hint===true&&['recall','repair'].includes(raw.stage)?{hint:`使う構文：${exercise.structure}`,title:raw.stage==='recall'?'Guided recall':'Try with a hint'}:{}
   return {sessionId:raw.sessionId,state:{...initial,stage:raw.stage,phase:raw.phase,kind:raw.kind,exercise:{...exercise,...hint},variationCursor:raw.kind==='variation'?lesson.variations.indexOf(exercise):raw.kind==='conversation'?lesson.conversations.indexOf(exercise):-1,rating:raw.rating,evaluation:null,attempts,completionReason:['good-streak','limit','conversation'].includes(raw.completionReason)?raw.completionReason:null}}

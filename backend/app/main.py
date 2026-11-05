@@ -159,7 +159,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post('/api/v1/cards/{card_id}/attempts')
     async def save_attempts(card_id: UUID,request: Request,data: AttemptsInput):
         user=await cloud.user(request)
-        await cloud.rpc('speakrecall_attempts',{'p_card':str(card_id),'p_attempts':[item.model_dump(mode='json') for item in data.attempts],'p_complete':data.complete,'p_schedule':data.schedule},user=user)
+        tagged=data.history_version==2 or any(item.question_id is not None or item.category is not None or item.grammar is not None for item in data.attempts)
+        await cloud.rpc('speakrecall_attempts_v2' if tagged else 'speakrecall_attempts',{'p_card':str(card_id),'p_attempts':[item.model_dump(mode='json',exclude_none=True) | {'answer':None,'ai_result':None} for item in data.attempts],'p_complete':data.complete,'p_schedule':data.schedule},user=user)
         return {'saved':len(data.attempts)}
 
     return app

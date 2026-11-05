@@ -1,11 +1,12 @@
+import type {QuestionMetadata} from './grammar'
 import {sessionHeaders} from './session.ts'
 import type { PracticeType, LegacyPracticeType } from './practiceTypes'
 export type { PracticeType } from './practiceTypes'
 import { distinctVariations, hasValidLearningReferences } from './variationValidation.ts'
 export type HealthResponse = { status: 'healthy'; service: 'speakrecall-api' }
 export type SentencePractice = { prompt: string; reference: string }
-export type VariationPractice = SentencePractice & { structure: string }
-export type ConversationPractice = SentencePractice & { context: string; partner: string }
+export type VariationPractice = SentencePractice & QuestionMetadata & { structure: string;category?:'application'|null }
+export type ConversationPractice = SentencePractice & QuestionMetadata & { context: string; partner: string;category?:'conversation'|null }
 
 export type PhraseSuggestion = { english: string; explanation: string; target_structure: string; sentence_practice: SentencePractice; conversation_practice: ConversationPractice; variations?: VariationPractice[]; conversations?: ConversationPractice[]; practice_type?: LegacyPracticeType; target_forms?: string[] }
 export type LearningChoice={practiceType:PracticeType;targetExpression:string;replaceablePart:string}

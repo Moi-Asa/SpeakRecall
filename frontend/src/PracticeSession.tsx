@@ -49,7 +49,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
         if(onAttempts){
           const records=state.attempts.map((attempt,index)=>{
             const eventId=attemptEventId(sessionId.current,index)
-            return {event_id:eventId,exercise_id:attempt.exerciseId,input_mode:'flashcard' as const,answer:null,ai_result:null,self_rating:attempt.rating,prompt:attempt.prompt??'',reference:attempt.reference??'',practiced_at:attempt.practicedAt??new Date().toISOString()}
+            return {...(attempt.question_id?{question_id:attempt.question_id,category:attempt.category,grammar:attempt.grammar??null}:{}),event_id:eventId,exercise_id:attempt.exerciseId,input_mode:'flashcard' as const,answer:null,ai_result:null,self_rating:attempt.rating,prompt:attempt.prompt??'',reference:attempt.reference??'',practiced_at:attempt.practicedAt??new Date().toISOString()}
           })
           await onAttempts(records,state.phase==='complete')
         }

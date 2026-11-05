@@ -14,7 +14,7 @@ from tests.test_cloud import config
 
 def test_validation_diagnostics_omit_input_and_raw_messages():
     try:
-        GeneratedConversation(context='private-learner-text'*20, prompt='task', partner='partner', reference='answer')
+        GeneratedConversation(category='conversation',grammar=None,context='private-learner-text'*20, prompt='task', partner='partner', reference='answer')
     except ValidationError as error:
         issues=validation_issues(error)
     assert issues==[{'path':'context','type':'string_too_long'}]

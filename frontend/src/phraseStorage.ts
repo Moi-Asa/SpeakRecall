@@ -1,3 +1,5 @@
+import {questionMetadataKey} from './grammar.ts'
+import type {QuestionMetadata} from './grammar'
 import type {LearningHistory} from './reviewPriority'
 import {normalizePracticeType} from './practiceTypes.ts'
 import type {PracticeType} from './practiceTypes'
@@ -8,7 +10,7 @@ import {nextReview} from './reviewSchedule.ts'
 
 export type PhraseDraft={japanese:string;context:string;english:string;explanation:string;materials:PhraseSuggestion|null;source?:'manual'|'ai'}
 export type ReviewRecord={eventId:string;rating:'again'|'hard'|'good';exerciseId:string;practicedAt:string;nextReviewAt:string}
-export type SavedAttempt={event_id:string;exercise_id:string;input_mode:'flashcard';answer:null;ai_result:null;self_rating:'again'|'hard'|'good';prompt:string;reference:string;practiced_at:string}
+export type SavedAttempt=QuestionMetadata&{event_id:string;exercise_id:string;input_mode:'flashcard';answer:null;ai_result:null;self_rating:'again'|'hard'|'good';prompt:string;reference:string;practiced_at:string}
 export type StoredPhrase=PhraseDraft&{id:string;createdAt:string;practiceType?:PracticeType;targetExpression?:string;nextReviewAt?:string;reviewStep?:number;hasReviewed?:boolean;reviews?:ReviewRecord[];attempts?:SavedAttempt[];learningHistory?:LearningHistory}
 export type PhraseStore={version:1;phrases:StoredPhrase[]}
 export type StorageAccess=Pick<Storage,'getItem'|'setItem'>
@@ -61,7 +63,8 @@ export function saveLocalAttempts(storage:StorageAccess,id:string,attempts:Saved
  const phrases=readPhrases(storage),original=phrases.find(card=>card.id===id)
  if(!original)throw new Error('Missing phrase')
  const previous=new Map((original.attempts??[]).map(item=>[item.event_id,item]))
- for(const item of attempts){const old=previous.get(item.event_id);if(old&&(old.self_rating!==item.self_rating||old.exercise_id!==item.exercise_id))throw new Error('Conflicting attempt');previous.set(item.event_id,old??item)}
+ const withMetadata=(item:SavedAttempt):SavedAttempt=>item.question_id?item:{...item,question_id:item.exercise_id,category:item.exercise_id.includes('-variation-')?'application':item.exercise_id.includes('-conversation-')||item.exercise_id.endsWith('-transfer')?'conversation':'original',grammar:null}
+ for(const raw of attempts){const item=withMetadata(raw),prior=previous.get(item.event_id),old=prior?withMetadata(prior):undefined;if(old&&(old.self_rating!==item.self_rating||old.exercise_id!==item.exercise_id||questionMetadataKey(old)!==questionMetadataKey(item)))throw new Error('Conflicting attempt');previous.set(item.event_id,old??item)}
  write(storage,phrases.map(card=>card.id===id?{...original,attempts:[...previous.values()]}:card))
  const last=attempts.at(-1)
  if(complete&&schedule&&last)recordLocalReview(storage,id,last.self_rating,last.event_id,last.exercise_id)

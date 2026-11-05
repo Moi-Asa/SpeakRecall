@@ -135,3 +135,16 @@ def test_card_priority_metadata_never_bypasses_invitation_guard(monkeypatch):
     async def forbidden(*args,**kwargs):raise AssertionError('Denied user must not read histories')
     monkeypatch.setattr(SupabaseGateway,'user',denied);monkeypatch.setattr(SupabaseGateway,'rest',forbidden)
     assert TestClient(create_app(config())).get('/api/v1/cards').status_code==403
+
+def test_tagged_attempts_use_owned_v2_rpc_and_keep_client_owner_forbidden(monkeypatch):
+    calls=[];owner=CloudUser(str(uuid4()),'verified-token')
+    async def user(self,request):return owner
+    async def rpc(self,name,body,user=None):calls.append((name,body,user))
+    monkeypatch.setattr(SupabaseGateway,'user',user);monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
+    attempt={'event_id':str(uuid4()),'exercise_id':'card-q1','input_mode':'flashcard','answer':None,'ai_result':None,'self_rating':'hard','prompt':'問題','reference':'Answer.','practiced_at':'2026-11-05T00:00:00Z','question_id':'q1','category':'application','grammar':{'tense_time':'past','aspect':'simple','polarity':'negative','sentence_type':'statement','structures':[],'primary_skill':'negative'}}
+    client=TestClient(create_app(config()));path=f'/api/v1/cards/{uuid4()}/attempts'
+    assert client.post(path,json={'attempts':[attempt],'complete':False,'schedule':True}).status_code==200
+    assert calls[0][0]=='speakrecall_attempts_v2';assert calls[0][2] is owner
+    assert calls[0][1]['p_attempts'][0]['question_id']=='q1'
+    assert calls[0][1]['p_attempts'][0]['answer'] is None
+    assert client.post(path,json={'attempts':[{**attempt,'user_id':str(uuid4())}]}).status_code==422

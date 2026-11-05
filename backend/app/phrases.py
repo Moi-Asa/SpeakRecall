@@ -1,3 +1,6 @@
+from uuid import uuid4
+from pydantic.json_schema import SkipJsonSchema
+from app.grammar import GrammarLabel
 import asyncio
 from contextvars import ContextVar
 
@@ -89,12 +92,19 @@ class SentencePractice(BaseModel):
     reference: str = Field(min_length=1, max_length=2000)
 
 
-class ConversationPractice(SentencePractice):
+class QuestionMetadata(BaseModel):
+    question_id: str | None = Field(default=None,min_length=1,max_length=100,pattern=r'^[A-Za-z0-9_-]+$')
+    grammar: GrammarLabel | None = None
+
+
+class ConversationPractice(SentencePractice,QuestionMetadata):
+    category: Literal['conversation'] | None = None
     context: str = Field(min_length=1, max_length=2000)
     partner: str = Field(min_length=1, max_length=2000)
 
 
-class VariationPractice(SentencePractice):
+class VariationPractice(SentencePractice,QuestionMetadata):
+    category: Literal['application'] | None = None
     structure: str = Field(min_length=1, max_length=500)
 
 class LearningConstraintError(ValueError):
@@ -137,6 +147,13 @@ class PhraseSuggestion(BaseModel):
                 raise ValueError('Conversation situations must be distinct')
             if any(normalize(item.partner) == normalize(item.reference) for item in self.conversations):
                 raise ValueError('Partner utterance cannot be copied as the learner reply')
+        questions=[*self.variations,*(self.conversations or [self.conversation_practice])]
+        ids=[item.question_id for item in questions if item.question_id is not None]
+        if len(ids)!=len(set(ids)):raise ValueError('Duplicate question IDs')
+        for item in questions:
+            if not isinstance(self,(GeneratedSuggestion,GeneratedMaterials)) and item.question_id is None and (item.category is not None or item.grammar is not None):raise ValueError('Tagged question requires an ID')
+            if item.question_id is not None and item.category is None:raise ValueError('Question ID requires category')
+            if item.category=='application' and item.question_id is not None and item.grammar is None:raise ValueError('Application question requires grammar')
         references = [normalize(item.reference) for item in self.variations]
         prompts = [normalize(item.prompt) for item in self.variations]
         def duplicate_paths(values,field):
@@ -172,6 +189,9 @@ class ConfirmedMaterials(PhraseSuggestion):
 
 
 class GeneratedConversation(ConversationPractice):
+    question_id: SkipJsonSchema[str | None] = None
+    category: Literal['conversation']
+    grammar: GrammarLabel | None
     context: str = Field(min_length=1, max_length=80)
     prompt: str = Field(min_length=1, max_length=100)
     partner: str = Field(min_length=1, max_length=200)
@@ -182,6 +202,9 @@ class GeneratedSentence(SentencePractice):
 
 
 class GeneratedVariation(VariationPractice):
+    question_id: SkipJsonSchema[str | None] = None
+    category: Literal['application']
+    grammar: GrammarLabel
     prompt: str = Field(min_length=1, max_length=100)
 
 
@@ -325,6 +348,7 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                             "For vocabulary, use the key word or chunk in five natural different utterances. "
                             "Japanese variation prompts must differ from original Japanese and each other. sentence_practice is one appropriate short practice prompt/reference. "
                             "Generate conversations as exactly TWO distinct natural situations with different Japanese contexts and prompts. Each has context, partner, prompt and reference; validate each answer independently. conversation_practice must duplicate conversations[0] exactly for backward compatibility, not be a third question. conversation_practice must be a new concrete situation with Japanese context, a preceding English partner line, a direct Japanese task and a natural English reference response using the chosen expression or pattern. "
+                            "GRAMMAR CONTRACT: variations have category=application and a grammar object; conversations have category=conversation and grammar object or null when uncertain. The server assigns question IDs. In the SAME five variations, prefer natural diversity in tense/time, polarity, question form and aspect while preserving the chosen learning target. For end up + -ing, possible answers include I ended up buying it.; I didn't end up going there.; I'll probably end up working late.; I've ended up doing everything myself.; What did you end up buying? These are examples, NOT mandatory slots. Never force unnatural tense changes, especially for reactions: vary their situations instead. Label only the LEARNER reference. tense_time describes tense/time; future_reference includes will/going to, not a separate inflection. aspect is independent: present perfect has tense_time=present and aspect=perfect. PAST TENSE IS NOT PAST PARTICIPLE: simple past ended is past/simple, not a past_participle merely because it ends in -ed; I've ended includes perfect and past_participle. Distinguish progressive -ing from gerund. structures contains only supported actual structures, no duplicates. primary_skill is ONE value that appears in the axis labels or structures; null/not_applicable if uncertain. No way!: not_applicable tense/aspect, negative, other, [], primary_skill=null. No free-text grammar explanations. "
                             "BREVITY CONTRACT: conversation_practice.context is ONE short Japanese sentence, ideally 20-40 characters and at most 80 characters. Describe only who/where/what happened. Example: 玄関で、外出するあなたを友達が見送っています。 Never include learner instructions, the answer, greetings to imitate, repeated paraphrases, unrelated events or invented personal names in context. Put the learner task only in prompt (at most 100 characters); partner is one short English utterance (at most 200 characters). All sentence/variation prompts must also be at most 100 characters. "
                             "ROLE CONTRACT: context describes a concrete situation in Japanese; partner is only the preceding utterance spoken by the OTHER person; prompt tells the LEARNER what reaction or intent to express in Japanese; reference is only the LEARNER's reply. For No way!!, an example partner is I won the lottery!, prompt asks for disbelief, and reference must be No way!!, never Did you hear what happened?. Use logically surprising news, not mundane weather statements. Check each reference against the chosen expression and each prompt before returning. Keep prompts short, Japanese, actionable and without revealing the English answer. No scoring, audio or correction features."
                         )
@@ -354,6 +378,9 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                     raise ValueError("Variation prompt duplicates original Japanese")
                 if suggestion.practice_type in ('pattern', 'vocabulary') and not suggestion.target_forms:
                     raise LearningConstraintError('Missing target forms')
+                for question in [*suggestion.variations,*(suggestion.conversations or [])]:
+                    question.question_id=str(uuid4())
+                if suggestion.conversations:suggestion.conversation_practice=suggestion.conversations[0].model_copy(deep=True)
                 return suggestion
     except (LearningConstraintError, ValidationError) as error:
         reason = material_failure_reason(error)

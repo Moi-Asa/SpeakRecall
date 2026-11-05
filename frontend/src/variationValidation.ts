@@ -1,3 +1,4 @@
+import {validQuestionMetadata} from './grammar.ts'
 import type { VariationPractice } from './api'
 
 export function normalizeExerciseText(value: string): string {
@@ -48,6 +49,10 @@ export function hasValidLearningReferences(material: PhraseSuggestion): boolean 
   }
   if (normalizeExerciseText(material.conversation_practice.partner) === normalizeExerciseText(material.conversation_practice.reference)) return false
   if (material.target_forms !== undefined && (!Array.isArray(material.target_forms) || material.target_forms.length > 8 || material.target_forms.some((form) => typeof form !== 'string' || !form.trim() || form.length > 500))) return false
+  const questions=[...(material.variations??[]),...(material.conversations??[material.conversation_practice])]
+  if ((material.variations??[]).some(item=>!validQuestionMetadata(item,'application')) || (material.conversations??[material.conversation_practice]).some(item=>!validQuestionMetadata(item,'conversation'))) return false
+  const ids=questions.flatMap(item=>item.question_id?[item.question_id]:[])
+  if(new Set(ids).size!==ids.length)return false
   const answers = [material.sentence_practice.reference, ...(material.variations ?? []).map((item) => item.reference), material.conversation_practice.reference, ...(material.conversations ?? []).map(item => item.reference)]
   if (material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase') {
     return answers.every((answer) => normalizeExerciseText(answer) === normalizeExerciseText(material.english))

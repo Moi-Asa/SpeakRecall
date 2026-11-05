@@ -12,6 +12,7 @@ before(async()=>{
  await db.exec((await readFile(new URL('../../supabase/migrations/20261103_asa26.sql',import.meta.url),'utf8')).trimStart())
  await db.exec((await readFile(new URL('../../supabase/migrations/20261103_asa14.sql',import.meta.url),'utf8')).trimStart())
  await db.exec((await readFile(new URL('../../supabase/migrations/20261103_asa16.sql',import.meta.url),'utf8')).trimStart())
+ await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa57.sql',import.meta.url),'utf8')).trimStart())
 })
 beforeEach(async()=>{await db.exec('reset role;update public.alpha_config set private_enabled=false;update public.profiles set alpha_access=false;truncate public.deletion_requests,public.cards,public.review_history,public.ai_requests,public.ai_jobs,public.ai_usage cascade')})
 after(async()=>{await db.close()})
@@ -143,4 +144,59 @@ test('review is owner-only/idempotent and schedules +1/+3/+7 then resets on Agai
  }
  await db.query("select public.speakrecall_review($1,$2,'again','original')",[card,'88888888-8888-4888-8888-888888888888'])
  assert.equal((await db.query('select review_step from public.cards')).rows[0].review_step,0)
+})
+
+const grammar57={tense_time:'past',aspect:'simple',polarity:'negative',sentence_type:'statement',structures:['gerund'],primary_skill:'negative'}
+async function taggedCard57(){
+ await asUser(a)
+ const question={question_id:'q-negative',category:'application',prompt:'結局行かなかった',reference:"I didn't end up going.",grammar:grammar57,structure:'end up + -ing'}
+ await db.query("insert into public.cards(id,japanese,english,materials) values($1,'結局行かなかった','I ended up not going.',$2)",[card,{variations:[question],conversations:[]}])
+ return {event_id:event,exercise_id:card+'-q-negative',input_mode:'flashcard',answer:null,ai_result:null,self_rating:'hard',prompt:question.prompt,reference:question.reference,practiced_at:'2026-11-05T00:00:00Z',question_id:question.question_id,category:'application',grammar:grammar57}
+}
+test('ASA57 tagged attempts store canonical question snapshots, remain private and schedule once',async()=>{
+ const attempt=await taggedCard57()
+ const save=(items,complete=true,schedule=true)=>db.query('select public.speakrecall_attempts_v2($1,$2,$3,$4)',[card,items,complete,schedule])
+ await save([attempt],false,true)
+ let rows=(await db.query('select question_id,category,grammar,self_rating from public.practice_attempts')).rows
+ assert.deepEqual(rows[0],{question_id:'q-negative',category:'application',grammar:grammar57,self_rating:'hard'})
+ assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,0)
+ await save([attempt]);await save([attempt])
+ assert.equal((await db.query('select count(*)::int n from public.practice_attempts')).rows[0].n,1)
+ assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
+ await asUser(b);assert.equal((await db.query('select * from public.practice_attempts')).rows.length,0)
+ await assert.rejects(save([attempt]),/card_not_found/)
+})
+test('ASA57 rejects invented question/category/grammar and rolls back all reviews',async()=>{
+ const attempt=await taggedCard57()
+ for(const bad of [{...attempt,question_id:'absent'},{...attempt,category:'conversation'},{...attempt,grammar:{...grammar57,tense_time:'future_reference'}},{...attempt,prompt:'別の問題'}]){
+  await assert.rejects(db.query('select public.speakrecall_attempts_v2($1,$2,true,true)',[card,[bad]]),/invalid_question|invalid_grammar/)
+ }
+ assert.equal((await db.query('select count(*)::int n from public.practice_attempts')).rows[0].n,0)
+ assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,0)
+})
+test('ASA57 manual/legacy metadata remains nullable and repeating migration preserves records',async()=>{
+ const attempt=await taggedCard57()
+ await db.query('select public.speakrecall_attempts_v2($1,$2,true,false)',[card,[attempt]])
+ await db.exec('reset role')
+ await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa57.sql',import.meta.url),'utf8')).trimStart())
+ await asUser(a)
+ assert.equal((await db.query('select grammar from public.practice_attempts')).rows[0].grammar.primary_skill,'negative')
+ const legacy={...attempt,event_id:req,exercise_id:'original'};delete legacy.question_id;delete legacy.category;delete legacy.grammar
+ await db.query('select public.speakrecall_attempts($1,$2,true,false)',[card,[legacy]])
+ assert.equal((await db.query('select question_id from public.practice_attempts where event_id=$1',[req])).rows[0].question_id,null)
+ await db.exec('reset role;update public.alpha_config set private_enabled=true')
+ await asUser(a);await assert.rejects(db.query('select public.speakrecall_attempts_v2($1,$2,true,false)',[card,[attempt]]),/alpha_access_denied/)
+})
+
+test('ASA57 one five-answer session creates five question rows and exactly one scheduled review',async()=>{
+ const first=await taggedCard57()
+ const questions=Array.from({length:5},(_,index)=>({question_id:`q-${index}`,category:'application',prompt:`問題${index}`,reference:`Answer ${index}.`,grammar:grammar57}))
+ await db.query('update public.cards set materials=$1 where id=$2',[{variations:questions,conversations:[]},card])
+ const items=questions.map((q,index)=>({...first,event_id:`10000000-0000-4000-8000-00000000000${index}`,exercise_id:card+'-'+q.question_id,question_id:q.question_id,prompt:q.prompt,reference:q.reference}))
+ await db.query('select public.speakrecall_attempts_v2($1,$2,true,true)',[card,items])
+ await db.query('select public.speakrecall_attempts_v2($1,$2,true,true)',[card,items])
+ assert.equal((await db.query('select count(*)::int n from public.practice_attempts')).rows[0].n,5)
+ assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
+ await db.query('update public.cards set materials=$1 where id=$2',[{variations:[],conversations:[]},card])
+ assert.equal((await db.query('select grammar from public.practice_attempts limit 1')).rows[0].grammar.polarity,'negative')
 })

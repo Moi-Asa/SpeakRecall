@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, AwareDatetime
 from typing import Literal
 
 from app.config import Settings
+from app.grammar import GrammarLabel
 from app.phrases import ConfirmedMaterials, ClassifyRequest, failure
 from app.diagnostics import PROMPT_VERSION
 
@@ -46,11 +47,15 @@ class PracticeAttemptInput(BaseModel):
     prompt: str = Field(max_length=2000)
     reference: str = Field(max_length=2000)
     practiced_at: AwareDatetime
+    question_id: str | None = Field(default=None,min_length=1,max_length=200,pattern=r'^[A-Za-z0-9_-]+$')
+    category: Literal['original','application','conversation'] | None = None
+    grammar: GrammarLabel | None = None
 
 
 class AttemptsInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
     attempts: list[PracticeAttemptInput] = Field(min_length=1,max_length=7)
+    history_version: Literal[1,2] = 1
     complete: bool = False
     schedule: bool = False
 
@@ -105,6 +110,11 @@ class SupabaseGateway:
             async with httpx.AsyncClient(timeout=15) as client:
                 response = await client.request(method, self.url + '/rest/v1/' + path, headers=headers, json=body)
             if response.status_code >= 400:
+                if path=='rpc/speakrecall_attempts_v2' and 'PGRST202' in response.text:
+                    raise failure(503,'practice_update_required','学習履歴の更新が必要です。管理者にASA-57のSQL適用をご確認ください。')
+                for code in ('invalid_question','invalid_grammar','event_conflict'):
+                    if code in response.text:
+                        raise failure(409 if code=='event_conflict' else 422,code,'設問と履歴の対応を確認できませんでした。保存済みのカードから再開してください。')
                 for code in ['monthly_quota','request_rate_limit','regeneration_limit','generation_busy','job_expired','job_not_owned']:
                     if code in response.text:
                         raise failure(429 if code != 'job_not_owned' else 403, code, {

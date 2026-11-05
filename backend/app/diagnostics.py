@@ -7,10 +7,10 @@ from pathlib import Path
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-PROMPT_VERSION = '2026-11-05-five-plus-two-v5'
+PROMPT_VERSION = '2026-11-05-grammar-v6'
 FIELDS = {'classification','reason','learning_focus','replaceable_part','practiceType','practice_type',
           'targetExpression','target_structure','target_forms','english','explanation',
-          'replaceablePart','example','learning_choice','sentence_practice','conversation_practice','conversations','variations','prompt','reference','context','partner','structure'}
+          'replaceablePart','example','learning_choice','sentence_practice','conversation_practice','conversations','variations','prompt','reference','context','partner','structure','question_id','category','grammar','tense_time','aspect','polarity','sentence_type','structures','primary_skill'}
 
 
 def validation_issues(error: ValidationError):

@@ -43,7 +43,14 @@ def completed(value=SUGGESTION):
     value = copy.deepcopy(value)
     if 'conversations' in value: value['conversations'][0] = dict(value['conversation_practice'])
     if value.get('practiceType',value.get('practice_type')) in ('reaction','fixed_phrase') and 'conversations' in value:
-        for item in value['conversations']: item['reference'] = value['english']
+        for item in value['conversations'][1:]: item['reference'] = value['english']
+    if 'variations' in value:
+        reaction=value.get('practiceType',value.get('practice_type')) in ('reaction','fixed_phrase')
+        for category,items in [('application',value['variations']),('conversation',value.get('conversations',[]))]:
+            for item in items:
+                item.setdefault('category',category)
+                item.setdefault('grammar',{'tense_time':'not_applicable' if reaction else 'present' if item['reference'].startswith('Could') else 'past','aspect':'not_applicable' if reaction else 'simple','polarity':'affirmative','sentence_type':'other' if reaction else 'question' if item['reference'].startswith('Could') else 'statement','structures':[],'primary_skill':None})
+        if value.get('conversations'):value['conversation_practice']=copy.deepcopy(value['conversations'][0])
     if 'sentence_practice' in value and 'classification' not in value:
         kind = value.get('practiceType', value.get('practice_type', 'pattern'))
         value['classification'] = {'reason':'学習対象に対応する分類です。', 'learning_focus':{'reaction':'fixed_response','fixed_phrase':'fixed_response','pattern':'productive_structure','vocabulary':'lexical_item'}[kind], 'replaceable_part':'動詞句' if kind == 'pattern' else ''}
@@ -62,7 +69,11 @@ def test_success_and_server_only_credentials(monkeypatch):
     client = client_for(monkeypatch, handler)
     response = client.post("/api/v1/phrases/generate", json={"japanese": " もう一度言ってもらえますか？ ", "context": "英会話"}, headers={"Origin": "http://localhost:5173"})
     assert response.status_code == 200
-    assert response.json() == SUGGESTION
+    def legacy_fields(value):
+        if isinstance(value,list):return [legacy_fields(item) for item in value]
+        if isinstance(value,dict):return {key:legacy_fields(item) for key,item in value.items() if key not in ('question_id','category','grammar')}
+        return value
+    assert legacy_fields(response.json()) == SUGGESTION
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert "test-server-secret" not in response.text
     preflight = client.options("/api/v1/phrases/generate", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})

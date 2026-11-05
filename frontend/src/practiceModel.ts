@@ -1,10 +1,11 @@
+import type {QuestionMetadata} from './grammar'
 import { distinctVariations, hasValidLearningReferences } from './variationValidation.ts'
 import type { StoredPhrase } from './phraseStorage'
 // Shared session/history discriminator; voice capture and UI are future work.
 export type LearningMode = 'flashcard' | 'voice'
 export type PracticeStage = 'recall' | 'fluency' | 'transfer' | 'repair' | 'complete'
 export type Evaluation = 'correct' | 'partial' | 'incorrect' | 'uncertain'
-export type Exercise = { id: string; structure: string; title: string; context: string; prompt: string; reference: string; partner?: string; hint?: string }
+export type Exercise = QuestionMetadata & { id: string; structure: string; title: string; context: string; prompt: string; reference: string; partner?: string; hint?: string }
 const structure = 'Could you …, please?'
 export const exerciseByStage: Record<Exclude<PracticeStage, 'complete'>, Exercise> = {
   recall: { id: 'recall-repeat-request', structure, title: 'Guided recall', context: 'オンライン英会話で、先生の質問が聞き取れませんでした。', prompt: '「もう一度言ってもらえますか？」とお願いしてみましょう。', hint: '丁寧なお願いは Could you …, please? から。もう一度言う＝say that again。', reference: 'Could you say that again, please?' },
@@ -37,8 +38,8 @@ export function createLesson(phrase?: StoredPhrase): PracticeLesson {
   return {
     manual: false,
     needsRegeneration: false,
-    variations: variations.map((item, index) => ({ id: `${phrase.id}-variation-${index}`, title: material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase' ? 'Situation practice' : 'Variation practice', structure: item.structure, context: material.practice_type && material.practice_type !== 'pattern' ? '場面に合う表現を声に出しましょう。' : base.context, prompt: item.prompt, reference: item.reference })), 
-    conversations: (material.conversations ?? [material.conversation_practice]).map((item,index) => ({...item,id:`${phrase.id}-conversation-${index}`,structure:material.target_structure,title:'Mini conversation'})),
+    variations: variations.map((item, index) => ({ id: item.question_id?`${phrase.id}-${item.question_id}`:`${phrase.id}-variation-${index}`, ...(item.question_id?{question_id:item.question_id,category:item.category,grammar:item.grammar??null}:{}), title: material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase' ? 'Situation practice' : 'Variation practice', structure: item.structure, context: material.practice_type && material.practice_type !== 'pattern' ? '場面に合う表現を声に出しましょう。' : base.context, prompt: item.prompt, reference: item.reference })),
+    conversations: (material.conversations ?? [material.conversation_practice]).map((item,index) => ({...item,id:item.question_id?`${phrase.id}-${item.question_id}`:`${phrase.id}-conversation-${index}`,structure:material.target_structure,title:'Mini conversation'})),
     phraseId: phrase.id,
     initial: base,
     byStage: {
@@ -68,7 +69,7 @@ export function routePractice(stage: unknown, rating: unknown, evaluation: unkno
   return 'transfer'
 }
 
-export type Attempt = { kind: ExerciseKind; phraseId: string | null; mode: LearningMode; exerciseId: string; structure: string; stage: Exclude<PracticeStage, 'complete'>; rating: Rating; evaluation: Evaluation | null; prompt?:string; reference?:string; practicedAt?:string }
+export type Attempt = QuestionMetadata & { kind: ExerciseKind; phraseId: string | null; mode: LearningMode; exerciseId: string; structure: string; stage: Exclude<PracticeStage, 'complete'>; rating: Rating; evaluation: Evaluation | null; prompt?:string; reference?:string; practicedAt?:string }
 export type PracticeState = { completionReason: 'good-streak' | 'limit' | 'conversation' | null; kind: ExerciseKind; variationCursor: number; lesson: PracticeLesson; mode: LearningMode; stage: PracticeStage; exercise: Exercise; phase: 'prompt' | 'revealed' | 'complete'; rating: Rating | null; evaluation: Evaluation | null; attempts: Attempt[] }
 export type PracticeAction = { type: 'reveal' } | { type: 'rate'; value: Rating; practicedAt?:string } | { type: 'evaluate'; value: Evaluation | null } | { type: 'next'; practicedAt?:string; random?:number } | {type:'change-question';random?:number} | { type: 'restart' } | { type: 'replace-lesson'; phrase: StoredPhrase }
 export function createInitialState(mode: LearningMode = 'flashcard', phrase?: StoredPhrase): PracticeState {
@@ -104,7 +105,7 @@ export function practiceReducer(state: PracticeState, action: PracticeAction): P
     case 'rate': {
       if (state.phase !== 'revealed' || !ratings.some((item) => item.value === action.value)) return state
       if ((action.value === 'good' && state.attempts.at(-1)?.rating === 'good') || state.attempts.length + 1 >= MAX_ATTEMPTS) {
-        const attempt: Attempt = { prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage as Exclude<PracticeStage, 'complete'>, rating: action.value, evaluation: state.evaluation }
+        const attempt: Attempt = { ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage as Exclude<PracticeStage, 'complete'>, rating: action.value, evaluation: state.evaluation }
         return { ...state, rating: action.value, stage: 'complete', phase: 'complete', completionReason: action.value === 'good' && state.attempts.at(-1)?.rating === 'good' ? 'good-streak' : 'limit', attempts: [...state.attempts, attempt] }
       }
       return { ...state, rating: action.value }
@@ -112,7 +113,7 @@ export function practiceReducer(state: PracticeState, action: PracticeAction): P
     case 'evaluate': return state.phase === 'revealed' ? { ...state, evaluation: action.value } : state
     case 'next': {
       if (state.phase !== 'revealed' || !state.rating || state.stage === 'complete') return state
-      const attempt: Attempt = { prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage, rating: state.rating, evaluation: state.evaluation }
+      const attempt: Attempt = { ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage, rating: state.rating, evaluation: state.evaluation }
       const attempts = [...state.attempts, attempt]
       const plan = planNext(state,action.random)
       const stage = plan.stage
