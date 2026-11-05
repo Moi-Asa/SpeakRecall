@@ -6,8 +6,8 @@ import {newId} from './ids'
 import { RequestCache, registrationKey } from './registrationCache'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { generateMaterials, suggestExpressions, classifyExpression } from './api'
-import type { ExpressionOption, ExpressionSuggestions, PhraseSuggestion, LearningChoice, ClassificationProposal } from './api'
+import { generateMaterials, suggestExpressions } from './api'
+import type { ExpressionOption, ExpressionSuggestions, PhraseSuggestion, LearningChoice } from './api'
 import type { PhraseDraft, StoredPhrase } from './phraseStorage'
 
 type Props = { onSave: (phrase: PhraseDraft, saveId?: string) => StoredPhrase | Promise<StoredPhrase>; onPractice: (phrase: StoredPhrase) => void; onHome: () => void; aiAllowed?: boolean; manualDefault?: boolean }
@@ -23,7 +23,6 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
   const [options, setOptions] = useState<ExpressionOption[]>([])
   const [selected, setSelected] = useState('')
   const [choice,setChoice]=useState<LearningChoice|null>(null)
-  const [proposal,setProposal]=useState<ClassificationProposal>()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [progress,setProgress]=useState('')
@@ -33,7 +32,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
   const [saved, setSaved] = useState<StoredPhrase | null>(null)
   const pending = useRef<AbortController | null>(null)
   const [generationId, setGenerationId] = useState(newId)
-  const [cache] = useState(() => ({ suggestions: new RequestCache<ExpressionSuggestions>(), classification:new RequestCache<ClassificationProposal>(), materials: new RequestCache<PhraseSuggestion>() }))
+  const [cache] = useState(() => ({ suggestions: new RequestCache<ExpressionSuggestions>(), materials: new RequestCache<PhraseSuggestion>() }))
   const heading = useRef<HTMLHeadingElement>(null)
   const japaneseField = useRef<HTMLTextAreaElement>(null)
   const englishField = useRef<HTMLTextAreaElement>(null)
@@ -79,31 +78,19 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
     event.preventDefault()
     if (pending.current) return
     if (!english.trim()) { setError('英語のフレーズを入力してください。'); englishField.current?.focus(); return }
-    if(step==='confirm'){
-      void perform(async signal=>{
-        const result=await proposeLearning(signal)
-        if(signal.aborted)return
-        await generateAndSave(signal,{practiceType:result.practiceType,targetExpression:result.targetExpression,replaceablePart:result.replaceablePart})
-      });return
-    }
+    if(step==='confirm'){void perform(signal=>generateAndSave(signal));return}
     if(!choice||!choice.targetExpression.trim()||(choice.practiceType==='pattern'&&!choice.replaceablePart.trim())){setError('学習する構文・表現と入れ替える部分を確認してください。');return}
     const confirmed={...choice,targetExpression:choice.targetExpression.trim(),replaceablePart:choice.replaceablePart.trim()}
     void perform(signal=>generateAndSave(signal,confirmed))
   }
-  async function proposeLearning(signal:AbortSignal){
-    setProgress('学び方を確認しています…')
-    return cache.classification.request(registrationKey(japanese,context,english),()=>classifyExpression(japanese.trim(),context.trim(),english.trim(),signal,generationId))
-  }
   function customizeLearning(){
     if(!english.trim()){setError('英語のフレーズを入力してください。');englishField.current?.focus();return}
-    void perform(async signal=>{
-      const result=await proposeLearning(signal)
-      if(signal.aborted)return
-      setProposal(result);setChoice({practiceType:result.practiceType,targetExpression:result.targetExpression,replaceablePart:result.replaceablePart});setStep('learning')
-    })
+    // Optional manual override. Default save lets Terra choose metadata with the exercises.
+    setChoice({practiceType:'reaction',targetExpression:english.trim(),replaceablePart:''})
+    setError('');setStep('learning')
   }
-  async function generateAndSave(signal:AbortSignal,confirmed:LearningChoice){
-    const key=registrationKey(japanese,context,english,JSON.stringify(confirmed))
+  async function generateAndSave(signal:AbortSignal,confirmed?:LearningChoice){
+    const key=registrationKey(japanese,context,english,JSON.stringify(confirmed??'automatic'))
     setProgress('応用5問・会話2問を準備しています…')
     const materials=await cache.materials.request(key,()=>generateMaterials(japanese.trim(),context.trim(),english.trim(),signal,generationId,confirmed))
     if(signal.aborted)return
@@ -142,7 +129,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
       ) : step==='learning'&&choice?(
         <form className="phrase-form" onSubmit={save} noValidate aria-busy={loading}>
           <div className="phrase-source"><p>{japanese}</p><p lang="en">{english}</p></div>
-          <LearningChoiceEditor value={choice} onChange={setChoice} proposal={proposal} disabled={loading}/>
+          <p className="form-note">通常は保存時にAIが分類と学習対象を決めます。ここでは自分で指定できます。追加のAI呼び出しはありません。</p><LearningChoiceEditor value={choice} onChange={setChoice} disabled={loading}/>
           {error&&<p role="alert" className="form-error">{error}</p>}
           <button className="button button-primary" disabled={loading}>{loading?'保存の準備中…':'この学び方で保存する'}</button>
           <button className="button button-secondary" type="button" disabled={loading} onClick={()=>{setStep('confirm');setChoice(null);setError('')}}>英文を修正</button>
@@ -151,7 +138,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
         <div className="phrase-form">
           <div className="phrase-source"><h2>保存したフレーズ</h2><p lang="en">{saved.english}</p><p>{saved.japanese}</p><h2>表現のポイント</h2><p>{saved.explanation}</p><h2>学習する構文・表現</h2><p lang="en">{saved.materials?.target_structure}</p></div>
           <ExpressionInsight value={savedInsight(saved.materials?.expressionInsight,saved.english)}/><p className="form-note">フレーズを保存しました。</p>
-          <div className="actions"><button className="button button-primary" onClick={() => onPractice(saved)}>Practice now</button><button className="button button-secondary" onClick={onHome}>Reviewに戻る</button><button className="button button-secondary" onClick={() => { setJapanese(''); setContext(''); setEnglish(''); setOptions([]); setSelected(''); setSaved(null); setGenerationId(newId()); saveIds.current.clear(); cache.suggestions.clear(); cache.classification.clear(); cache.materials.clear(); setChoice(null);setProposal(undefined); setError(''); setStep('input') }}>続けて追加</button></div>
+          <div className="actions"><button className="button button-primary" onClick={() => onPractice(saved)}>Practice now</button><button className="button button-secondary" onClick={onHome}>Reviewに戻る</button><button className="button button-secondary" onClick={() => { setJapanese(''); setContext(''); setEnglish(''); setOptions([]); setSelected(''); setSaved(null); setGenerationId(newId()); saveIds.current.clear(); cache.suggestions.clear(); cache.materials.clear(); setChoice(null);setError(''); setStep('input') }}>続けて追加</button></div>
         </div>
       )}
       <p className="form-note" role="status" aria-live="polite">{loading ? `${progress}（${elapsed}秒）` : ''}</p>{loading&&<p className="form-note">この画面でお待ちください。通信状況によって時間がかかることがあります。入力内容は保持しています。</p>}
