@@ -37,7 +37,6 @@ export async function createCard(draft:PhraseDraft,legacyId?:string){return norm
 export async function editCard(id:string,draft:PhraseDraft){return normalizeCard(await request(`cards/${id}`,'PATCH',body(draft)))}
 export async function deleteCard(id:string){await request(`cards/${id}`,'DELETE')}
 export async function getUsage():Promise<Usage>{return request('usage')}
-export async function submitReview(id:string,rating:string,eventId:string,exerciseId:string){return request(`cards/${id}/reviews`,'POST',{rating,event_id:eventId,exercise_id:exerciseId})}
 export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule,history_version:2})}
 export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{const rows=await request(`cards/${id}/attempts?offset=${offset}`);return rows.map((row:SavedAttempt&{practice_methods?:unknown})=>({...row,...(Array.isArray(row.practice_methods)?{practiceMethods:row.practice_methods}:{})}))}
 

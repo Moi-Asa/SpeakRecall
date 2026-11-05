@@ -1,4 +1,4 @@
-type Props={current:string;onHome:()=>void;onPhrases:()=>void;onAdd?:()=>void;onLogout?:()=>void;onPrivacy?:()=>void}
+type Props={current:string;onHome:()=>void;onPhrases:()=>void;onAdd?:()=>void}
 export default function BottomNav({current,onHome,onPhrases,onAdd}:Props){
  return <nav className="bottom-nav" aria-label="メインナビゲーション"><div className="bottom-nav-inner">
   <button aria-current={['home','review','review-done'].includes(current)?'page':undefined} onClick={onHome}>Review</button>

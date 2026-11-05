@@ -110,13 +110,16 @@ export function planNext(state: PracticeState, random = Math.random()): Practice
   const exercise = chooseDifferent(pool,state.exercise.id,random)
   return exercise ? {stage,kind,exercise,variationCursor:pool.indexOf(exercise)} : {stage:'complete',exercise:state.exercise,kind:state.kind,variationCursor:state.variationCursor}
 }
+function recordAttempt(state:PracticeState,rating:Rating,practicedAt?:string):Attempt{
+ return { recall_context:state.recallContext,...(state.exercise.practiceMethods?.length?{practiceMethods:state.exercise.practiceMethods}:{}), ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage as Exclude<PracticeStage, 'complete'>, rating, evaluation: state.evaluation }
+}
 export function practiceReducer(state: PracticeState, action: PracticeAction): PracticeState {
   switch (action.type) {
     case 'reveal': return state.phase === 'prompt' ? { ...state, phase: 'revealed',referenceSeen:true } : state
     case 'rate': {
       if (state.phase !== 'revealed' || !ratings.some((item) => item.value === action.value)) return state
       if ((action.value === 'good' && state.attempts.at(-1)?.rating === 'good') || state.attempts.length + 1 >= MAX_ATTEMPTS) {
-        const attempt: Attempt = { recall_context:state.recallContext,...(state.exercise.practiceMethods?.length?{practiceMethods:state.exercise.practiceMethods}:{}), ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage as Exclude<PracticeStage, 'complete'>, rating: action.value, evaluation: state.evaluation }
+        const attempt = recordAttempt(state,action.value,action.practicedAt)
         return { ...state, rating: action.value, stage: 'complete', phase: 'complete', completionReason: action.value === 'good' && state.attempts.at(-1)?.rating === 'good' ? 'good-streak' : 'limit', attempts: [...state.attempts, attempt] }
       }
       return { ...state, rating: action.value }
@@ -124,7 +127,7 @@ export function practiceReducer(state: PracticeState, action: PracticeAction): P
     case 'evaluate': return state.phase === 'revealed' ? { ...state, evaluation: action.value } : state
     case 'next': {
       if (state.phase !== 'revealed' || !state.rating || state.stage === 'complete') return state
-      const attempt: Attempt = { recall_context:state.recallContext,...(state.exercise.practiceMethods?.length?{practiceMethods:state.exercise.practiceMethods}:{}), ...(state.exercise.question_id?{question_id:state.exercise.question_id,category:state.exercise.category,grammar:state.exercise.grammar??null}:{}), prompt:state.exercise.prompt,reference:state.exercise.reference,practicedAt:action.practicedAt,kind: state.kind, phraseId: state.lesson.phraseId, mode: state.mode, exerciseId: state.exercise.id, structure: state.exercise.structure, stage: state.stage, rating: state.rating, evaluation: state.evaluation }
+      const attempt = recordAttempt(state,state.rating,action.practicedAt)
       const attempts = [...state.attempts, attempt]
       const plan = planNext(state,action.random)
       const stage = plan.stage
