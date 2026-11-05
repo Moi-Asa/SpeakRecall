@@ -20,8 +20,14 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
-      - key: OPENAI_MODEL
-        value: gpt-4o-mini
+      - key: OPENAI_EXPRESSION_MODEL
+        value: gpt-6-luna
+      - key: OPENAI_MATERIALS_MODEL
+        value: gpt-6.1-terra
+      - key: OPENAI_EXPRESSION_REASONING_EFFORT
+        value: none
+      - key: OPENAI_MATERIALS_REASONING_EFFORT
+        value: none
   - type: web
     name: speakrecall
     runtime: static

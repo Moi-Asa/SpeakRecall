@@ -57,7 +57,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except ValueError: raise failure(422,'generation_id_required','新しいカード登録を開始してください。') from None
         request_id,reservation=await cloud.begin(user,job,stage,payload)
         if reservation.get('cached'): return reservation['result']
-        metrics={'calls':0,'input':0,'output':0}
+        model,effort=settings.ai_route(materials=stage!='suggest' and not isinstance(payload,ClassifyRequest))
+        metrics={'calls':0,'input':0,'output':0,'model':model,'reasoning_effort':effort}
         context=ai_metrics.set(metrics)
         started=time.monotonic()
         try:
@@ -65,7 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await cloud.finish(request_id,True,result.model_dump(mode='json',by_alias=True),metrics)
             return result
         except BaseException as error:
-            record={'request_id':request_id,'stage':stage,'operation':type(payload).__name__,'model':settings.openai_model,
+            record={'request_id':request_id,'stage':stage,'operation':type(payload).__name__,'model':metrics['model'],'reasoning_effort':metrics['reasoning_effort'],
                     'prompt_version':PROMPT_VERSION,'at':datetime.now(timezone.utc).isoformat(),
                     'duration_ms':round((time.monotonic()-started)*1000),**failure_info(error)}
             try: write_failure(record)

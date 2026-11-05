@@ -17,9 +17,16 @@ class Settings(BaseSettings):
     def supabase_configured(self) -> bool:
         return bool(self.supabase_url and self.supabase_publishable_key.get_secret_value() and self.supabase_service_role_key.get_secret_value())
     openai_api_key: SecretStr = SecretStr('')
-    openai_model: str = 'gpt-4o-mini'
+    openai_expression_model: str = Field(default='gpt-6-luna',min_length=1,max_length=120)
+    openai_materials_model: str = Field(default='gpt-6.1-terra',min_length=1,max_length=120)
+    openai_expression_reasoning_effort: Literal['none','low','medium','high','xhigh','max'] = 'none'
+    openai_materials_reasoning_effort: Literal['none','low','medium','high','xhigh','max'] = 'none'
     ai_timeout_seconds: float = Field(default=20, ge=1, le=60)
     ai_requests_per_hour: int = Field(default=30, ge=1, le=10000)
+
+    def ai_route(self, *, materials: bool) -> tuple[str,str]:
+        if materials:return self.openai_materials_model,self.openai_materials_reasoning_effort
+        return self.openai_expression_model,self.openai_expression_reasoning_effort
 
     cors_origins: list[str] = [
         "http://localhost:5173",

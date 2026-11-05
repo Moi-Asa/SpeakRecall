@@ -37,7 +37,7 @@ The frontend uses http://127.0.0.1:8000 by default. To override it, copy fronten
 
 ## AI phrase generation (ASA-11)
 
-Set OPENAI_API_KEY in backend/.env and restart Uvicorn. Never paste the key into frontend files or commit .env. OPENAI_MODEL is configurable (default gpt-4o-mini; requires Responses API structured output support).
+Set OPENAI_API_KEY in backend/.env and restart Uvicorn. Never paste the key into frontend files or commit .env. OPENAI_EXPRESSION_MODEL defaults to gpt-6-luna for suggestions/classification; OPENAI_MATERIALS_MODEL defaults to gpt-6.1-terra for exercises. Reasoning effort is independently configurable with OPENAI_EXPRESSION_REASONING_EFFORT and OPENAI_MATERIALS_REASONING_EFFORT (both default none). Legacy OPENAI_MODEL is ignored. All configured models must support Responses API structured outputs.
 
 POST /api/v1/phrases/generate accepts {"japanese":"もう一度言ってもらえますか？","context":"英会話レッスン"} and returns english, explanation, target_structure, sentence_practice (prompt/reference), and conversation_practice (context/partner/prompt/reference). Requests go from the backend to OpenAI; the API key never goes to the browser.
 

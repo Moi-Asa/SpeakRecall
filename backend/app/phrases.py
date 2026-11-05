@@ -274,6 +274,9 @@ async def classify_expression(payload: ClassifyRequest, settings: Settings) -> C
 
 async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     generation_type = {PhraseSuggestion:GeneratedSuggestion, ConfirmedMaterials:GeneratedMaterials}.get(output_type, output_type)
+    model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal))
+    metrics=ai_metrics.get()
+    if metrics is not None:metrics.update(model=model,reasoning_effort=effort)
     try:
         async with asyncio.timeout(settings.ai_timeout_seconds):
             async with AsyncOpenAI(
@@ -285,7 +288,8 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                 metrics = ai_metrics.get()
                 if metrics is not None: metrics['calls'] += 1
                 response = await client.responses.parse(
-                    model=settings.openai_model,
+                    model=model,
+                    reasoning={'effort':effort},
                     store=False,
                     max_output_tokens=3600,
                     instructions=(
