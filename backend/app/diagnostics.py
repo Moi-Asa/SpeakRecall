@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-PROMPT_VERSION = '2026-11-03-confirmed-learning-v3'
+PROMPT_VERSION = '2026-11-05-paired-exercises-v4'
 FIELDS = {'classification','reason','learning_focus','replaceable_part','practiceType','practice_type',
           'targetExpression','target_structure','target_forms','english','explanation',
           'replaceablePart','example','learning_choice','sentence_practice','conversation_practice','variations','prompt','reference','context','partner','structure'}

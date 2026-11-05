@@ -29,9 +29,14 @@ export function createLesson(phrase?: StoredPhrase): PracticeLesson {
   const candidates = material.variations ?? [{ ...material.sentence_practice, structure: material.target_structure }]
   const variations = distinctVariations(candidates, phrase.japanese, phrase.english, material.practice_type)
   const base: Exercise = { id: `${phrase.id}-sentence`, structure: material.target_structure, title: 'Sentence practice', context: phrase.context || '登録したフレーズを声に出しましょう。', prompt: phrase.japanese, reference: phrase.english }
+  // Incomplete legacy materials can practice only the original question/answer pair.
+  const usable = hasValidLearningReferences(material) &&
+    material.english === phrase.english && material.conversation_practice.context.length <= 80
+  if (!usable) return { manual: true, needsRegeneration: true, phraseId: phrase.id,
+    initial: base, variations: [], byStage: { recall: base, fluency: base, transfer: base, repair: base } }
   return {
     manual: false,
-    needsRegeneration: !hasValidLearningReferences(material) || material.conversation_practice.context.length > 80,
+    needsRegeneration: false,
     variations: variations.map((item, index) => ({ id: `${phrase.id}-variation-${index}`, title: material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase' ? 'Situation practice' : 'Variation practice', structure: item.structure, context: material.practice_type && material.practice_type !== 'pattern' ? '場面に合う表現を声に出しましょう。' : base.context, prompt: item.prompt, reference: item.reference })), 
     phraseId: phrase.id,
     initial: base,

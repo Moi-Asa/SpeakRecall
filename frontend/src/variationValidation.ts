@@ -9,7 +9,8 @@ export function distinctVariations(items: VariationPractice[], originalJapanese:
   const sameExpression = practiceType === 'reaction' || practiceType === 'fixed_phrase'
   const prompts = new Set([normalizeExerciseText(originalJapanese)])
   const references = new Set([normalizeExerciseText(originalEnglish)])
-  return items.filter((item) => {
+  return (Array.isArray(items) ? items : []).filter((item) => {
+    if (!item || typeof item.prompt !== 'string' || typeof item.reference !== 'string') return false
     const prompt = normalizeExerciseText(item.prompt)
     const reference = normalizeExerciseText(item.reference)
     if (!prompt || !reference || prompts.has(prompt) || (!sameExpression && references.has(reference))) return false
@@ -25,6 +26,14 @@ function normalizeForm(value: string): string {
   return (value.normalize('NFKC').toLowerCase().replace(/’/g, "'").match(/[a-z0-9]+(?:'[a-z]+)?/g) ?? []).join(' ')
 }
 export function hasValidLearningReferences(material: PhraseSuggestion): boolean {
+  const pair = (item: unknown): item is {prompt:string;reference:string} => {
+    if (!item || typeof item !== 'object') return false
+    const value = item as Record<string,unknown>
+    return typeof value.prompt === 'string' && !!value.prompt.trim() && typeof value.reference === 'string' && !!value.reference.trim()
+  }
+  if (!pair(material.sentence_practice) || !pair(material.conversation_practice) ||
+      typeof material.conversation_practice.context !== 'string' || typeof material.conversation_practice.partner !== 'string') return false
+  if (material.variations !== undefined && (!Array.isArray(material.variations) || material.variations.some(item => !pair(item) || typeof item.structure !== 'string'))) return false
   if (normalizeExerciseText(material.conversation_practice.partner) === normalizeExerciseText(material.conversation_practice.reference)) return false
   if (material.target_forms !== undefined && (!Array.isArray(material.target_forms) || material.target_forms.length > 8 || material.target_forms.some((form) => typeof form !== 'string' || !form.trim() || form.length > 500))) return false
   const answers = [material.sentence_practice.reference, ...(material.variations ?? []).map((item) => item.reference), material.conversation_practice.reference]

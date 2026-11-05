@@ -407,3 +407,23 @@ def test_duplicate_diagnostics_identify_exact_fields_without_text(monkeypatch,ki
     assert detail['reason']==expected
     assert [item['path'] for item in detail['issues']]==paths
     assert value['english'] not in response.text
+
+@pytest.mark.parametrize('kind,english,forms,pairs', [
+ ('pattern','I ended up not going.',['ended up'],[('結局それを買った','I ended up buying it.'),('結局家にいた','I ended up staying home.'),('結局バスに乗った','I ended up taking the bus.')]),
+ ('vocabulary','I was reluctant to go.',['reluctant'],[('彼は帰るのをためらった','He was reluctant to leave.'),('彼女は答えるのをためらった','She was reluctant to answer.'),('私たちは払うのをためらった','We were reluctant to pay.')]),
+ ('reaction','No way!',[],[('友達が宝くじに当たった。驚く','No way!'),('友達が優勝した。驚く','No way!'),('友達が有名人に会った。驚く','No way!')]),
+])
+def test_paired_application_answers_survive_api(monkeypatch,kind,english,forms,pairs):
+    import copy
+    result=copy.deepcopy(SUGGESTION)
+    target={'pattern':'end up + -ing','vocabulary':'reluctant','reaction':'No way!'}[kind]
+    result.update(english=english,practice_type=kind,target_structure=target,target_forms=forms)
+    result['sentence_practice']={'prompt':'元の表現を言う','reference':english}
+    result['variations']=[{'prompt':prompt,'reference':reference,'structure':target} for prompt,reference in pairs]
+    result['conversation_practice'].update(prompt=pairs[-1][0],reference=pairs[-1][1])
+    def handler(request):
+        assert 'indivisible question/answer pair' in json.loads(request.content)['instructions']
+        return completed(result)
+    response=client_for(monkeypatch,handler).post('/api/v1/phrases/materials',json={'japanese':'元の日本語','english':english})
+    assert response.status_code==200
+    assert [(item['prompt'],item['reference']) for item in response.json()['variations']]==pairs
