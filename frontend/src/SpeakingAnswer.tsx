@@ -1,12 +1,12 @@
 import { ratings } from './practiceModel'
 import type { Rating } from './practiceModel'
 
-type Props = { revealed: boolean; reference: string; rating?: Rating; onReveal: () => void; onRate: (rating: Rating) => void }
+type Props = { compact?:boolean; revealed: boolean; reference: string; rating?: Rating; onReveal: () => void; onRate: (rating: Rating) => void }
 
-export default function SpeakingAnswer({ revealed, reference, rating, onReveal, onRate }: Props) {
+export default function SpeakingAnswer({ compact=false,revealed, reference, rating, onReveal, onRate }: Props) {
   return (
     <div className="speaking-answer">
-      <p className="speaking-instruction">Say it out loud.</p>
+      {!compact&&<p className="speaking-instruction">Say it out loud.</p>}
       {!revealed ? <button className="button button-primary" onClick={onReveal}>Show answer</button> : (
         <>
           <div className="phrase-source"><h2>模範英文</h2><p lang="en">{reference}</p></div>

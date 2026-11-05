@@ -117,7 +117,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
   const chosen = options.find((option) => option.english === selected)
   return (
     <section className="registration">
-      <button className="back-button" onClick={onHome}>← Back to home</button>
+      <button className="back-button" onClick={onHome}>← Review</button>
       <h1 ref={heading} tabIndex={-1}>{step === 'input' ? 'Add a phrase' : step === 'confirm' ? 'Make it yours.' : step==='learning'?'Choose how to learn.':'Phrase saved.'}</h1>
       {step === 'input' ? (
         <form className="phrase-form" onSubmit={continueRegistration} noValidate aria-busy={loading}>
@@ -149,7 +149,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
         <div className="phrase-form">
           <div className="phrase-source"><h2>保存したフレーズ</h2><p lang="en">{saved.english}</p><p>{saved.japanese}</p><h2>表現のポイント</h2><p>{saved.explanation}</p><h2>学習する構文・表現</h2><p lang="en">{saved.materials?.target_structure}</p></div>
           <p className="form-note">フレーズを保存しました。</p>
-          <div className="actions"><button className="button button-primary" onClick={() => onPractice(saved)}>Practice now</button><button className="button button-secondary" onClick={onHome}>ホームに戻る</button><button className="button button-secondary" onClick={() => { setJapanese(''); setContext(''); setEnglish(''); setOptions([]); setSelected(''); setSaved(null); setGenerationId(newId()); saveIds.current.clear(); cache.suggestions.clear(); cache.classification.clear(); cache.materials.clear(); setChoice(null);setProposal(undefined); setError(''); setStep('input') }}>続けて追加</button></div>
+          <div className="actions"><button className="button button-primary" onClick={() => onPractice(saved)}>Practice now</button><button className="button button-secondary" onClick={onHome}>Reviewに戻る</button><button className="button button-secondary" onClick={() => { setJapanese(''); setContext(''); setEnglish(''); setOptions([]); setSelected(''); setSaved(null); setGenerationId(newId()); saveIds.current.clear(); cache.suggestions.clear(); cache.classification.clear(); cache.materials.clear(); setChoice(null);setProposal(undefined); setError(''); setStep('input') }}>続けて追加</button></div>
         </div>
       )}
       <p className="form-note" role="status" aria-live="polite">{loading ? `${progress}（${elapsed}秒）` : ''}</p>{loading&&<p className="form-note">この画面でお待ちください。通信状況によって時間がかかることがあります。入力内容は保持しています。</p>}

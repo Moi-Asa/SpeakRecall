@@ -111,3 +111,11 @@ h1 { margin: 0; font-size: clamp(48px, 10vw, 72px); font-weight: 700; line-heigh
 .registration details .field + .field { margin-top: 16px; }
 
 .registration .field textarea { min-height: 84px; padding: 12px; }
+
+.review-progress { margin: 0 0 20px; font-size: 13px; }
+.review-question { padding: 24px 0; min-height: 160px; }
+.review-question h1 { font-size: clamp(30px,7vw,46px); line-height: 1.6; overflow-wrap: anywhere; }
+.review-practice .phrase-form { margin-top: 12px; }
+.review-practice .practice-controls { min-width: 0; }
+.review-empty { padding-block: 40px; }
+.bottom-nav button { touch-action: manipulation; }

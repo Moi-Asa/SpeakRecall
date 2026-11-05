@@ -16,7 +16,7 @@ export default function MyPhrases({cards,onHome,onPractice,onEdit,onDelete,onDet
  async function remove(card:StoredPhrase){setBusy(true);setError('');try{await onDelete(card);setConfirm(null);setMenu(null)}catch{setError('削除できませんでした。再試行してください。')}finally{setBusy(false)}}
  function changePage(next:number){setPage(next);setMenu(null);setConfirm(null)}
  return <section className="phrase-library">
-  <button className="back-button" onClick={onHome}>← Home</button><h1>My Phrases</h1>
+  <button className="back-button" onClick={onHome}>← Review</button><h1>My Phrases</h1>
   <div className="field"><label htmlFor="phrase-search">Search phrases</label><input id="phrase-search" type="search" value={query} onChange={e=>{setQuery(e.target.value);changePage(0)}}/></div>
   <p className="form-note library-summary">{matches.length} phrases · 個別練習では復習予定は変わりません。</p>
   {matches.length>0?<table className="phrase-table"><thead><tr><th scope="col">日本語</th><th scope="col">English</th><th scope="col"><span className="library-sr-only">操作</span></th></tr></thead><tbody>
