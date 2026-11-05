@@ -1,0 +1,167 @@
+{
+  "paid_calls": 0,
+  "corpus_size": 20,
+  "matched_live_cases": 3,
+  "curated_fixture_cases": 9,
+  "prompt_versions": {
+    "suggest": {
+      "version": "phrase_v8",
+      "sha256": "bb11f08d12124cfce8fc632bb4ca38562295a9c3ad434c51c11b91d86d022e44"
+    },
+    "classify": {
+      "version": "classification_v2",
+      "sha256": "7037f462421e6df4b5fa750722faebd9387e39dadf44c527b6c2d5644057d195"
+    },
+    "materials": {
+      "version": "exercise_v11",
+      "sha256": "246ee4653dd1892e2da443d451108676d83e30f1d4607559f7acd1b6d5407b16"
+    }
+  },
+  "coverage": [
+    {
+      "id": "never-mind",
+      "kind": "reaction",
+      "matched_live_comparison": true,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "agree",
+      "kind": "reaction",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "no-way",
+      "kind": "reaction",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "end-up",
+      "kind": "pattern",
+      "matched_live_comparison": true,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "wish",
+      "kind": "pattern",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "rather",
+      "kind": "pattern",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "reluctant",
+      "kind": "vocabulary",
+      "matched_live_comparison": true,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "figure-out",
+      "kind": "vocabulary",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "look-forward",
+      "kind": "vocabulary",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": true,
+      "human_review": "pending"
+    },
+    {
+      "id": "makes-sense",
+      "kind": "reaction",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "fair-enough",
+      "kind": "reaction",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "believe",
+      "kind": "pattern",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "used-to",
+      "kind": "pattern",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "if-known",
+      "kind": "pattern",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "turn-down",
+      "kind": "vocabulary",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "worth",
+      "kind": "vocabulary",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "fragment",
+      "kind": "vocabulary",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "ambiguous",
+      "kind": "reaction",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "manual-edit",
+      "kind": "pattern",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    },
+    {
+      "id": "leave",
+      "kind": "reaction",
+      "matched_live_comparison": false,
+      "curated_regression_fixture": false,
+      "human_review": "pending"
+    }
+  ],
+  "limitations": [
+    "Contract validation does not establish semantic quality.",
+    "Cases without generated snapshots are coverage gaps, not passing quality results.",
+    "Human review is recorded separately in ASA61-review.md."
+  ]
+}
