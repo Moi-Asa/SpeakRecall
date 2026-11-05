@@ -34,9 +34,21 @@ export function hasValidLearningReferences(material: PhraseSuggestion): boolean 
   if (!pair(material.sentence_practice) || !pair(material.conversation_practice) ||
       typeof material.conversation_practice.context !== 'string' || typeof material.conversation_practice.partner !== 'string') return false
   if (material.variations !== undefined && (!Array.isArray(material.variations) || material.variations.some(item => !pair(item) || typeof item.structure !== 'string'))) return false
+  if (material.variations?.length === 5 && !material.conversations) return false
+  const conversations = material.conversations
+  if (conversations !== undefined) {
+    if (!Array.isArray(conversations) || conversations.length !== 2 || conversations.some(item =>
+      !pair(item) || typeof item.context !== 'string' || typeof item.partner !== 'string' ||
+      item.context.length > 80 || item.prompt.length > 100 || item.partner.length > 200 ||
+      normalizeExerciseText(item.partner) === normalizeExerciseText(item.reference))) return false
+    if (new Set(conversations.map(item => normalizeExerciseText(item.prompt))).size !== 2 ||
+        new Set(conversations.map(item => normalizeExerciseText(item.context))).size !== 2) return false
+    const fields = ['context','partner','prompt','reference'] as const
+    if (fields.some(key => conversations[0][key] !== material.conversation_practice[key])) return false
+  }
   if (normalizeExerciseText(material.conversation_practice.partner) === normalizeExerciseText(material.conversation_practice.reference)) return false
   if (material.target_forms !== undefined && (!Array.isArray(material.target_forms) || material.target_forms.length > 8 || material.target_forms.some((form) => typeof form !== 'string' || !form.trim() || form.length > 500))) return false
-  const answers = [material.sentence_practice.reference, ...(material.variations ?? []).map((item) => item.reference), material.conversation_practice.reference]
+  const answers = [material.sentence_practice.reference, ...(material.variations ?? []).map((item) => item.reference), material.conversation_practice.reference, ...(material.conversations ?? []).map(item => item.reference)]
   if (material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase') {
     return answers.every((answer) => normalizeExerciseText(answer) === normalizeExerciseText(material.english))
   }

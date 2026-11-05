@@ -7,7 +7,7 @@ export type SentencePractice = { prompt: string; reference: string }
 export type VariationPractice = SentencePractice & { structure: string }
 export type ConversationPractice = SentencePractice & { context: string; partner: string }
 
-export type PhraseSuggestion = { english: string; explanation: string; target_structure: string; sentence_practice: SentencePractice; conversation_practice: ConversationPractice; variations?: VariationPractice[]; practice_type?: LegacyPracticeType; target_forms?: string[] }
+export type PhraseSuggestion = { english: string; explanation: string; target_structure: string; sentence_practice: SentencePractice; conversation_practice: ConversationPractice; variations?: VariationPractice[]; conversations?: ConversationPractice[]; practice_type?: LegacyPracticeType; target_forms?: string[] }
 export type LearningChoice={practiceType:PracticeType;targetExpression:string;replaceablePart:string}
 export type ClassificationProposal=LearningChoice&{explanation:string;example:string}
 export type ExpressionOption = { english: string; explanation: string }
@@ -57,8 +57,8 @@ function parseMaterials(wire: PhraseSuggestion & { practiceType?: PracticeType; 
   const data = wire && { ...wire, ...(wire.practiceType ? { practice_type: wire.practiceType } : {}), ...(wire.targetExpression ? { target_structure: wire.targetExpression } : {}) }
   if (!strings(data, ['english', 'explanation', 'target_structure']) || !strings(data?.sentence_practice, ['prompt', 'reference']) || !strings(data?.conversation_practice, ['context', 'partner', 'prompt', 'reference'])) throw new Error('候補の形式を確認できませんでした。もう一度お試しください。')
   if (data.practice_type !== undefined && !['pattern','reaction','fixed_phrase','vocabulary'].includes(data.practice_type)) throw new Error('練習タイプを確認できませんでした。')
-  if (!Array.isArray(data.variations) || data.variations.length !== 3 || !data.variations.every((item) => strings(item, ['prompt','reference','structure']) && item.structure.trim() === data.target_structure.trim())) throw new Error('応用問題の形式を確認できませんでした。もう一度お試しください。')
-  if (distinctVariations(data.variations, japanese, data.english, data.practice_type).length !== 3) throw new Error('応用問題に元の問題や他の問題との重複がありました。入力内容を保持しています。')
+  if (!Array.isArray(data.variations) || ![3,5].includes(data.variations.length) || !data.variations.every((item) => strings(item, ['prompt','reference','structure']) && item.structure.trim() === data.target_structure.trim())) throw new Error('応用問題の形式を確認できませんでした。もう一度お試しください。')
+  if (distinctVariations(data.variations, japanese, data.english, data.practice_type).length !== data.variations.length) throw new Error('応用問題に元の問題や他の問題との重複がありました。入力内容を保持しています。')
   if (!hasValidLearningReferences(data)) throw new Error('生成した解答が登録表現と一致しません。教材は保存していません。もう一度生成してください。')
   return data
 }
@@ -72,6 +72,7 @@ export async function suggestExpressions(japanese: string, context: string, sign
 }
 export async function generateMaterials(japanese: string, context: string, english: string, signal: AbortSignal, jobId?: string, learningChoice?:LearningChoice): Promise<PhraseSuggestion> {
   const result = parseMaterials(await post('materials', { japanese, context, english,...(learningChoice?{learning_choice:learningChoice}:{}) }, signal, jobId), japanese)
+  if (result.variations?.length !== 5 || result.conversations?.length !== 2) throw new Error('応用5問・会話2問が揃っていません。もう一度生成してください。')
   if ((result.practice_type === 'pattern' || result.practice_type === 'vocabulary') && !result.target_forms?.length) throw new Error('教材の対象表現を確認できませんでした。もう一度生成してください。')
   if(learningChoice&&(result.practice_type!==learningChoice.practiceType||result.target_structure!==learningChoice.targetExpression))throw new Error('確認した学び方と生成教材が一致しません。教材は保存していません。')
   if (result.english !== english) throw new Error('確定した英文と生成結果が一致しません。入力した英文は保持されています。')

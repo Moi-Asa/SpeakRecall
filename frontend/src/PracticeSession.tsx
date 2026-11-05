@@ -90,7 +90,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   }
   const heading = useRef<HTMLHeadingElement>(null)
   const exercise = state.exercise
-  const nextStage = planNext(state).stage
+  const nextStage = planNext(state,0).stage
 
   useEffect(() => { heading.current?.focus() }, [state.attempts.length, state.phase])
 
@@ -116,13 +116,14 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
         <div className="phrase-form">
           {(state.lesson.needsRegeneration || state.lesson.variations.length === 0) && <div className="missing-materials">
             <p className="form-note">{state.lesson.needsRegeneration ? '保存教材が学習条件を満たしていません（解答の不一致・場面説明の長さなど）。元フレーズのみ復習できます。応用問題は教材を再生成してください。' : state.lesson.manual ? '手動カードは登録した日本語と英文だけで練習できます。' : 'このフレーズには異なる応用問題が保存されていません。'}</p>
-            {onMaterialsUpdated && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations}>{generating ? '処理中…' : choice?'この学び方で教材を生成':state.lesson.needsRegeneration ? '教材を再生成して練習し直す' : state.lesson.manual ? 'Generate practice with AI' : '応用問題を3問追加して練習し直す'}</button>}
+            {onMaterialsUpdated && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations}>{generating ? '処理中…' : choice?'この学び方で教材を生成':state.lesson.needsRegeneration ? '教材を再生成して練習し直す' : state.lesson.manual ? 'Generate practice with AI' : '応用5問・会話2問を追加して練習し直す'}</button>}
             {choice&&<LearningChoiceEditor value={choice} onChange={setChoice} proposal={proposal} disabled={generating}/>}
             {state.lesson.manual&&<p className="form-note">AI教材を追加した場合のみ、月間AIカード枠を1枚分使用します。</p>}
             {!aiAllowed&&!generationStarted&&<p className="form-note">AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。</p>}
             {generationError && <p className="form-error" role="alert">{generationError}</p>}
           </div>}
           {<><div className="phrase-source"><h2>会話の場面</h2><p>{exercise.context}</p>{exercise.partner && <><h2>相手の言葉</h2><p lang="en">“{exercise.partner}”</p></>}<h2>あなたの番</h2><p className="practice-question">{exercise.prompt}</p>{exercise.hint && <><h2>ヒント</h2><p>{exercise.hint}</p></>}</div>
+          {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewPending > 0} onClick={() => dispatch({type:'change-question'})}>別の問題に切り替える</button>}
           <fieldset className="practice-controls" disabled={generating}><SpeakingAnswer key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
           {state.phase === 'revealed' && <><p className="form-note">{state.lesson.manual?'自己評価を選んで、このカードの復習を完了します。':'自己評価に合わせて次へ進みます。Goodが2回連続すると終了します。'}</p><button className="button button-primary" disabled={!state.rating} onClick={() => dispatch({ type: 'next',practicedAt:new Date().toISOString() })}>{state.rating ? nextLabels[nextStage] : '自己評価を選んでください'}</button></>}</fieldset></>}
         </div>

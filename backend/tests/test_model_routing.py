@@ -26,6 +26,10 @@ def test_exact_stage_model_effort_and_single_call(monkeypatch,route,value,model)
         assert body['store'] is False
         assert body['max_output_tokens']==3600
         assert body['text']['format']['strict'] is True
+        if route in ('materials','generate'):
+            properties=body['text']['format']['schema']['properties']
+            assert properties['variations']['minItems']==properties['variations']['maxItems']==5
+            assert properties['conversations']['minItems']==properties['conversations']['maxItems']==2
         response=json.loads(completed(value).content)
         response['usage']={'input_tokens':73,'output_tokens':101,'total_tokens':174}
         return httpx.Response(200,json=response)

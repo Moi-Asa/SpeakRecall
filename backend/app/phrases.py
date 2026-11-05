@@ -117,7 +117,8 @@ class PhraseSuggestion(BaseModel):
     target_forms: list[Annotated[str, Field(min_length=1, max_length=500)]] = Field(default_factory=list, max_length=8)
     sentence_practice: SentencePractice
     conversation_practice: ConversationPractice
-    variations: list[VariationPractice] = Field(min_length=3, max_length=3)
+    variations: list[VariationPractice] = Field(min_length=3, max_length=5)
+    conversations: list[ConversationPractice] | None = Field(default=None, min_length=2, max_length=2)
     # Generation-only evidence. Existing persisted materials remain readable.
     classification: ClassificationEvidence | None = Field(default=None, exclude=True)
 
@@ -125,14 +126,25 @@ class PhraseSuggestion(BaseModel):
     def check_variations(self):
         def normalize(value: str) -> str:
             return normalize_exercise_text(value)
+        if len(self.variations) not in (3, 5):
+            raise ValueError('Expected legacy three or current five variations')
+        if len(self.variations) == 5 and self.conversations is None:
+            raise ValueError('Five variations require two conversations')
+        if self.conversations is not None:
+            if self.conversation_practice != self.conversations[0]:
+                raise ValueError('Conversation compatibility alias must match first pair')
+            if len({normalize(item.prompt) for item in self.conversations}) != 2 or len({normalize(item.context) for item in self.conversations}) != 2:
+                raise ValueError('Conversation situations must be distinct')
+            if any(normalize(item.partner) == normalize(item.reference) for item in self.conversations):
+                raise ValueError('Partner utterance cannot be copied as the learner reply')
         references = [normalize(item.reference) for item in self.variations]
         prompts = [normalize(item.prompt) for item in self.variations]
         def duplicate_paths(values,field):
             return [f'variations.{i}.{field}' for i,value in enumerate(values) if values.count(value)>1]
-        if len(set(prompts)) != 3:
+        if len(set(prompts)) != len(prompts):
             raise PydanticCustomError('duplicate_prompts','Variation prompts must be distinct',{'paths':duplicate_paths(prompts,'prompt')})
         if self.practice_type in ('pattern','vocabulary'):
-            if len(set(references)) != 3:
+            if len(set(references)) != len(references):
                 raise PydanticCustomError('duplicate_references','Variation references must be distinct',{'paths':duplicate_paths(references,'reference')})
             if normalize(self.english) in references:
                 raise PydanticCustomError('original_reused','Variations must be distinct from the original',{'paths':[f'variations.{i}.reference' for i,value in enumerate(references) if value==normalize(self.english)]})
@@ -140,7 +152,7 @@ class PhraseSuggestion(BaseModel):
             raise ValueError("Variations must identify the same target structure")
         if normalize(self.conversation_practice.partner) == normalize(self.conversation_practice.reference):
             raise ValueError("Partner utterance cannot be copied as the learner reply")
-        answers = [self.sentence_practice.reference, *(item.reference for item in self.variations), self.conversation_practice.reference]
+        answers = [self.sentence_practice.reference, *(item.reference for item in self.variations), self.conversation_practice.reference, *(item.reference for item in self.conversations or [])]
         if self.practice_type in ("reaction", "fixed_phrase"):
             if any(normalize(answer) != normalize(self.english) for answer in answers):
                 raise ValueError("All learner answers must retain the chosen expression")
@@ -177,14 +189,16 @@ class GeneratedSuggestion(PhraseSuggestion):
     classification: ClassificationEvidence = Field(exclude=True)
     conversation_practice: GeneratedConversation
     sentence_practice: GeneratedSentence
-    variations: list[GeneratedVariation] = Field(min_length=3, max_length=3)
+    variations: list[GeneratedVariation] = Field(min_length=5, max_length=5)
+    conversations: list[GeneratedConversation] = Field(min_length=2, max_length=2)
 
 
 class GeneratedMaterials(ConfirmedMaterials):
     classification: ClassificationEvidence = Field(exclude=True)
     conversation_practice: GeneratedConversation
     sentence_practice: GeneratedSentence
-    variations: list[GeneratedVariation] = Field(min_length=3, max_length=3)
+    variations: list[GeneratedVariation] = Field(min_length=5, max_length=5)
+    conversations: list[GeneratedConversation] = Field(min_length=2, max_length=2)
 
 
 def material_failure_reason(error: LearningConstraintError | ValidationError) -> str:
@@ -305,12 +319,12 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                             "I ended up not going. is pattern, targetExpression=end up + -ing, target_forms=[end up, ends up, ended up, ending up]; replaceable_part=動名詞句. Variations include I ended up buying it., I ended up staying home., I ended up changing my mind. It is NEVER reaction merely because it is a conversational reply. No way! is reaction with unchanged answers and no replaceable part. reluctant is vocabulary: learn the word in different sentences. "
                             "Return classification with a brief Japanese reason about the learning objective (no step-by-step reasoning), learning_focus (fixed_response for reaction, productive_structure for pattern, lexical_item for vocabulary), and replaceable_part (Japanese description of the slot for pattern, empty string for reaction). Check that evidence, practiceType, targetExpression and exercises agree. Use targetExpression for the learning target. For the legacy schema only, write these values to practice_type and target_structure. "
                             "Return a brief Japanese explanation and target_structure identifying the reusable grammar pattern or key expression. "
-                            "Generate exactly THREE variations with Japanese prompts, English references, and structure equal to target_structure. Each prompt/reference is an indivisible question/answer pair: reference must naturally translate or fulfill THAT prompt, including its subject, action, object, tense and polarity. For example 結局それを買った pairs with I ended up buying it., never the original I ended up not going. Keep optional situation details in the Japanese prompt when needed; never provide a generic answer shared across different pattern/vocabulary questions. For pattern/vocabulary choose THREE DIFFERENT concrete contents (e.g. Monday / Tuesday / Friday, or buying / staying / changing plans). Do not repeat an answer or reuse the original English in variations. Merely changing punctuation, spacing or case does not create a new item. Before returning compare all three prompts and references, and rewrite any duplicates. For reaction, repeating the SAME reference is required but the Japanese situations must be distinct. "
+                            "Generate exactly FIVE variations with Japanese prompts, English references, and structure equal to target_structure. Each prompt/reference is an indivisible question/answer pair: reference must naturally translate or fulfill THAT prompt, including its subject, action, object, tense and polarity. For example 結局それを買った pairs with I ended up buying it., never the original I ended up not going. Keep optional situation details in the Japanese prompt when needed; never provide a generic answer shared across different pattern/vocabulary questions. For pattern/vocabulary choose FIVE DIFFERENT concrete contents (e.g. Monday / Tuesday / Friday, or buying / staying / changing plans). Do not repeat an answer or reuse the original English in variations. Merely changing punctuation, spacing or case does not create a new item. Before returning compare all five prompts and references, and rewrite any duplicates. For reaction, repeating the SAME reference is required but the Japanese situations must be distinct. "
                             "For pattern or vocabulary, target_forms must list 1-8 concrete literal forms of the target expression, including inflected forms if needed (e.g. end up / ended up / ends up). Each full learner answer and the original must contain at least one listed form as complete words. Do not use generic single words as evidence. For pattern, change subject/verb/object/content while preserving the same grammar pattern; references must differ from original and each other. "
-                            "For reaction or fixed_phrase, use three DIFFERENT Japanese situations where the SAME chosen English expression is a natural response. EVERY learner reference, including sentence_practice, all three variations and conversation_practice, must be EXACTLY the chosen english expression. Use target_forms=[] for these types. Never put the partner line or a question addressed to the learner into a reference. Repeating that English reference is required; do not force unnatural grammar substitutions. "
-                            "For vocabulary, use the key word or chunk in three natural different utterances. "
+                            "For reaction or fixed_phrase, use five DIFFERENT Japanese situations where the SAME chosen English expression is a natural response. EVERY learner reference, including sentence_practice, all five variations and conversation_practice, must be EXACTLY the chosen english expression. Use target_forms=[] for these types. Never put the partner line or a question addressed to the learner into a reference. Repeating that English reference is required; do not force unnatural grammar substitutions. "
+                            "For vocabulary, use the key word or chunk in five natural different utterances. "
                             "Japanese variation prompts must differ from original Japanese and each other. sentence_practice is one appropriate short practice prompt/reference. "
-                            "conversation_practice must be a new concrete situation with Japanese context, a preceding English partner line, a direct Japanese task and a natural English reference response using the chosen expression or pattern. "
+                            "Generate conversations as exactly TWO distinct natural situations with different Japanese contexts and prompts. Each has context, partner, prompt and reference; validate each answer independently. conversation_practice must duplicate conversations[0] exactly for backward compatibility, not be a third question. conversation_practice must be a new concrete situation with Japanese context, a preceding English partner line, a direct Japanese task and a natural English reference response using the chosen expression or pattern. "
                             "BREVITY CONTRACT: conversation_practice.context is ONE short Japanese sentence, ideally 20-40 characters and at most 80 characters. Describe only who/where/what happened. Example: 玄関で、外出するあなたを友達が見送っています。 Never include learner instructions, the answer, greetings to imitate, repeated paraphrases, unrelated events or invented personal names in context. Put the learner task only in prompt (at most 100 characters); partner is one short English utterance (at most 200 characters). All sentence/variation prompts must also be at most 100 characters. "
                             "ROLE CONTRACT: context describes a concrete situation in Japanese; partner is only the preceding utterance spoken by the OTHER person; prompt tells the LEARNER what reaction or intent to express in Japanese; reference is only the LEARNER's reply. For No way!!, an example partner is I won the lottery!, prompt asks for disbelief, and reference must be No way!!, never Did you hear what happened?. Use logically surprising news, not mundane weather statements. Check each reference against the chosen expression and each prompt before returning. Keep prompts short, Japanese, actionable and without revealing the English answer. No scoring, audio or correction features."
                         )

@@ -7,10 +7,10 @@ from pathlib import Path
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-PROMPT_VERSION = '2026-11-05-paired-exercises-v4'
+PROMPT_VERSION = '2026-11-05-five-plus-two-v5'
 FIELDS = {'classification','reason','learning_focus','replaceable_part','practiceType','practice_type',
           'targetExpression','target_structure','target_forms','english','explanation',
-          'replaceablePart','example','learning_choice','sentence_practice','conversation_practice','variations','prompt','reference','context','partner','structure'}
+          'replaceablePart','example','learning_choice','sentence_practice','conversation_practice','conversations','variations','prompt','reference','context','partner','structure'}
 
 
 def validation_issues(error: ValidationError):
@@ -18,7 +18,7 @@ def validation_issues(error: ValidationError):
     for item in error.errors(include_input=False,include_url=False)[:20]:
         if item['type'] in ('duplicate_prompts','duplicate_references','original_reused'):
             paths=(item.get('ctx') or {}).get('paths',[])
-            result.extend({'path':path,'type':item['type']} for path in paths if path in {f'variations.{i}.{field}' for i in range(3) for field in ('prompt','reference')})
+            result.extend({'path':path,'type':item['type']} for path in paths if path in {f'variations.{i}.{field}' for i in range(5) for field in ('prompt','reference')})
         else:
             result.append({'path':'.'.join(str(part) if isinstance(part,int) or part in FIELDS else '?' for part in item['loc']),'type':item['type']})
     return result[:20]

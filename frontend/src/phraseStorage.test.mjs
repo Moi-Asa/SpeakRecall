@@ -5,7 +5,7 @@ import { createInitialState, practiceReducer as reduce, MAX_ATTEMPTS } from './p
 
 export const draft = {japanese:'予約を変更したいです',context:'ホテルで予約日を変更する',english:'I would like to change my reservation.',explanation:'丁寧に希望を伝える表現です。',materials:{english:'I would like to change my reservation.',explanation:'丁寧に希望を伝える表現です。',target_structure:'I would like to + verb',sentence_practice:{prompt:'部屋を変更したいと伝えてください。',reference:'I would like to change my room.'},conversation_practice:{context:'カフェで飲み物を注文する',partner:'What would you like?',prompt:'紅茶を注文しましょう。',reference:'I would like to order tea.'}}}
 function memory() { const values = new Map(); return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)} }
-function answer(state,rating) { return reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value:rating}),{type:'next'}) }
+function answer(state,rating) { return reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value:rating}),{type:'next',random:state.kind==='variation' && state.variationCursor===1?0.9:0}) }
 
 test('save and reload preserves edited English and all generated exercises', () => {
   const storage=memory()
@@ -56,7 +56,7 @@ test('repair and attempt limit keep the saved lesson; no saved data uses sample'
   let state=createInitialState('flashcard',phrase)
   state=reduce(reduce(state,{type:'reveal'}),{type:'rate',value:'good'})
   state=reduce(state,{type:'evaluate',value:'uncertain'})
-  state=reduce(state,{type:'next'})
+  state=reduce(state,{type:'next',random:state.kind==='variation' && state.variationCursor===1?0.9:0})
   assert.equal(state.stage,'repair')
   assert.equal(state.exercise.reference,phrase.english)
   while(state.phase!=='complete') state=answer(state,'again')
@@ -75,7 +75,7 @@ test('new variation materials persist with no loss and work alongside legacy rec
   assert.equal(createInitialState('flashcard',legacy).lesson.variations.length,1)
   const state=createInitialState('flashcard',saved)
   assert.equal(state.lesson.variations.length,3)
-  const first=answer(state,'good')
+  const first=answer(state,'hard')
   assert.equal(first.exercise.prompt,materials.variations[0].prompt)
   const second=answer(first,'hard')
   assert.equal(second.exercise.prompt,materials.variations[1].prompt)
@@ -94,8 +94,8 @@ test('legacy repeated original is not presented as a variation and remains reada
   assert.equal(state.lesson.variations.length,0)
   assert.equal(state.exercise.prompt,draft.japanese)
   state=answer(state,'hard')
-  assert.equal(state.kind,'conversation')
-  assert.equal(state.exercise.prompt,draft.materials.conversation_practice.prompt)
+  assert.equal(state.phase,'complete')
+  assert.equal(state.kind,'original')
 })
 test('old stored duplicate arrays are filtered for practice without modifying storage', () => {
   const storage=memory()
@@ -125,7 +125,7 @@ test('three distinct mock Japanese/English pairs survive reload and each card sw
     let state=createInitialState('flashcard',readPhrases(storage)[0])
     assert.equal(state.exercise.prompt,'結局行かなかった')
     assert.equal(state.exercise.reference,'I ended up not going.')
-    state=answer(state,'good')
+    state=answer(state,'hard')
     for(const pair of pairs) {
       assert.equal(state.phase,'prompt')
       assert.equal(state.exercise.prompt,pair.prompt)

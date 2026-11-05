@@ -19,6 +19,13 @@ SUGGESTION["variations"] = [
     {"prompt":"その単語を説明してもらえますか？","reference":"Could you explain that word, please?","structure":SUGGESTION["target_structure"]},
 ]
 
+SUGGESTION['variations'] += [
+    {'prompt':'窓を開けてもらいましょう。','reference':'Could you open the window, please?','structure':SUGGESTION['target_structure']},
+    {'prompt':'ドアを閉めてもらいましょう。','reference':'Could you close the door, please?','structure':SUGGESTION['target_structure']},
+]
+SUGGESTION['conversations'] = [dict(SUGGESTION['conversation_practice']),
+    {'context':'ホテルで受付に道を尋ねます。','partner':'How can I help you?','prompt':'駅への道を教えてもらいましょう。','reference':'Could you show me the way to the station, please?'}]
+
 SUGGESTION['practice_type'] = 'pattern'
 SUGGESTION['target_forms'] = ['could you']
 
@@ -32,7 +39,11 @@ def client_for(monkeypatch, handler, **options):
 
 
 def completed(value=SUGGESTION):
-    value = dict(value)
+    import copy
+    value = copy.deepcopy(value)
+    if 'conversations' in value: value['conversations'][0] = dict(value['conversation_practice'])
+    if value.get('practiceType',value.get('practice_type')) in ('reaction','fixed_phrase') and 'conversations' in value:
+        for item in value['conversations']: item['reference'] = value['english']
     if 'sentence_practice' in value and 'classification' not in value:
         kind = value.get('practiceType', value.get('practice_type', 'pattern'))
         value['classification'] = {'reason':'学習対象に対応する分類です。', 'learning_focus':{'reaction':'fixed_response','fixed_phrase':'fixed_response','pattern':'productive_structure','vocabulary':'lexical_item'}[kind], 'replaceable_part':'動詞句' if kind == 'pattern' else ''}
@@ -198,7 +209,7 @@ def test_situational_practice_allows_same_expression_in_distinct_contexts(monkey
         item.update(prompt=f"相手の説明を理解した場面{index+1}で返答しましょう。",reference="That makes sense.",structure="That makes sense.")
     response=client_for(monkeypatch,lambda request:completed(result)).post("/api/v1/phrases/materials" if practice_type == "reaction" else "/api/v1/phrases/generate",json={"japanese":"なるほど", **({"english":"That makes sense."} if practice_type == "reaction" else {})})
     assert response.status_code == 200
-    assert len(response.json()["variations"]) == 3
+    assert len(response.json()["variations"]) == 5
     assert response.json()["practiceType" if practice_type == "reaction" else "practice_type"] == practice_type
 
 
@@ -269,6 +280,8 @@ def test_new_materials_has_three_classifications_and_canonical_field_names(monke
 
 def test_vocabulary_keeps_target_chunk_in_different_answers(monkeypatch):
     result={"english":"We ran out of milk.","explanation":"在庫がなくなる表現です。","practiceType":"vocabulary","targetExpression":"run out of","target_forms":["run out of","ran out of"],"sentence_practice":{"prompt":"コーヒーを切らしたと言いましょう。","reference":"We ran out of coffee."},"variations":[{"prompt":"時間がなくなった","reference":"We ran out of time.","structure":"run out of"},{"prompt":"電池がなくなった","reference":"I ran out of batteries.","structure":"run out of"},{"prompt":"紙がなくなった","reference":"They ran out of paper.","structure":"run out of"}],"conversation_practice":{"context":"料理中に相談する","partner":"Can we bake a cake?","prompt":"小麦粉が切れたと伝えましょう。","reference":"We ran out of flour."}}
+    result['variations'] += [{'prompt':'お金がなくなった','reference':'We ran out of money.','structure':'run out of'},{'prompt':'砂糖がなくなった','reference':'We ran out of sugar.','structure':'run out of'}]
+    result['conversations']=[dict(result['conversation_practice']),{'context':'買い物の前に相談する','partner':'Do we need anything else?','prompt':'塩が切れたと伝える','reference':'We ran out of salt.'}]
     response=client_for(monkeypatch,lambda request:completed(result)).post("/api/v1/phrases/materials",json={"japanese":"牛乳が切れた", "english":result["english"]})
     assert response.status_code == 200
     assert response.json()["practiceType"] == "vocabulary"
@@ -283,8 +296,9 @@ def classification_fixture(english, kind):
                  target_forms=['end up', 'ended up', 'ends up', 'ending up'] if kind == 'pattern' else [])
     value['sentence_practice']['reference'] = english
     value['conversation_practice']['reference'] = 'She ended up taking the train.' if kind == 'pattern' else english
-    for item, reference in zip(value['variations'], ['I ended up buying it.', 'I ended up staying home.', 'I ended up changing my mind.']):
+    for item, reference in zip(value['variations'], ['I ended up buying it.', 'I ended up staying home.', 'I ended up changing my mind.', 'I ended up walking.', 'I ended up swimming.']):
         item.update(reference=reference if kind == 'pattern' else english, structure=structure)
+    value['conversations'][1]['reference'] = 'He ended up leaving.' if kind == 'pattern' else english
     return value
 
 
@@ -419,6 +433,8 @@ def test_paired_application_answers_survive_api(monkeypatch,kind,english,forms,p
     target={'pattern':'end up + -ing','vocabulary':'reluctant','reaction':'No way!'}[kind]
     result.update(english=english,practice_type=kind,target_structure=target,target_forms=forms)
     result['sentence_practice']={'prompt':'元の表現を言う','reference':english}
+    pairs = pairs + ({'pattern':[('結局歩いた','I ended up walking.'),('結局泳いだ','I ended up swimming.')], 'vocabulary':[('私は泳ぐのをためらった','I was reluctant to swim.'),('私は歩くのをためらった','I was reluctant to walk.')], 'reaction':[('友達が宇宙に行った。驚く','No way!'),('友達が金メダルを取った。驚く','No way!')]}[kind])
+    result['conversations'][1]['reference'] = pairs[1][1]
     result['variations']=[{'prompt':prompt,'reference':reference,'structure':target} for prompt,reference in pairs]
     result['conversation_practice'].update(prompt=pairs[-1][0],reference=pairs[-1][1])
     def handler(request):
@@ -427,3 +443,27 @@ def test_paired_application_answers_survive_api(monkeypatch,kind,english,forms,p
     response=client_for(monkeypatch,handler).post('/api/v1/phrases/materials',json={'japanese':'元の日本語','english':english})
     assert response.status_code==200
     assert [(item['prompt'],item['reference']) for item in response.json()['variations']]==pairs
+
+@pytest.mark.parametrize('damage',['short-variations','missing-conversations','one-conversation','duplicate-context','duplicate-prompt','second-answer-missing-target'])
+def test_five_plus_two_rejects_incomplete_or_duplicate_output(monkeypatch,damage):
+    import copy
+    value=copy.deepcopy(SUGGESTION)
+    if damage=='short-variations':value['variations'].pop()
+    if damage=='missing-conversations':value.pop('conversations')
+    if damage=='one-conversation':value['conversations'].pop()
+    if damage=='duplicate-context':value['conversations'][1]['context']=value['conversation_practice']['context']
+    if damage=='duplicate-prompt':value['conversations'][1]['prompt']=value['conversation_practice']['prompt']
+    if damage=='second-answer-missing-target':value['conversations'][1]['reference']='I do not know.'
+    response=client_for(monkeypatch,lambda request:completed(value)).post('/api/v1/phrases/materials',json={'japanese':'聞き直したい','english':value['english']})
+    assert response.status_code==502
+    assert response.json()['detail']['code']=='invalid_materials'
+
+
+def test_legacy_three_question_materials_remain_savable():
+    import copy
+    from app.phrases import ConfirmedMaterials
+    value=copy.deepcopy(SUGGESTION)
+    value['variations']=value['variations'][:3];value.pop('conversations')
+    parsed=ConfirmedMaterials.model_validate(value)
+    assert len(parsed.variations)==3
+    assert parsed.conversations is None

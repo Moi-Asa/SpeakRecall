@@ -19,7 +19,7 @@ test('incorrect, partial, uncertain and unknown evaluations route to repair', ()
 })
 test('every rating sequence ends within the attempt bound with available exercises', () => {
   function visit(state) {
-    if (state.phase === 'complete') { assert.ok(state.attempts.length <= MAX_ATTEMPTS); assert.ok(state.attempts.some(item=>item.kind==='variation')); assert.ok(state.completionReason==='good-streak' || state.attempts.some(item=>item.kind==='conversation')); return }
+    if (state.phase === 'complete') { assert.ok(state.attempts.length <= MAX_ATTEMPTS); return }
     assert.ok(state.exercise.prompt)
     for (const rating of ['again','hard','good']) {
       const next = reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value:rating}),{type:'next'})
@@ -48,9 +48,9 @@ test('cannot skip; rating edits do not duplicate; next resets answer and evaluat
   assert.equal(state.phase,'prompt')
   assert.deepEqual(reduce(state,{type:'restart'}),initialState)
 })
-test('successful transfer completes and uncertain evaluation repairs instead', () => {
-  assert.equal(routePractice('transfer','good','correct',2),'complete')
-  assert.equal(routePractice('transfer','good',null,2),'complete')
+test('Good keeps the conversation category and uncertain evaluation repairs instead', () => {
+  assert.equal(routePractice('transfer','good','correct',2),'transfer')
+  assert.equal(routePractice('transfer','good',null,2),'transfer')
   let state=reduce(reduce(initialState,{type:'reveal'}),{type:'rate',value:'good'})
   state=reduce(state,{type:'evaluate',value:'uncertain'})
   state=reduce(state,{type:'next'})
@@ -93,7 +93,7 @@ for (const mode of ['flashcard', 'voice']) {
 test('second consecutive Good completes immediately when selected', () => {
   const answer = (state,rating) => reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value:rating}),{type:'next'})
   let state=answer(initialState,'good')
-  assert.equal(state.kind,'variation')
+  assert.equal(state.kind,'conversation')
   state=reduce(state,{type:'reveal'})
   state=reduce(state,{type:'rate',value:'good'})
   assert.equal(state.phase,'complete')
@@ -121,9 +121,9 @@ test('changing a radio selection on one question cannot count as two Goods', () 
   assert.equal(state.attempts.length,0)
   assert.equal(reduce(state,{type:'restart'}).completionReason,null)
 })
-test('Again keeps exact question and adds hint; Hard rotates three distinct variations', () => {
+test('Again keeps exact question and adds hint; Hard chooses another saved variation', () => {
   const answer = (state,rating) => reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value:rating}),{type:'next'})
-  let state=answer(initialState,'good')
+  let state=answer(initialState,'hard')
   const question=state.exercise
   state=answer(state,'again')
   assert.equal(state.exercise.id,question.id)
@@ -133,6 +133,6 @@ test('Again keeps exact question and adds hint; Hard rotates three distinct vari
   state=answer(state,'hard')
   const second=state.exercise
   state=answer(state,'hard')
-  assert.equal(new Set([question.id,second.id,state.exercise.id]).size,3)
+  assert.notEqual(question.id,second.id);assert.notEqual(second.id,state.exercise.id)
 })
 
