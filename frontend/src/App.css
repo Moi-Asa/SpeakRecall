@@ -84,7 +84,7 @@ h1 { margin: 0; font-size: clamp(48px, 10vw, 72px); font-weight: 700; line-heigh
 .phrase-table td:nth-child(2) { color: var(--color-muted); }
 .phrase-table .phrase-menu-cell { position: relative; padding: 0; vertical-align: middle; }
 .phrase-menu-toggle { display: block; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font-size: 22px; cursor: pointer; }
-.phrase-row-menu { position: absolute; right: 0; top: 100%; z-index: 10; width: 180px; background: var(--color-background); border: 1px solid var(--color-border); text-align: left; }
+.phrase-row-menu { position: fixed; z-index: 30; width: 180px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; background: var(--color-background); border: 1px solid var(--color-border); text-align: left; }
 .phrase-row-menu button { display: block; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
 .phrase-row-menu button:hover, .phrase-menu-toggle:hover { background: #1a1a1a; }
 .phrase-row-menu p { margin: 0; padding: 12px 14px; color: var(--color-muted); font-size: 12px; white-space: normal; }
