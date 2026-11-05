@@ -1,3 +1,4 @@
+import {retainInsight} from './expressionInsight.ts'
 import {questionMetadataKey} from './grammar.ts'
 import type {QuestionMetadata} from './grammar'
 import type {LearningHistory} from './reviewPriority'
@@ -47,6 +48,7 @@ export function savePhrase(storage:StorageAccess,draft:PhraseDraft,saveId?:strin
 export function updatePhraseMaterials(storage:StorageAccess,id:string,materials:PhraseSuggestion):StoredPhrase{
  const phrases=readPhrases(storage),original=phrases.find(phrase=>phrase.id===id)
  if(!original||materials.english!==original.english)throw new Error('Materials belong to a different English expression')
+ materials=retainInsight(materials,original.materials?.expressionInsight)
  const updated:StoredPhrase={...original,practiceType:normalizePracticeType(materials.practice_type),targetExpression:materials.target_structure,explanation:materials.explanation,materials}
  if(!validPhrase(updated)||!hasValidLearningReferences(materials))throw new Error('Invalid updated phrase')
  write(storage,phrases.map(phrase=>phrase.id===id?updated:phrase));return updated

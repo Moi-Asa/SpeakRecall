@@ -1,3 +1,4 @@
+import {retainInsight} from './expressionInsight.ts'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import './App.css'
 import BottomNav from './BottomNav'
@@ -72,7 +73,7 @@ export default function App(){
  function practice(phrase:StoredPhrase,changesSchedule=true){setScheduled(changesSchedule);setPracticePhrase(phrase);setScreen('practice');setMessage('')}
  async function updateMaterials(id:string,materials:PhraseSuggestion){
   let updated:StoredPhrase
-  if(authConfigured){const original=phrases.find(item=>item.id===id);if(!original)throw new Error();updated=await cloud.editCard(id,{...original,materials,explanation:materials.explanation})}
+  if(authConfigured){const original=phrases.find(item=>item.id===id);if(!original)throw new Error();materials=retainInsight(materials,original.materials?.expressionInsight);updated=await cloud.editCard(id,{...original,materials,explanation:materials.explanation})}
   else updated=updatePhraseMaterials(localStorage,id,materials)
   setLibrary(previous=>({phrases:previous.phrases.map(item=>item.id===id?updated:item),error:''}));setPracticePhrase(updated);return updated
  }

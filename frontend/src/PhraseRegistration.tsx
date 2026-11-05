@@ -1,3 +1,5 @@
+import ExpressionInsight from './InsightDisclosure'
+import {selectedInsight,savedInsight} from './expressionInsight'
 import ManualCardForm from './ManualCardForm'
 import LearningChoiceEditor from './LearningChoiceEditor'
 import {newId} from './ids'
@@ -108,7 +110,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
     setProgress('フレーズを保存しています…')
     const saveId=saveIds.current.get(key)??newId();saveIds.current.set(key,saveId)
     try{
-      const stored=await onSave({japanese:japanese.trim(),context:context.trim(),english:english.trim(),explanation:materials.explanation,materials},saveId)
+      const stored=await onSave({japanese:japanese.trim(),context:context.trim(),english:english.trim(),explanation:materials.explanation,materials:{...materials,expressionInsight:selectedInsight(options.find(option=>option.english===selected),english.trim())}},saveId)
       setSaved(stored);setStep('saved')
     }catch{
       throw new Error('保存できませんでした。入力と生成済みの教材は保持しています。同じ内容で保存を再試行してください。教材は再生成しません。')
@@ -133,7 +135,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
           <div className="phrase-source"><h2>言いたかった日本語</h2><p>{japanese}</p>{context.trim() && <><h2>会話の場面</h2><p>{context}</p></>}</div>
           {options.length > 0 && <details><summary>別の英語表現を選ぶ（任意）</summary><fieldset className="rating-group" disabled={loading}><legend>覚えたい表現を選んでください</legend>{options.map((option, index) => <label className="rating-option expression-option" key={option.english}><input type="radio" name="expression" checked={selected === option.english} onChange={() => { setSelected(option.english); setEnglish(option.english); setError('') }} /><span><strong lang="en">{option.english}</strong><small>{index === 0 ? 'メイン表現 · ' : ''}{option.explanation}</small></span></label>)}</fieldset></details>}
           <div className="field"><label htmlFor="english">English <span>自由に編集できます・必須</span></label><textarea ref={englishField} id="english" lang="en" value={english} onChange={(event) => { setEnglish(event.target.value); setSelected(''); setError('') }} required maxLength={2000} disabled={loading} aria-invalid={!!error} aria-describedby="english-hint" /><p className="form-note" id="english-hint">入力した英文は勝手に変更しません。「保存」でこの英文の教材を生成・保存します。学び方は必要に応じて変更できます。</p></div>
-          {chosen&&<div className="phrase-source"><h2>表現のポイント</h2><p>{chosen.explanation}</p></div>}
+          <ExpressionInsight key={selected} value={selectedInsight(chosen,english)}/>{chosen&&<div className="phrase-source"><h2>表現のポイント</h2><p>{chosen.explanation}</p></div>}
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="actions"><button className="button button-primary" disabled={loading}>{loading ? '保存の準備中…' : '保存'}</button><button className="button button-secondary" type="button" disabled={loading} onClick={customizeLearning}>学び方を変更する（任意）</button><button className="button button-secondary" type="button" disabled={loading} onClick={() => { setError(''); setStep('input') }}>入力内容を修正</button></div>
         </form>
@@ -148,7 +150,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
       ) : saved && (
         <div className="phrase-form">
           <div className="phrase-source"><h2>保存したフレーズ</h2><p lang="en">{saved.english}</p><p>{saved.japanese}</p><h2>表現のポイント</h2><p>{saved.explanation}</p><h2>学習する構文・表現</h2><p lang="en">{saved.materials?.target_structure}</p></div>
-          <p className="form-note">フレーズを保存しました。</p>
+          <ExpressionInsight value={savedInsight(saved.materials?.expressionInsight,saved.english)}/><p className="form-note">フレーズを保存しました。</p>
           <div className="actions"><button className="button button-primary" onClick={() => onPractice(saved)}>Practice now</button><button className="button button-secondary" onClick={onHome}>Reviewに戻る</button><button className="button button-secondary" onClick={() => { setJapanese(''); setContext(''); setEnglish(''); setOptions([]); setSelected(''); setSaved(null); setGenerationId(newId()); saveIds.current.clear(); cache.suggestions.clear(); cache.classification.clear(); cache.materials.clear(); setChoice(null);setProposal(undefined); setError(''); setStep('input') }}>続けて追加</button></div>
         </div>
       )}
@@ -156,6 +158,3 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
     </section>
   )
 }
-
-
-

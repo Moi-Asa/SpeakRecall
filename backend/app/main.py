@@ -78,15 +78,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise
         finally: ai_metrics.reset(context)
 
-    @app.post('/api/v1/phrases/generate',response_model=PhraseSuggestion)
+    @app.post('/api/v1/phrases/generate',response_model=PhraseSuggestion,response_model_exclude_none=True)
     async def generate(request: Request,payload: GenerateRequest):
         return await ai_request(request,payload,'materials',generate_suggestion)
 
-    @app.post('/api/v1/phrases/suggest',response_model=ExpressionSuggestions)
+    @app.post('/api/v1/phrases/suggest',response_model=ExpressionSuggestions,response_model_exclude_none=True)
     async def suggest(request: Request,payload: GenerateRequest):
         return await ai_request(request,payload,'suggest',suggest_expressions)
 
-    @app.post('/api/v1/phrases/materials',response_model=ConfirmedMaterials)
+    @app.post('/api/v1/phrases/materials',response_model=ConfirmedMaterials,response_model_exclude_none=True)
     async def materials(request: Request,payload: MaterialsRequest):
         return await ai_request(request,payload,'materials',generate_materials)
 

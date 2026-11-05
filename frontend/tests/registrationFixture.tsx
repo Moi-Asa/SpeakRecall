@@ -16,7 +16,7 @@ window.fetch = async (input, init) => {
   const body = JSON.parse(String(init?.body))
   if (String(input).endsWith('/suggest')) {
     calls.suggestions++; refresh()
-    return Response.json({main:{english:'I ended up not going.',explanation:'最終的な結果を表します。'},alternatives:[{english:'In the end, I did not go.',explanation:'結論を強調します。'}]})
+    return Response.json({main:{english:'I ended up not going.',explanation:'最終的な結果を表します。',insight:{keyExpression:'end up + -ing',coreImage:'いろいろあった末の結果にたどり着く表現です。',usageNote:'予定や予想と違う結末を振り返るときに使えます。'}},alternatives:[{english:'In the end, I did not go.',explanation:'結論を強調します。',insight:{keyExpression:'in the end',coreImage:'経緯を経て最後にどうなったかに焦点を当てます。',usageNote:'話の結論をまとめるときに使えます。'}}]})
   }
   if(String(input).endsWith('/classify')){
     calls.classifications++;refresh()
