@@ -937,7 +937,7 @@
             "transformation"
           ],
           "grammar": null,
-          "prompt": "まだどう動くかわからないと伝える",
+          "prompt": "説明書を読んで機械を調べている。「どう動く仕組みなのか、まだ理解できない」と伝える",
           "reference": "I can't figure out how it works yet.",
           "structure": "figure out"
         },

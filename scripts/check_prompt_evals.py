@@ -25,7 +25,7 @@ def main():
   assert m.exerciseVersion==2 and len(m.variations)==5 and len(m.conversations)==2
   assert len({q.question_id for q in [*m.variations,*m.conversations]})==7
  versions={role:{'version':prompt_for(role)[0],'sha256':hashlib.sha256(prompt_for(role)[1].encode()).hexdigest()} for role in ['suggest','classify','materials']}
- rows=[{'id':c['id'],'kind':c['kind'],'matched_live_comparison':c['id'] in before and c['id'] in after,'curated_regression_fixture':any(f['id']==c['id'] for f in fixtures),'human_review':'pending'} for c in cases]
+ rows=[{'id':c['id'],'kind':c['kind'],'matched_live_comparison':c['id'] in before and c['id'] in after,'curated_regression_fixture':any(f['id']==c['id'] for f in fixtures),'human_review':'feedback_received_revised_example_pending' if c['id']=='figure-out' else 'no_objection_on_two_representative_examples' if c['id'] in ['never-mind','end-up','agree','wish'] else 'pending'} for c in cases]
  result={'paid_calls':0,'corpus_size':len(cases),'matched_live_cases':len(before.keys()&after.keys()),'curated_fixture_cases':len(fixtures),'prompt_versions':versions,'coverage':rows,'limitations':['Contract validation does not establish semantic quality.','Cases without generated snapshots are coverage gaps, not passing quality results.','Human review is recorded separately in ASA61-review.md.']}
  (EVALS/'coverage.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
  print(json.dumps({k:v for k,v in result.items() if k not in ['coverage','limitations','prompt_versions']},ensure_ascii=False))

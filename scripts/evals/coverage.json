@@ -23,14 +23,14 @@
       "kind": "reaction",
       "matched_live_comparison": true,
       "curated_regression_fixture": true,
-      "human_review": "pending"
+      "human_review": "no_objection_on_two_representative_examples"
     },
     {
       "id": "agree",
       "kind": "reaction",
       "matched_live_comparison": false,
       "curated_regression_fixture": true,
-      "human_review": "pending"
+      "human_review": "no_objection_on_two_representative_examples"
     },
     {
       "id": "no-way",
@@ -44,14 +44,14 @@
       "kind": "pattern",
       "matched_live_comparison": true,
       "curated_regression_fixture": true,
-      "human_review": "pending"
+      "human_review": "no_objection_on_two_representative_examples"
     },
     {
       "id": "wish",
       "kind": "pattern",
       "matched_live_comparison": false,
       "curated_regression_fixture": true,
-      "human_review": "pending"
+      "human_review": "no_objection_on_two_representative_examples"
     },
     {
       "id": "rather",
@@ -72,7 +72,7 @@
       "kind": "vocabulary",
       "matched_live_comparison": false,
       "curated_regression_fixture": true,
-      "human_review": "pending"
+      "human_review": "feedback_received_revised_example_pending"
     },
     {
       "id": "look-forward",
