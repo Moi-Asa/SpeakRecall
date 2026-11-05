@@ -103,7 +103,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def cards(request: Request,offset: int=0):
         user=await cloud.user(request)
         if offset<0: raise failure(422,'invalid_offset','取得位置が不正です。')
-        return await cloud.rest('GET',f'cards?select=*,review_history(count)&order=created_at.desc,id.asc&limit=500&offset={offset}',user=user)
+        base=f'cards?select=*,review_history(count)'
+        history=(',attempt_totals:practice_attempts(count),recent_attempts:practice_attempts(event_id,self_rating,practiced_at),recent_reviews:review_history(event_id,rating,practiced_at)'
+                 '&recent_attempts.order=practiced_at.desc,event_id.asc&recent_attempts.limit=20'
+                 '&recent_reviews.order=practiced_at.desc,event_id.asc&recent_reviews.limit=20')
+        page=f'&order=created_at.desc,id.asc&limit=500&offset={offset}'
+        try:
+            return await cloud.rest('GET',base+history+page,user=user)
+        except HTTPException as error:
+            if not isinstance(error.detail,dict) or error.detail.get('code')!='database_error':raise
+            # Optional history must never block basic review. Same JWT/RLS on fallback.
+            return await cloud.rest('GET',base+page,user=user)
 
     @app.post('/api/v1/cards')
     async def create_card(request: Request,data: CardInput):

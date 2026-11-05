@@ -89,3 +89,49 @@ def test_attempts_use_verified_session_and_accept_only_actual_speaking_mode(monk
     assert calls[0][2].token=='verified-token'
     assert client.post(path,json={'attempts':[{**attempt,'input_mode':'text'}]}).status_code==422
     assert client.post(path,json={'attempts':[{**attempt,'answer':'fabricated'}]}).status_code==422
+
+def test_cards_embed_bounded_owner_history_without_extra_ai_requests(monkeypatch):
+    from urllib.parse import parse_qs
+    owner=CloudUser(str(uuid4()),'verified-token');calls=[]
+    async def user(self,request):return owner
+    async def rest(self,method,path,**kwargs):
+        calls.append(path)
+        query=parse_qs(path.split('?',1)[1])
+        assert kwargs['user'] is owner
+        assert method=='GET'
+        assert query['recent_attempts.limit']==['20']
+        assert query['recent_reviews.limit']==['20']
+        assert query['recent_attempts.order']==['practiced_at.desc,event_id.asc']
+        assert query['limit']==['500'];assert query['offset']==['500']
+        select=query['select'][0]
+        assert 'recent_attempts:practice_attempts(event_id,self_rating,practiced_at)' in select
+        assert 'recent_reviews:review_history(event_id,rating,practiced_at)' in select
+        assert '!inner' not in select
+        return [{'id':'owned-card','recent_attempts':[],'recent_reviews':[]}]
+    async def forbidden(*args,**kwargs):raise AssertionError('Review cannot reserve quota or call AI')
+    monkeypatch.setattr(SupabaseGateway,'user',user);monkeypatch.setattr(SupabaseGateway,'rest',rest);monkeypatch.setattr(SupabaseGateway,'begin',forbidden)
+    client=TestClient(create_app(config()))
+    response=client.get('/api/v1/cards?offset=500')
+    assert response.status_code==200;assert len(calls)==1
+    assert response.json()[0]['id']=='owned-card'
+
+
+def test_optional_history_failure_falls_back_to_basic_cards_with_same_user(monkeypatch):
+    owner=CloudUser(str(uuid4()),'verified-token');calls=[]
+    async def user(self,request):return owner
+    async def rest(self,method,path,**kwargs):
+        assert kwargs['user'] is owner;calls.append(path)
+        if 'recent_attempts' in path:raise failure(503,'database_error','safe error')
+        return [{'id':'legacy-card','review_history':[{'count':0}]}]
+    monkeypatch.setattr(SupabaseGateway,'user',user);monkeypatch.setattr(SupabaseGateway,'rest',rest)
+    response=TestClient(create_app(config())).get('/api/v1/cards')
+    assert response.status_code==200;assert len(calls)==2
+    assert 'recent_attempts' not in calls[-1]
+    assert response.json()[0]['id']=='legacy-card'
+
+
+def test_card_priority_metadata_never_bypasses_invitation_guard(monkeypatch):
+    async def denied(self,request):raise failure(403,'invite_required','not invited')
+    async def forbidden(*args,**kwargs):raise AssertionError('Denied user must not read histories')
+    monkeypatch.setattr(SupabaseGateway,'user',denied);monkeypatch.setattr(SupabaseGateway,'rest',forbidden)
+    assert TestClient(create_app(config())).get('/api/v1/cards').status_code==403

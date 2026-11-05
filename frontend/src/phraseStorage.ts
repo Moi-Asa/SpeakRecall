@@ -1,3 +1,4 @@
+import type {LearningHistory} from './reviewPriority'
 import {normalizePracticeType} from './practiceTypes.ts'
 import type {PracticeType} from './practiceTypes'
 import {hasValidLearningReferences} from './variationValidation.ts'
@@ -8,7 +9,7 @@ import {nextReview} from './reviewSchedule.ts'
 export type PhraseDraft={japanese:string;context:string;english:string;explanation:string;materials:PhraseSuggestion|null;source?:'manual'|'ai'}
 export type ReviewRecord={eventId:string;rating:'again'|'hard'|'good';exerciseId:string;practicedAt:string;nextReviewAt:string}
 export type SavedAttempt={event_id:string;exercise_id:string;input_mode:'flashcard';answer:null;ai_result:null;self_rating:'again'|'hard'|'good';prompt:string;reference:string;practiced_at:string}
-export type StoredPhrase=PhraseDraft&{id:string;createdAt:string;practiceType?:PracticeType;targetExpression?:string;nextReviewAt?:string;reviewStep?:number;hasReviewed?:boolean;reviews?:ReviewRecord[];attempts?:SavedAttempt[]}
+export type StoredPhrase=PhraseDraft&{id:string;createdAt:string;practiceType?:PracticeType;targetExpression?:string;nextReviewAt?:string;reviewStep?:number;hasReviewed?:boolean;reviews?:ReviewRecord[];attempts?:SavedAttempt[];learningHistory?:LearningHistory}
 export type PhraseStore={version:1;phrases:StoredPhrase[]}
 export type StorageAccess=Pick<Storage,'getItem'|'setItem'>
 export const PHRASE_STORAGE_KEY='speakrecall.phrases.v1'
