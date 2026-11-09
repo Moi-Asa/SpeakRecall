@@ -24,7 +24,7 @@ def build(directory):
  lines=['# AIフレーズ追加テスト・全30件','',f"結果の記録日時：{source['created_at_jst']}",'',f"完了 {len(cases)}/30件 · AI生成検証成功 {success}件 · 失敗 {len(cases)-success}件",'', f'{flow}の実生成。各件はメイン英訳を採用。実際のカードやSupabaseへは保存していない。再試行による差し替えは行わず、失敗も記録。以下はAIの実出力であり、人による全件の意味的正確性の保証ではない。','', '失敗時に取得できた未採用の生成文も、検証不合格と明記して掲載する。模範英文は自然な別解を排除するものではない。','']
  lines += ['## 30件の英訳一覧','', '| No. | 日本語 | メイン英訳 | 結果 |','|---:|---|---|---|']
  for c in cases:lines += [f"| {c['id']} | {c['japanese']} | {c.get('english','生成なし')} | {'成功' if c['status']=='succeeded' else '失敗'} |"]
- lines += ['','各件のコアイメージ・別候補・応用・会話は以下にすべて掲載。tokensが0の失敗は使用量を取得できていない場合があり、無課金という意味ではない。','']
+ lines += ['','各件のコアイメージ・別候補・応用・会話は以下にすべて掲載。tokensが0またはNoneの失敗は使用量を取得できていない場合があり、無課金という意味ではない。','']
  storage_path=directory/'storage-check.json'
  if storage_path.exists():
   stored=json.loads(storage_path.read_text(encoding='utf-8'))['results'];lines += [f"保存・再読込の検証：成功した生成のうち{len(stored)}件を隔離メモリで検証し、{sum(r['status']=='succeeded' for r in stored)}件成功。実データの保存先には影響なし。",'']

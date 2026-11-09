@@ -1,0 +1,206 @@
+[
+  {
+    "forms": [
+      "completely agree"
+    ],
+    "reference": "My colleague completely agrees with me.",
+    "expected": true
+  },
+  {
+    "forms": [
+      "I wish I’d",
+      "I wish I had"
+    ],
+    "reference": "I wish I hadn't told you the secret.",
+    "expected": true
+  },
+  {
+    "forms": [
+      "took me a while to get used to"
+    ],
+    "reference": "Did it take you a while to get used to your new town?",
+    "expected": true
+  },
+  {
+    "forms": [
+      "would have"
+    ],
+    "reference": "I wouldn't have bought the shoes.",
+    "expected": true
+  },
+  {
+    "forms": [
+      "would have"
+    ],
+    "reference": "Would I have caught the train?",
+    "expected": true
+  },
+  {
+    "forms": [
+      "should have"
+    ],
+    "reference": "Should I have kept my promise?",
+    "expected": true
+  },
+  {
+    "forms": [
+      "not really up for"
+    ],
+    "reference": "I wasn't really up for seeing that movie yesterday.",
+    "expected": true
+  },
+  {
+    "forms": [
+      "get used to"
+    ],
+    "reference": "She got used to working late.",
+    "expected": true
+  },
+  {
+    "forms": [
+      "could you speak more slowly"
+    ],
+    "reference": "Could you speak more slowly, please?",
+    "expected": true
+  },
+  {
+    "forms": [
+      "could you speak more slowly"
+    ],
+    "reference": "Could you open the window?",
+    "expected": false
+  },
+  {
+    "forms": [
+      "could you speak more slowly"
+    ],
+    "reference": "Can you speak more slowly?",
+    "expected": false
+  },
+  {
+    "forms": [
+      "completely agree"
+    ],
+    "reference": "I completely disagree with you.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "agree"
+    ],
+    "reference": "We reached an agreement.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "couldn't agree more"
+    ],
+    "reference": "I could agree more.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "would have"
+    ],
+    "reference": "I would like to have some tea.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "should have"
+    ],
+    "reference": "I should know whether they have it.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "get used to"
+    ],
+    "reference": "I used a new tool.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "took me a while to get used to"
+    ],
+    "reference": "Did you take a while off work?",
+    "expected": false
+  },
+  {
+    "forms": [
+      "I wish I had"
+    ],
+    "reference": "I had a good time.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "reluctant"
+    ],
+    "reference": "He was eager to leave.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "end up"
+    ],
+    "reference": "I finished my work.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "No way!"
+    ],
+    "reference": "Did you hear what happened?",
+    "expected": false
+  },
+  {
+    "forms": [
+      "be hesitant to"
+    ],
+    "reference": "Were you hesitant to accept the offer?",
+    "expected": true
+  },
+  {
+    "forms": [
+      "be hesitant to"
+    ],
+    "reference": "I wasn't hesitant to try the new dish.",
+    "expected": true
+  },
+  {
+    "forms": [
+      "It’d be better to"
+    ],
+    "reference": "It'd be better not to tell anyone.",
+    "expected": true
+  },
+  {
+    "forms": [
+      "be hesitant to"
+    ],
+    "reference": "I was happy to accept.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "not to mention"
+    ],
+    "reference": "I wanted to mention it.",
+    "expected": false
+  },
+  {
+    "forms": [
+      "couldn't agree more"
+    ],
+    "reference": "Could I agree more?",
+    "expected": false
+  },
+  {
+    "forms": [
+      "I wasn't born yesterday"
+    ],
+    "reference": "I was born yesterday.",
+    "expected": false
+  }
+]

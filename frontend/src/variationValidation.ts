@@ -1,3 +1,4 @@
+import {normalizeForm,matchesTarget} from './targetMatching.ts'
 import {validQuestionMetadata,validMethods} from './grammar.ts'
 import type { VariationPractice } from './api'
 
@@ -24,9 +25,6 @@ export function distinctVariations(items: VariationPractice[], originalJapanese:
 
 
 import type { PhraseSuggestion } from './api'
-function normalizeForm(value: string): string {
-  return (value.normalize('NFKC').toLowerCase().replace(/’/g, "'").match(/[a-z0-9]+(?:'[a-z]+)?/g) ?? []).join(' ')
-}
 export function hasValidLearningReferences(material: PhraseSuggestion): boolean {
   const pair = (item: unknown): item is {prompt:string;reference:string} => {
     if (!item || typeof item !== 'object') return false
@@ -67,7 +65,7 @@ export function hasValidLearningReferences(material: PhraseSuggestion): boolean 
   if (material.target_forms?.length) {
     const forms = material.target_forms.map(normalizeForm)
     if (forms.some((form) => form.length < 3 || ['the','you','and','are','was','can'].includes(form))) return false
-    return [material.english, ...answers].every((answer) => forms.some((form) => ` ${normalizeForm(answer)} `.includes(` ${form} `)))
+    return [material.english, ...answers].every((answer) => matchesTarget(answer,forms,material.exerciseVersion===2))
   }
   // Legacy pattern records have no anchor metadata; keep them readable.
   return true

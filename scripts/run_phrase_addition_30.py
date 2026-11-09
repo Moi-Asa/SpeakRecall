@@ -79,7 +79,7 @@ async def run(args):
      if 'provider_output' in raw:entry['rejected_output']=raw['provider_output']
      raise
     finally:
-     entry.update(model=metrics.get('model'),input_tokens=metrics['input'],output_tokens=metrics['output'],calls=metrics['calls'],duration_ms=round((time.monotonic()-at)*1000))
+     entry.update(model=metrics.get('model'),input_tokens=metrics['input'] if metrics.get('usage_known') else None,output_tokens=metrics['output'] if metrics.get('usage_known') else None,calls=metrics['calls'],duration_ms=round((time.monotonic()-at)*1000))
      record['stages'].append(entry);ai_metrics.reset(token);CAPTURE.reset(rawtoken)
    try:
     suggestions=await stage('suggest',phrases.suggest_expressions,GenerateRequest(japanese=japanese,context=context))

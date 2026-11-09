@@ -1,3 +1,4 @@
+from app.target_matching import matches_target
 from app.prompts import prompt_for
 from uuid import uuid4
 from pydantic.json_schema import SkipJsonSchema
@@ -159,12 +160,17 @@ class PhraseSuggestion(BaseModel):
             raise ValueError('Five variations require two conversations')
         if self.conversations is not None:
             if self.conversation_practice != self.conversations[0]:
-                raise ValueError('Conversation compatibility alias must match first pair')
+                fields=('context','partner','prompt','reference')
+                if self.exerciseVersion==2 and all(getattr(self.conversation_practice,k)==getattr(self.conversations[0],k) for k in fields):self.conversation_practice=self.conversations[0].model_copy(deep=True)
+                else:raise ValueError('Conversation compatibility alias must match first pair')
             if len({normalize(item.prompt) for item in self.conversations}) != 2 or len({normalize(item.context) for item in self.conversations}) != 2:
                 raise ValueError('Conversation situations must be distinct')
             if any(normalize(item.partner) == normalize(item.reference) for item in self.conversations):
                 raise ValueError('Partner utterance cannot be copied as the learner reply')
         questions=[*self.variations,*(self.conversations or [self.conversation_practice])]
+        if self.exerciseVersion==2 and isinstance(self,(GeneratedSuggestion,GeneratedMaterials)):
+            for item in questions:
+                if item.question_id is None:item.question_id=str(uuid4())
         ids=[item.question_id for item in questions if item.question_id is not None]
         if len(ids)!=len(set(ids)):raise ValueError('Duplicate question IDs')
         for item in questions:
@@ -205,8 +211,10 @@ class PhraseSuggestion(BaseModel):
             forms = [normalize_form(form) for form in self.target_forms]
             if any(len(form) < 3 or form in {"the", "you", "and", "are", "was", "can"} for form in forms):
                 raise ValueError("Target forms must identify a meaningful expression")
-            if not contains_target(self.english, forms) or any(not contains_target(answer, forms) for answer in answers):
-                raise ValueError("A learner answer is missing the target expression")
+            paired=[('english',self.english),('sentence_practice.reference',self.sentence_practice.reference),*[(f'variations.{i}.reference',q.reference) for i,q in enumerate(self.variations)],*[(f'conversations.{i}.reference',q.reference) for i,q in enumerate(self.conversations or [self.conversation_practice])]]
+            bad=[path for path,answer in paired if not matches_target(answer,forms,self.exerciseVersion==2)]
+            question_ids={**{f'variations.{i}.reference':q.question_id for i,q in enumerate(self.variations)},**{f'conversations.{i}.reference':q.question_id for i,q in enumerate(self.conversations or [self.conversation_practice])}}
+            if bad:raise PydanticCustomError('target_mismatch','A learner answer is missing the target expression',{'paths':bad,'question_ids':question_ids})
         return self
 
 class ConfirmedMaterials(PhraseSuggestion):
@@ -259,7 +267,7 @@ def material_failure_reason(error: LearningConstraintError | ValidationError) ->
     if isinstance(error, ValidationError):
         errors = error.errors(include_input=False, include_url=False)
         for item in errors:
-            if item['type'] in ('duplicate_prompts','duplicate_references','original_reused'):
+            if item['type'] in ('duplicate_prompts','duplicate_references','original_reused','target_mismatch'):
                 return item['type']
             location = item['loc']
             if item['type'] == 'string_too_long':
@@ -346,7 +354,7 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     started=time.monotonic();status="failed"
     metrics=ai_metrics.get()
     if metrics is None:metrics={"calls":0,"input":0,"output":0}
-    if metrics is not None:metrics.update(model=model,reasoning_effort=effort,prompt_version=prompt_for(operation)[0])
+    if metrics is not None:metrics.update(model=model,reasoning_effort=effort,prompt_version=prompt_for(operation)[0],usage_known=False)
     try:
         async with asyncio.timeout(settings.ai_timeout_seconds):
             async with AsyncOpenAI(
@@ -366,6 +374,7 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                     text_format=generation_type,
                 )
                 if metrics is not None and response.usage is not None:
+                    metrics['usage_known']=True
                     metrics['input'] += response.usage.input_tokens
                     metrics['output'] += response.usage.output_tokens
                 if any(part.type == "refusal" for output in response.output if output.type == "message" for part in output.content):
@@ -389,7 +398,7 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                 if suggestion.practice_type in ('pattern', 'vocabulary') and not suggestion.target_forms:
                     raise LearningConstraintError('Missing target forms')
                 for question in [*suggestion.variations,*(suggestion.conversations or [])]:
-                    question.question_id=str(uuid4())
+                    if question.question_id is None:question.question_id=str(uuid4())
                 if suggestion.conversations:suggestion.conversation_practice=suggestion.conversations[0].model_copy(deep=True)
                 status="succeeded"
                 return suggestion
@@ -407,5 +416,5 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     except (OpenAIError, ValueError, TypeError, KeyError, AttributeError, ValidationError):
         raise failure(502, "generation_failed", "英語の候補を作成できませんでした。しばらくしてからお試しください。") from None
     finally:
-        try:write_generation({'operation':operation,'model':model,'reasoning_effort':effort,'prompt_version':prompt_for(operation)[0],'input_tokens':metrics.get('input',0),'output_tokens':metrics.get('output',0),'duration_ms':round((time.monotonic()-started)*1000),'status':status})
+        try:write_generation({'operation':operation,'model':model,'reasoning_effort':effort,'prompt_version':prompt_for(operation)[0],'input_tokens':metrics.get('input') if metrics.get('usage_known') else None,'output_tokens':metrics.get('output') if metrics.get('usage_known') else None,'duration_ms':round((time.monotonic()-started)*1000),'status':status})
         except Exception:pass

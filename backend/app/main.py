@@ -67,7 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return result
         except BaseException as error:
             record={'request_id':request_id,'stage':stage,'operation':type(payload).__name__,'model':metrics['model'],'reasoning_effort':metrics['reasoning_effort'],
-                    'prompt_version':metrics.get('prompt_version',PROMPT_VERSION),'input_tokens':metrics.get('input',0),'output_tokens':metrics.get('output',0),'at':datetime.now(timezone.utc).isoformat(),
+                    'prompt_version':metrics.get('prompt_version',PROMPT_VERSION),'input_tokens':metrics.get('input') if metrics.get('usage_known') else None,'output_tokens':metrics.get('output') if metrics.get('usage_known') else None,'at':datetime.now(timezone.utc).isoformat(),
                     'duration_ms':round((time.monotonic()-started)*1000),**failure_info(error)}
             try: write_failure(record)
             except Exception: pass  # Diagnostics must never hide the original failure.
