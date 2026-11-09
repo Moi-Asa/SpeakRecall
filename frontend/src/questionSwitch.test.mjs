@@ -54,10 +54,10 @@ test('manual switching resets Show answer, retains category, consumes no attempt
   }
  }
 })
-for(const sequence of [['good','good'],['again','hard','again','hard','good'],['good','hard','good','good'],['hard','hard','hard','hard','hard']])test(`completion: ${sequence.join('→')}`,()=>{
+for(const sequence of [['good','good'],['again','hard','again'],['good','hard','good'],['hard','hard','hard']])test(`completion: ${sequence.join('→')}`,()=>{
  let state=createInitialState('flashcard',card)
  for(const rating of sequence)state=answer(state,rating)
- assert.equal(MAX_ATTEMPTS,5);assert.equal(state.phase,'complete');assert.equal(state.attempts.length,sequence.length)
+ assert.equal(MAX_ATTEMPTS,3);assert.equal(state.phase,'complete');assert.equal(state.attempts.length,sequence.length)
  assert.equal(reduce(state,{type:'change-question'}),state)
 })
 test('Again returns to the original while history records the actual switched pair',()=>{
@@ -73,7 +73,7 @@ test('missing category never switches to the other category',()=>{
 })
 for(const damage of ['short','missing','duplicate-scene','bad-second-answer'])test(`invalid new generation rejected: ${damage}`,async t=>{
  const output=structuredClone(materials)
- if(damage==='short')output.variations.pop()
+ if(damage==='short')output.variations=output.variations.slice(0,3)
  if(damage==='missing')delete output.conversations
  if(damage==='duplicate-scene')output.conversations[1]={...output.conversations[0]}
  if(damage==='bad-second-answer')output.conversations[1].reference='Unrelated answer.'

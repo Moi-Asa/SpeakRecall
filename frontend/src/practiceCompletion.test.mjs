@@ -4,7 +4,7 @@ import {createInitialState,practiceReducer as reduce,exerciseByStage,sentenceExe
 import {savePhrase,readPhrases,saveLocalAttempts} from './phraseStorage.ts'
 import {dueCards} from './reviewQueue.ts'
 const draft={japanese:'もう一度言ってもらえますか',english:sentenceExercise.reference,context:'',explanation:'丁寧な依頼',materials:{english:sentenceExercise.reference,explanation:'丁寧な依頼',target_structure:sentenceExercise.structure,sentence_practice:sentenceExercise,variations:[exerciseByStage.fluency,{...exerciseByStage.fluency,prompt:'それを書いてもらいましょう',reference:'Could you write that down, please?'},{...exerciseByStage.fluency,prompt:'単語を説明してもらいましょう',reference:'Could you explain that word, please?'}],conversation_practice:exerciseByStage.transfer}}
-const sequences=[['good','good'],['again','hard','again','hard','good'],['good','hard','good','good'],['again','again','again','again','again']]
+const sequences=[['good','good'],['again','hard','again'],['good','hard','good'],['again','again','again']]
 for(const sequence of sequences)for(const scheduled of [true,false])test(`${sequence.join('→')}: completed history is idempotent, schedule=${scheduled}`,()=>{
  const map=new Map(),storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)}
  const next=savePhrase(storage,{japanese:'次のカード',english:'Next.',context:'',explanation:'',materials:null,source:'manual'})

@@ -40,7 +40,7 @@ test('saved lesson uses user English, generated variation and new-context conver
   state=answer(state,'hard')
   assert.equal(state.exercise.prompt,phrase.materials.sentence_practice.prompt)
   assert.equal(state.exercise.reference,phrase.materials.sentence_practice.reference)
-  state=answer(state,'good')
+  state=answer(createInitialState('flashcard',phrase),'good')
   assert.equal(state.exercise.context,phrase.materials.conversation_practice.context)
   assert.equal(state.exercise.partner,phrase.materials.conversation_practice.partner)
   assert.equal(state.exercise.reference,phrase.materials.conversation_practice.reference)
@@ -79,7 +79,7 @@ test('new variation materials persist with no loss and work alongside legacy rec
   assert.equal(first.exercise.prompt,materials.variations[0].prompt)
   const second=answer(first,'hard')
   assert.equal(second.exercise.prompt,materials.variations[1].prompt)
-  assert.equal(answer(second,'again').exercise.id,state.lesson.initial.id)
+  assert.equal(answer(first,'again').exercise.id,state.lesson.initial.id)
 })
 
 import { distinctVariations } from './variationValidation.ts'
@@ -133,7 +133,7 @@ test('three distinct mock Japanese/English pairs survive reload and each card sw
       const revealed=reduce(state,{type:'reveal'})
       assert.equal(revealed.phase,'revealed')
       assert.equal(revealed.exercise.reference,pair.reference)
-      state=answer(state,'hard')
+      state=reduce(revealed,{type:'change-question',random:pairs.indexOf(pair)===0?0:0.99})
     }
   }
 })

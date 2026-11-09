@@ -25,17 +25,17 @@ test('one Good survives reopening and the second Good ends without a third quest
  const final=answer(restoreSession(storage,'alice','review',card,true,now).state,'good')
  assert.equal(final.phase,'complete');assert.equal(final.attempts.length,2)
 })
-test('fifth attempt survives pending completion replay without changing server event identities',()=>{
+test('third attempt survives pending completion replay without changing server event identities',()=>{
  const storage=memory(),saved=savePhrase(storage,{...card,source:'ai'},card.id)
  let state=createInitialState('flashcard',saved)
- for(let i=0;i<5;i++)state=answer(state,'hard')
+ for(let i=0;i<3;i++)state=answer(state,'hard')
  saveSession(storage,'alice','review',saved,true,sessionId,state,now)
  const restored=restoreSession(storage,'alice','review',saved,true,now)
- assert.equal(restored.state.phase,'complete');assert.equal(restored.state.attempts.length,5)
+ assert.equal(restored.state.phase,'complete');assert.equal(restored.state.attempts.length,3)
  const records=restored.state.attempts.map((item,index)=>({event_id:attemptEventId(restored.sessionId,index),exercise_id:item.exerciseId,input_mode:'flashcard',answer:null,ai_result:null,self_rating:item.rating,prompt:item.prompt,reference:item.reference,practiced_at:item.practicedAt}))
- assert.equal(new Set(records.map(item=>item.event_id)).size,5)
+ assert.equal(new Set(records.map(item=>item.event_id)).size,3)
  saveLocalAttempts(storage,saved.id,records,true,true);saveLocalAttempts(storage,saved.id,records,true,true)
- const result=readPhrases(storage)[0];assert.equal(result.attempts.length,5);assert.equal(result.reviews.length,1)
+ const result=readPhrases(storage)[0];assert.equal(result.attempts.length,3);assert.equal(result.reviews.length,1)
 })
 test('checkpoints are isolated by account and scheduled/individual mode and cleared on logout',()=>{
  const storage=memory(),state=createInitialState('flashcard',card)

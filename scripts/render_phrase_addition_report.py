@@ -9,7 +9,9 @@ def insight_lines(option):
 def build(directory):
  source=json.loads((directory/'results.json').read_text(encoding='utf-8'));cases=source['cases']
  success=sum(c['status']=='succeeded' for c in cases)
- flow='日本語→英文候補（Luna）→分類（Luna）→応用5問＋会話2問（Terra）' if any(s['operation']=='classify' for c in cases for s in c['stages']) else '日本語→英文候補・コアイメージ（Luna）→分類＋応用5問＋会話2問（Terra）'
+ counts={len((c.get('materials') or next((s.get('rejected_output',{}) for s in c['stages'] if s['operation']=='materials'),{})).get('variations',[])) for c in cases}
+ application_count=4 if counts=={4} else 5
+ flow=f'日本語→英文候補（Luna）→分類（Luna）→応用{application_count}問＋会話2問（Terra）' if any(s['operation']=='classify' for c in cases for s in c['stages']) else f'日本語→英文候補・コアイメージ（Luna）→分類＋応用{application_count}問＋会話2問（Terra）'
  sys.path.insert(0,str(ROOT/'backend'))
  from app.phrases import normalize_form,contains_target
  notes=[]
@@ -39,7 +41,7 @@ def build(directory):
   rejected=next((s.get('rejected_output') for s in c['stages'] if s['operation']=='materials' and s.get('rejected_output')),None)
   material=c.get('materials') or rejected or {}
   if rejected and not c.get('materials'):lines += ['**以下は検証不合格の未採用生成です。実際の教材として保存されていません。**','']
-  lines += ['### 応用問題（5問）','']
+  lines += [f'### 応用問題（{len(material.get("variations",[]))}問）','']
   for i,q in enumerate(material.get('variations') or [],1):lines += [f"{i}. {q.get('prompt','')}",f"   - 模範：{q.get('reference','')}",f"   - 応用方法：{', '.join(q.get('practiceMethods') or []) or 'なし'}"]
   if not material.get('variations'):lines+=['生成なし。下記の失敗理由を参照。']
   lines += ['','### 会話問題（2問）','']
@@ -62,7 +64,7 @@ def build(directory):
  md='\n'.join(lines);(directory/'30件_AIフレーズ追加テスト.md').write_text(md,encoding='utf-8')
  # HTML uses escaped text only and no external resources. Each complete phrase remains readable/searchable.
  sections=md.split('\n## ');header=sections.pop(0)
- body='<h1>AIフレーズ追加テスト・全30件</h1><p>英訳・コアイメージ・応用5問・会話2問。ブラウザ検索でも探せます。</p><pre>'+html.escape(header)+'</pre>'
+ body=f'<h1>AIフレーズ追加テスト・全30件</h1><p>英訳・コアイメージ・応用{application_count}問・会話2問。ブラウザ検索でも探せます。</p><pre>'+html.escape(header)+'</pre>'
  for section in sections:
   heading,_,content=section.partition('\n')
   body+='<details open><summary>'+html.escape(heading)+'</summary><pre>'+html.escape(content)+'</pre></details>'

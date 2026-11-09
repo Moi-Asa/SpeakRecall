@@ -100,7 +100,7 @@ export default function App(){
   if(!user||busy)return;setBusy(true);setMessage('')
   try{
    for(const phrase of legacy.phrases){
-    const valid=Boolean(phrase.materials&&phrase.english===phrase.materials.english&&hasValidLearningReferences(phrase.materials)&&[3,5].includes(phrase.materials.variations?.length??0))
+    const valid=Boolean(phrase.materials&&phrase.english===phrase.materials.english&&hasValidLearningReferences(phrase.materials)&&[3,4,5].includes(phrase.materials.variations?.length??0))
     await cloud.createCard({...phrase,source:valid?(phrase.source??'ai'):'manual',materials:valid?phrase.materials:null,explanation:valid?phrase.explanation:''},phrase.id)
    }
    setMigrated(true);await refresh();setMessage('移行しました。元のブラウザ保存データは残しています。')

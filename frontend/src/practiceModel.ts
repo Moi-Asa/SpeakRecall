@@ -56,7 +56,7 @@ export const ratings = [
   { value: 'good', label: 'Good', description: 'スムーズに言えた' },
 ] as const
 export type Rating = typeof ratings[number]['value']
-export const MAX_ATTEMPTS = 5
+export const MAX_ATTEMPTS = 3
 
 // Input-independent routing: no transcript, audio, or UI values are needed.
 export function routePractice(stage: unknown, rating: unknown, _evaluation: unknown, attempts: number): PracticeStage {
@@ -83,7 +83,7 @@ function startLesson(mode:LearningMode,lesson:PracticeLesson,applicationFirst:bo
 }
 export function createInitialState(mode:LearningMode='flashcard',phrase?:StoredPhrase,review=false,random=Math.random()):PracticeState{
   const lesson=createLesson(phrase)
-  const applicationFirst=review&&hasCompletedReview(phrase)&&!lesson.manual&&!lesson.needsRegeneration&&lesson.variations.length===5
+  const applicationFirst=review&&hasCompletedReview(phrase)&&!lesson.manual&&!lesson.needsRegeneration&&[4,5].includes(lesson.variations.length)
   return startLesson(mode,lesson,applicationFirst,random)
 }
 

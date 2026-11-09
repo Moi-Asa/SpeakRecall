@@ -70,7 +70,7 @@ test('current sessions default to flashcard with fresh histories', () => {
 for (const mode of ['flashcard', 'voice']) {
   test(`${mode} shares routing and retains mode in every attempt, completion and restart`, () => {
     let state = createInitialState(mode)
-    for (const rating of ['again', 'hard', 'good', 'good']) {
+    for (const rating of ['again', 'hard', 'good']) {
       state = reduce(state, {type:'reveal'})
       state = reduce(state, {type:'rate', value:rating})
       state = reduce(state, {type:'next'})
@@ -78,14 +78,14 @@ for (const mode of ['flashcard', 'voice']) {
       assert.equal(state.attempts.at(-1).mode, mode)
     }
     assert.equal(state.phase, 'complete')
-    assert.deepEqual(state.attempts.map(item=>item.rating), ['again','hard','good','good'])
+    assert.deepEqual(state.attempts.map(item=>item.rating), ['again','hard','good'])
     assert.ok(state.attempts.every(item => item.exerciseId && item.structure && item.mode === mode))
     assert.equal(reduce(state, {type:'next'}), state)
     const restarted = reduce(state, {type:'restart'})
     assert.equal(restarted.mode, mode)
     assert.equal(restarted.phase, 'prompt')
     assert.deepEqual(restarted.attempts, [])
-    assert.equal(state.attempts.length, 4)
+    assert.equal(state.attempts.length, 3)
   })
 }
 
@@ -107,10 +107,8 @@ test('Again or Hard between Goods breaks the streak', () => {
     let state=answer(initialState,'good')
     state=answer(state,middle)
     state=reduce(reduce(state,{type:'reveal'}),{type:'rate',value:'good'})
-    assert.notEqual(state.phase,'complete')
-    state=reduce(state,{type:'next'})
-    state=reduce(reduce(state,{type:'reveal'}),{type:'rate',value:'good'})
-    assert.equal(state.completionReason,'good-streak')
+    assert.equal(state.phase,'complete')
+    assert.equal(state.completionReason,'limit')
   }
 })
 test('changing a radio selection on one question cannot count as two Goods', () => {
@@ -124,16 +122,15 @@ test('changing a radio selection on one question cannot count as two Goods', () 
 test('Again returns to the original without a structure hint; Hard selects saved variations', () => {
   const answer = (state,rating) => reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value:rating}),{type:'next'})
   let state=answer(initialState,'hard')
-  const question=state.exercise
   state=answer(state,'again')
   assert.equal(state.kind,'original')
   assert.equal(state.exercise.id,state.lesson.initial.id)
   assert.equal(state.exercise.reference,state.lesson.initial.reference)
   assert.equal(state.exercise.hint,undefined)
-  state=answer(state,'hard')
+  state=answer(initialState,'hard')
   const second=state.exercise
   state=answer(state,'hard')
   assert.ok(state.lesson.variations.some(item=>item.id===second.id));assert.notEqual(second.id,state.exercise.id)
-  assert.equal(state.attempts[1].exerciseId,question.id)
+  assert.equal(state.attempts[0].exerciseId,initialState.exercise.id)
 })
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { generatePhrase } from './api.ts'
 
 const suggestion = {english:'Could you repeat that?',explanation:'丁寧な表現です。',target_structure:'Could you …?',sentence_practice:{prompt:'聞き直しましょう',reference:'Could you repeat that?'},conversation_practice:{context:'駅で',partner:'Six fifteen.',prompt:'時刻を聞き直しましょう',reference:'Could you repeat the time?'}}
-suggestion.variations = [1,2,3,4,5].map((index) => ({prompt:'応用問題'+index,reference:'Reference '+index,structure:suggestion.target_structure}))
+suggestion.variations = [1,2,3,4].map((index) => ({prompt:'応用問題'+index,reference:'Reference '+index,structure:suggestion.target_structure}))
 suggestion.conversations=[suggestion.conversation_practice,{context:'ホテルで',partner:'How can I help?',prompt:'場所を聞き直しましょう',reference:'Could you repeat the place?'}]
 
 test('generation sends only learner data and returns editable result', async (t) => {
@@ -57,7 +57,7 @@ test('confirmed English is sent only when generating materials and cannot be rep
   await assert.rejects(generateMaterials('例','','Do not change this.',new AbortController().signal),/一致しません/)
 })
 test('reaction practice accepts repeated reference with different situation prompts',async(t)=>{
-  const result={...suggestion,practice_type:'reaction',english:'That makes sense.',target_structure:'That makes sense.',variations:[1,2,3,4,5].map(i=>({prompt:`場面${i}で納得を伝えてください`,reference:'That makes sense.',structure:'That makes sense.'}))}
+  const result={...suggestion,practice_type:'reaction',english:'That makes sense.',target_structure:'That makes sense.',variations:[1,2,3,4].map(i=>({prompt:`場面${i}で納得を伝えてください`,reference:'That makes sense.',structure:'That makes sense.'}))}
   result.sentence_practice = {...result.sentence_practice, reference: result.english}
   result.conversation_practice = {...result.conversation_practice, reference: result.english}
   result.conversations=[result.conversation_practice,{context:'友達と相談',partner:'This explains everything.',prompt:'納得を伝える',reference:result.english}]
@@ -67,13 +67,13 @@ test('reaction practice accepts repeated reference with different situation prom
 
 
 test('No way conversation must not turn into a different question',async(t)=>{
-  const result={...suggestion,practice_type:'reaction',english:'No way!!',target_structure:'No way!!',sentence_practice:{prompt:'驚いてください',reference:'No way!!'},variations:[1,2,3,4,5].map(i=>({prompt:`場面${i}で驚いてください`,reference:'No way!!',structure:'No way!!'})),conversation_practice:{context:'友達から大きなニュースを聞く',partner:'I won the lottery!',prompt:'驚きましょう',reference:'Did you hear what happened?'}}
+  const result={...suggestion,practice_type:'reaction',english:'No way!!',target_structure:'No way!!',sentence_practice:{prompt:'驚いてください',reference:'No way!!'},variations:[1,2,3,4].map(i=>({prompt:`場面${i}で驚いてください`,reference:'No way!!',structure:'No way!!'})),conversation_practice:{context:'友達から大きなニュースを聞く',partner:'I won the lottery!',prompt:'驚きましょう',reference:'Did you hear what happened?'}}
   t.mock.method(globalThis,'fetch',async()=>Response.json(result))
   await assert.rejects(generateMaterials('信じられない','','No way!!',new AbortController().signal),/登録表現と一致/)
 })
 
 test('canonical practiceType and targetExpression are received and mapped to saved materials',async(t)=>{
-  const response={...suggestion,practiceType:'reaction',targetExpression:'No way!!',english:'No way!!',sentence_practice:{prompt:'驚きましょう',reference:'No way!!'},conversation_practice:{context:'友達のニュース',partner:'I won the lottery!',prompt:'驚いて返答しましょう',reference:'No way!!'},variations:[1,2,3,4,5].map(i=>({prompt:`ニュース${i}に驚きましょう`,reference:'No way!!',structure:'No way!!'}))}
+  const response={...suggestion,practiceType:'reaction',targetExpression:'No way!!',english:'No way!!',sentence_practice:{prompt:'驚きましょう',reference:'No way!!'},conversation_practice:{context:'友達のニュース',partner:'I won the lottery!',prompt:'驚いて返答しましょう',reference:'No way!!'},variations:[1,2,3,4].map(i=>({prompt:`ニュース${i}に驚きましょう`,reference:'No way!!',structure:'No way!!'}))}
   response.conversations=[response.conversation_practice,{context:'同僚のニュース',partner:'I won a gold medal!',prompt:'信じられないと伝える',reference:response.english}]
   delete response.target_structure
   t.mock.method(globalThis,'fetch',async()=>Response.json(response))

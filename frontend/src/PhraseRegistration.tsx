@@ -91,7 +91,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
   }
   async function generateAndSave(signal:AbortSignal,confirmed?:LearningChoice){
     const key=registrationKey(japanese,context,english,JSON.stringify(confirmed??'automatic'))
-    setProgress('応用5問・会話2問を準備しています…')
+    setProgress('応用4問・会話2問を準備しています…')
     const materials=await cache.materials.request(key,()=>generateMaterials(japanese.trim(),context.trim(),english.trim(),signal,generationId,confirmed))
     if(signal.aborted)return
     setProgress('フレーズを保存しています…')

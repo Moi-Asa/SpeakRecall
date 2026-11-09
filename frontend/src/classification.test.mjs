@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {classifyExpression,generateMaterials} from './api.ts'
 const choice={practiceType:'pattern',targetExpression:'I believe + clause',replaceablePart:'信じている内容の節'}
-const material={english:'I believe it was...',practiceType:'pattern',targetExpression:choice.targetExpression,target_forms:['I believe'],explanation:'内容を入れ替える型です。',sentence_practice:{prompt:'月曜日だったと伝えましょう。',reference:'I believe it was Monday.'},variations:['Tuesday','Wednesday','Friday','Saturday','Sunday'].map((day,i)=>({prompt:`応用場面${i}`,reference:`I believe it was ${day}.`,structure:choice.targetExpression})),conversation_practice:{context:'友達と日程を確認しています。',partner:'Was it Thursday?',prompt:'日曜日だった気がすると伝えましょう。',reference:'I believe it was Sunday.'}}
+const material={english:'I believe it was...',practiceType:'pattern',targetExpression:choice.targetExpression,target_forms:['I believe'],explanation:'内容を入れ替える型です。',sentence_practice:{prompt:'月曜日だったと伝えましょう。',reference:'I believe it was Monday.'},variations:['Tuesday','Wednesday','Friday','Saturday'].map((day,i)=>({prompt:`応用場面${i}`,reference:`I believe it was ${day}.`,structure:choice.targetExpression})),conversation_practice:{context:'友達と日程を確認しています。',partner:'Was it Thursday?',prompt:'日曜日だった気がすると伝えましょう。',reference:'I believe it was Sunday.'}}
 material.conversations=[material.conversation_practice,{context:'同僚と日程を話す',partner:'Was it Friday?',prompt:'木曜日だった気がすると伝える',reference:'I believe it was Thursday.'}]
 
 test('classification proposal is a separate explicit request without exercises',async t=>{

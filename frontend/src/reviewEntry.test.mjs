@@ -44,11 +44,11 @@ test('Again returns to original; Hard/Good keep categories and record the actual
   if(value==='again'){assert.equal(after.exercise.prompt,card.japanese);assert.equal(after.exercise.hint,undefined)}
  }
 })
-test('Good streak and fifth answer stop before any Again/original fallback question can appear',()=>{
+test('Good streak and third answer stop before any Again/original fallback question can appear',()=>{
  let state=answer(createInitialState('flashcard',card,true),'good')
  state=answer(state,'good');assert.equal(state.phase,'complete');assert.equal(state.attempts.length,2)
  state=createInitialState('flashcard',card,true)
- for(const rating of ['hard','again','hard','hard','again'])state=answer(state,rating)
+ for(const rating of ['hard','hard','again'])state=answer(state,rating)
  assert.equal(state.phase,'complete');assert.equal(state.attempts.length,MAX_ATTEMPTS)
  assert.equal(state.kind,'variation')
 })

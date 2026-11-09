@@ -36,8 +36,8 @@ def test_grammar_question_pairs_and_unique_ids_in_one_provider_request(monkeypat
  response=client_for(monkeypatch,handler).post('/api/v1/phrases/materials',json={'japanese':'元の表現','english':english})
  assert response.status_code==200,response.text
  data=response.json();questions=data['variations']+data['conversations']
- assert len(calls)==1;assert len({q['question_id'] for q in questions})==7
- assert [q['reference'] for q in data['variations']]==references
+ assert len(calls)==1;assert len({q['question_id'] for q in questions})==6
+ assert [q['reference'] for q in data['variations']]==references[:4]
  assert data['conversation_practice']==data['conversations'][0]
  assert all(q['category']=='application' for q in data['variations'])
  if kind=='pattern':

@@ -23,6 +23,7 @@ SUGGESTION['variations'] += [
     {'prompt':'窓を開けてもらいましょう。','reference':'Could you open the window, please?','structure':SUGGESTION['target_structure']},
     {'prompt':'ドアを閉めてもらいましょう。','reference':'Could you close the door, please?','structure':SUGGESTION['target_structure']},
 ]
+SUGGESTION['variations']=SUGGESTION['variations'][:4]
 SUGGESTION['conversations'] = [dict(SUGGESTION['conversation_practice']),
     {'context':'ホテルで受付に道を尋ねます。','partner':'How can I help you?','prompt':'駅への道を教えてもらいましょう。','reference':'Could you show me the way to the station, please?'}]
 
@@ -41,6 +42,7 @@ def client_for(monkeypatch, handler, **options):
 def completed(value=SUGGESTION):
     import copy
     value = copy.deepcopy(value)
+    if len(value.get('variations',[]))==5:value['variations']=value['variations'][:4]
     if 'conversations' in value: value['conversations'][0] = dict(value['conversation_practice'])
     if value.get('practiceType',value.get('practice_type')) in ('reaction','fixed_phrase') and 'conversations' in value:
         for item in value['conversations'][1:]: item['reference'] = value['english']
@@ -220,7 +222,7 @@ def test_situational_practice_allows_same_expression_in_distinct_contexts(monkey
         item.update(prompt=f"相手の説明を理解した場面{index+1}で返答しましょう。",reference="That makes sense.",structure="That makes sense.")
     response=client_for(monkeypatch,lambda request:completed(result)).post("/api/v1/phrases/materials" if practice_type == "reaction" else "/api/v1/phrases/generate",json={"japanese":"なるほど", **({"english":"That makes sense."} if practice_type == "reaction" else {})})
     assert response.status_code == 200
-    assert len(response.json()["variations"]) == 5
+    assert len(response.json()["variations"]) == 4
     assert response.json()["practiceType" if practice_type == "reaction" else "practice_type"] == practice_type
 
 
@@ -452,7 +454,7 @@ def test_paired_application_answers_survive_api(monkeypatch,kind,english,forms,p
         return completed(result)
     response=client_for(monkeypatch,handler).post('/api/v1/phrases/materials',json={'japanese':'元の日本語','english':english})
     assert response.status_code==200
-    assert [(item['prompt'],item['reference']) for item in response.json()['variations']]==pairs
+    assert [(item['prompt'],item['reference']) for item in response.json()['variations']]==pairs[:4]
 
 @pytest.mark.parametrize('damage',['short-variations','missing-conversations','one-conversation','duplicate-context','duplicate-prompt','second-answer-missing-target'])
 def test_five_plus_two_rejects_incomplete_or_duplicate_output(monkeypatch,damage):

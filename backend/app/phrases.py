@@ -154,10 +154,10 @@ class PhraseSuggestion(BaseModel):
         if self.expressionInsight and self.expressionInsight.english!=self.english:self.expressionInsight=None
         def normalize(value: str) -> str:
             return normalize_exercise_text(value)
-        if len(self.variations) not in (3, 5):
-            raise ValueError('Expected legacy three or current five variations')
-        if len(self.variations) == 5 and self.conversations is None:
-            raise ValueError('Five variations require two conversations')
+        if len(self.variations) not in (3, 4, 5):
+            raise ValueError('Expected three, four or five variations')
+        if len(self.variations) in (4, 5) and self.conversations is None:
+            raise ValueError('Four/five variations require two conversations')
         if self.conversations is not None:
             if self.conversation_practice != self.conversations[0]:
                 fields=('context','partner','prompt','reference')
@@ -262,6 +262,13 @@ class GeneratedMaterials(ConfirmedMaterials):
     conversations: list[GeneratedConversation] = Field(min_length=2, max_length=2)
 
 
+# Strict current generation contract; legacy generated snapshots remain parseable above.
+class CurrentGeneratedSuggestion(GeneratedSuggestion):
+    variations: list[GeneratedVariation] = Field(min_length=4,max_length=4)
+
+class CurrentGeneratedMaterials(GeneratedMaterials):
+    variations: list[GeneratedVariation] = Field(min_length=4,max_length=4)
+
 def material_failure_reason(error: LearningConstraintError | ValidationError) -> str:
     # Only return a fixed code. Never expose provider output, inputs or raw errors.
     if isinstance(error, ValidationError):
@@ -349,7 +356,7 @@ async def classify_expression(payload: ClassifyRequest, settings: Settings) -> C
 
 async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     operation='suggest' if output_type is ExpressionSuggestions else 'classify' if output_type is ClassificationProposal else 'materials'
-    generation_type = {PhraseSuggestion:GeneratedSuggestion, ConfirmedMaterials:GeneratedMaterials}.get(output_type, output_type)
+    generation_type = {PhraseSuggestion:CurrentGeneratedSuggestion, ConfirmedMaterials:CurrentGeneratedMaterials}.get(output_type, output_type)
     model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal))
     started=time.monotonic();status="failed"
     metrics=ai_metrics.get()

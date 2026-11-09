@@ -23,7 +23,7 @@ function validPhrase(value:unknown):value is StoredPhrase{
  const material=value.materials
  if(material===null)return value.source==='manual'
  if(!object(material)||!text(material.english)||!text(material.explanation)||!text(material.target_structure,500))return false
- if(material.variations!==undefined&&(!Array.isArray(material.variations)||![3,5].includes(material.variations.length)||!material.variations.every(item=>object(item)&&text(item.prompt)&&text(item.reference)&&text(item.structure,500))))return false
+ if(material.variations!==undefined&&(!Array.isArray(material.variations)||![3,4,5].includes(material.variations.length)||!material.variations.every(item=>object(item)&&text(item.prompt)&&text(item.reference)&&text(item.structure,500))))return false
  if(material.practice_type!==undefined&&!['pattern','reaction','fixed_phrase','vocabulary'].includes(String(material.practice_type)))return false
  if(material.target_forms!==undefined&&(!Array.isArray(material.target_forms)||material.target_forms.length>8||!material.target_forms.every(form=>text(form,500))))return false
  const sentence=material.sentence_practice,conversation=material.conversation_practice

@@ -6,7 +6,7 @@ sys.path.insert(0,str(ROOT/'backend'))
 from openai import AsyncOpenAI
 from openai.lib._pydantic import to_strict_json_schema
 from app.config import Settings
-from app.phrases import MaterialsRequest,LearningChoice,GeneratedMaterials,ConfirmedMaterials,ExpressionSuggestions,ai_metrics,generate_materials,suggest_expressions,GenerateRequest
+from app.phrases import MaterialsRequest,LearningChoice,CurrentGeneratedMaterials,ConfirmedMaterials,ExpressionSuggestions,ai_metrics,generate_materials,suggest_expressions,GenerateRequest
 from app.prompts import prompt_for
 from fastapi import HTTPException
 
@@ -25,7 +25,7 @@ async def run(args):
     payload=MaterialsRequest(japanese=c['japanese'],context=c['context'],english=c['english'],learning_choice=LearningChoice(practiceType=c['kind'],targetExpression=c['target'],replaceablePart='動作や内容' if c['kind']=='pattern' else '')) if operation=='materials' else GenerateRequest(japanese=c['japanese'],context=c['context'])
     model,effort=settings.ai_route(materials=operation=='materials')
     metrics={'calls':0,'input':0,'output':0};token=ai_metrics.set(metrics);started=time.monotonic()
-    schema=baseline[operation+'_schema'] if variant=='baseline' else to_strict_json_schema(GeneratedMaterials if operation=='materials' else ExpressionSuggestions)
+    schema=baseline[operation+'_schema'] if variant=='baseline' else to_strict_json_schema(CurrentGeneratedMaterials if operation=='materials' else ExpressionSuggestions)
     record={'schema_sha256':hashlib.sha256(json.dumps(schema,sort_keys=True).encode()).hexdigest(),'id':c['id'],'operation':operation,'variant':variant,'model':model,'reasoning_effort':effort,'prompt_version':baseline['version'] if variant=='baseline' else prompt_for(operation)[0]}
     try:
      if variant=='baseline':

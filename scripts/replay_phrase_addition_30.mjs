@@ -15,7 +15,7 @@ for(const item of source.cases.filter(c=>c.status==='succeeded')){
   const m=item.materials,material={...m,practice_type:m.practiceType,target_structure:m.targetExpression,expressionInsight:selectedInsight(item.suggestions.main,item.english)}
   const saved=savePhrase(storage,{japanese:item.japanese,context:item.context,english:item.english,explanation:material.explanation,materials:material,source:'ai'})
   const [read]=readPhrases(storage),lesson=createLesson(read)
-  if(read.id!==saved.id||lesson.manual||lesson.variations.length!==5||lesson.conversations.length!==2)throw Error('Saved lesson mismatch')
+  if(read.id!==saved.id||lesson.manual||![4,5].includes(lesson.variations.length)||lesson.conversations.length!==2)throw Error('Saved lesson mismatch')
   if(JSON.stringify(read.materials.expressionInsight)!==JSON.stringify(material.expressionInsight))throw Error('Insight mismatch')
   results.push({id:item.id,status:'succeeded',applications:lesson.variations.length,conversations:lesson.conversations.length})
  }catch(error){results.push({id:item.id,status:'failed',reason:error.message})}

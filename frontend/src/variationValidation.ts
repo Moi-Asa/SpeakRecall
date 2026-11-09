@@ -34,7 +34,7 @@ export function hasValidLearningReferences(material: PhraseSuggestion): boolean 
   if (!pair(material.sentence_practice) || !pair(material.conversation_practice) ||
       typeof material.conversation_practice.context !== 'string' || typeof material.conversation_practice.partner !== 'string') return false
   if (material.variations !== undefined && (!Array.isArray(material.variations) || material.variations.some(item => !pair(item) || typeof item.structure !== 'string'))) return false
-  if (material.variations?.length === 5 && !material.conversations) return false
+  if ([4,5].includes(material.variations?.length??0) && !material.conversations) return false
   const conversations = material.conversations
   if (conversations !== undefined) {
     if (!Array.isArray(conversations) || conversations.length !== 2 || conversations.some(item =>
