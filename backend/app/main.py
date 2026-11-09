@@ -1,3 +1,4 @@
+from app.learning_stats import saved_learning_stats
 import asyncio
 import time
 from contextlib import asynccontextmanager, suppress
@@ -129,6 +130,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post('/api/v1/phrases/classify',response_model=ClassificationProposal)
     async def classify(request: Request,payload: ClassifyRequest):
         return await ai_request(request,payload,'materials',classify_expression)
+
+    @app.get('/api/v1/learning/stats')
+    async def learning_stats(request: Request):
+        user=await cloud.user(request)
+        return await saved_learning_stats(cloud,user)
 
     @app.get('/api/v1/usage')
     async def usage(request: Request):

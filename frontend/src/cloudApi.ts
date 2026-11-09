@@ -60,3 +60,5 @@ export async function saveQueuedCard(input:{japanese:string;context:string;engli
  return normalizeCard(await request('cards/ai','POST',{id,generation_id:input.generationId,japanese:input.japanese,context:input.context,english:input.english,...(input.choice?{learning_choice:input.choice}:{}),...(input.insight?{insight:input.insight}:{})},{owner}))
 }
 export async function retryMaterials(id:string,owner:string){return normalizeCard(await request(`cards/${id}/materials/retry`,'POST',{}, {owner}))}
+
+export async function getLearningStats(owner:string,signal?:AbortSignal):Promise<import('./learningStats').LearningStats>{return request('learning/stats','GET',undefined,{owner,signal})}

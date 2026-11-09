@@ -1,3 +1,4 @@
+import StreakStatus from './StreakStatus'
 import useKeyboardViewport from './useKeyboardViewport'
 import AccountMenu from './AccountMenu'
 import ScreenFrame from './ScreenFrame'
@@ -39,6 +40,7 @@ export default function App(){
  const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[migrated,setMigrated]=useState(false)
  const [scheduled,setScheduled]=useState(false)
  const [reviewVersion,setReviewVersion]=useState(0)
+ const [learningVersion,setLearningVersion]=useState(0)
  const actor=useRef(user)
  const revision=useRef(0),refreshing=useRef<string|null>(null)
  const [snapshotReady,setSnapshotReady]=useState(!authConfigured)
@@ -121,6 +123,7 @@ export default function App(){
  async function persistCloudAttempts(card:StoredPhrase,attempts:SavedAttempt[],complete:boolean,schedule:boolean){
   const owner=user;await cloud.saveAttempts(card.id,attempts,complete,schedule)
   if(actor.current!==owner)return
+  if(complete)setLearningVersion(value=>value+1)
   revision.current++;setLibrary(previous=>({phrases:previous.phrases.map(item=>item.id===card.id?rememberAttempts(item,attempts,complete,schedule):item),error:''}))
  }
  async function persistAttempts(attempts:SavedAttempt[],complete:boolean){
@@ -180,6 +183,6 @@ export default function App(){
  </Suspense>
  {message&&<p className="form-note" role="status">{message}</p>}
  </>
- return <div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a><div className="header-actions">{user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>} {authReady&&<AccountMenu key={user??'local'} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</div></header><main className="main">{scrollable?content:<ScreenFrame key={`${screen}:${selectedId??''}`} fit={screen==='add'}>{content}</ScreenFrame>}
+ return <div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a><div className="header-actions">{authReady&&(!authConfigured||(user&&access==='allowed'))&&<StreakStatus key={user??'local'} owner={user} cards={phrases} version={learningVersion} now={clock}/>}{user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>} {authReady&&<AccountMenu key={user??'local'} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</div></header><main className="main">{scrollable?content:<ScreenFrame key={`${screen}:${selectedId??''}`} fit={screen==='add'}>{content}</ScreenFrame>}
  </main>{authReady&&(!authConfigured||user)&&<BottomNav current={screen} onHome={()=>{void home()}} onAdd={()=>{setScreen('add');setMessage('')}} onPhrases={()=>{setScreen('library');setMessage('')}}/>}</div>
 }
