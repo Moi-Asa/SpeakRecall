@@ -180,17 +180,17 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .screen-pagination { flex: none; height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--color-muted); font-size: 12px; }
 .screen-pagination button { min-height: 44px; padding-inline: 12px; }
 .screen-pagination button:disabled { opacity: .35; cursor: default; }
-.detail-dialog { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 24px)); max-width: 100vw; max-height: calc(var(--app-height, 100dvh) - 24px); padding: 16px; border: 1px solid var(--color-border); border-radius: 24px; background: var(--color-surface); color: var(--color-text); }
+.detail-dialog { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 24px)); max-width: 100vw; max-height: calc(var(--visible-height, var(--app-height, 100dvh)) - 24px); padding: 16px; border: 1px solid var(--color-border); border-radius: 24px; background: var(--color-surface); color: var(--color-text); }
 .detail-dialog::backdrop { background: rgb(0 0 0 / .7); }
 .detail-dialog > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .detail-dialog > header h2 { font-size: 16px; margin: 0; }
 .detail-dialog > header button { flex-shrink: 0; }
 .dialog-content { overflow-wrap: anywhere; }
 .dialog-content .field + .field { margin-top: 16px; }
-.keyboard-open .paged-app { padding-bottom: 8px; }
-.keyboard-open .paged-app .header, .keyboard-open .paged-app .bottom-nav { display: none; }
-.keyboard-open .screen-flow .mode-switch, .keyboard-open .screen-flow .generation-status { display: none; }
-.keyboard-open .screen-flow h1 { font-size: 22px; }
+.keyboard-open .paged-app { transform: translateY(var(--keyboard-shift, 0px)); }
+.keyboard-open .paged-app .bottom-nav { visibility: hidden; }
+
+
 @media (max-height: 700px) {
  .screen-flow .review-question { min-height: 72px; padding: 8px 0; }
  .screen-flow .phrase-form > * + *, .screen-flow .speaking-answer > * + * { margin-top: 8px; }
@@ -212,7 +212,7 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
  .screen-flow .registration-confirm .actions .text-button { font-size: 11px; }
  .screen-flow .mode-switch { margin-bottom: 8px; }
 }
-.detail-dialog { height: min(640px, calc(var(--app-height, 100dvh) - 24px)); overflow: hidden; }
+.detail-dialog { height: min(640px, calc(var(--visible-height, var(--app-height, 100dvh)) - 24px)); overflow: hidden; }
 .detail-dialog[open] { display: flex; flex-direction: column; }
 .detail-dialog > header { flex: none; }
 .dialog-content { flex: 1; min-height: 0; padding-top: 12px; }
@@ -234,3 +234,53 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .account-tutorial > p { font-size: 14px; line-height: 1.8; }
 .tutorial-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
 @media (max-height: 600px) { .paged-app .header { padding-block: 4px; }.account-toggle { width: 44px; height: 44px; } }
+/* Add Phrase uses a single responsive form, never automatic page navigation. */
+.screen-fit .screen-flow { columns: auto; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.screen-fit .registration { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.screen-fit .registration > .phrase-form { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.screen-fit .registration .phrase-form > * { margin-top: 0; }
+.screen-fit .registration .phrase-form > .actions { margin-top: auto; padding-top: 8px; }
+.screen-fit .registration-input .phrase-form > .button-primary { margin-top: auto; }
+.screen-fit .registration > [role="status"]:empty { display: none; }
+.screen-fit .registration > .form-note { margin-block: 4px; }
+.screen-fit .registration-confirm .field textarea { height: clamp(64px, 10dvh, 112px); }
+.screen-fit .registration-confirm .field { flex-shrink: 1; min-height: 0; }
+.screen-fit .registration-input .field textarea { height: clamp(80px, 18dvh, 180px); max-height: none; }
+.screen-fit .mode-switch { flex: none; margin-bottom: 0; }
+.screen-fit .generation-status { flex: none; }
+.screen-fit .registration-confirm .actions .text-button { margin-inline: auto; }
+.screen-fit .registration .form-error { padding: 8px 12px; font-size: 12px; line-height: 1.5; }
+.app { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+@media (max-height: 650px) {
+ .screen-fit .screen-flow { gap: 4px; }
+ .screen-fit .registration > .phrase-form { gap: 8px; margin-top: 8px; }
+ .screen-fit .registration-confirm .field textarea { min-height: 48px; height: 52px; }
+ .screen-fit .registration-input .field textarea { min-height: 48px; height: 64px; }
+ .screen-fit .registration > .phrase-form > .actions { padding-top: 0; }
+ .screen-fit .registration h1 { font-size: 26px; }
+}
+@media (min-width: 768px) {
+ .app { max-width: 1000px; padding-inline: 40px; }
+ .paged-app .header { padding-block: max(24px, env(safe-area-inset-top, 0px)) 16px; }
+ .paged-app .main { padding-top: 16px; }
+ .bottom-nav-inner { max-width: 640px; }
+ .screen-fit .screen-flow { max-width: 840px; margin-inline: auto; }
+ .screen-fit .mode-switch { width: 360px; align-self: flex-start; }
+ .screen-fit .registration > .phrase-form { gap: 20px; margin-top: 24px; }
+ .screen-fit .registration-input .field textarea { height: clamp(120px, 20dvh, 220px); }
+ .screen-fit .registration-confirm .phrase-form { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; align-content: start; }
+ .screen-fit .registration-confirm .phrase-form > .field { grid-row: 1; }
+ .screen-fit .registration-confirm .phrase-form > :not(.field) { grid-column: 1 / -1; }
+ .screen-fit .registration-confirm .field textarea { min-height: 128px; height: 18dvh; max-height: 220px; }
+ .screen-fit .registration-confirm .phrase-form > .actions { align-self: end; }
+ .screen-fit .registration .actions, .screen-fit .registration-input .phrase-form > .button-primary { width: min(100%, 480px); align-self: center; justify-self: center; }
+ .screen-fit .registration h1 { font-size: 40px; }
+ .phrase-table { font-size: 16px; }
+ .detail-dialog { width: min(680px, calc(100vw - 48px)); }
+ .screen-flow .review-question { min-height: clamp(120px, 22dvh, 260px); }
+}
+
+@media (min-width: 768px) {
+ .screen-fit .registration-confirm .field { align-content: start; }
+ .screen-fit .registration-confirm .phrase-form > .disclosure-trigger { align-self: start; }
+}

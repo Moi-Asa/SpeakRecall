@@ -1,3 +1,4 @@
+import useKeyboardViewport from './useKeyboardViewport'
 import AccountMenu from './AccountMenu'
 import ScreenPages from './ScreenPages'
 import {duplicateAiCard} from './registrationLanguage'
@@ -163,12 +164,7 @@ export default function App(){
   finally{setBusy(false)}
  }
  function home(){setScreen('review');setPracticePhrase(undefined);setReviewVersion(value=>value+1);void refresh()}
- useEffect(()=>{
-  const viewport=window.visualViewport
-  const update=()=>{const height=viewport?.height??window.innerHeight;document.documentElement.style.setProperty('--app-height',`${height}px`);document.documentElement.classList.toggle('keyboard-open',window.innerHeight-height>140)}
-  update();viewport?.addEventListener('resize',update);window.addEventListener('resize',update)
-  return()=>{viewport?.removeEventListener('resize',update);window.removeEventListener('resize',update);document.documentElement.style.removeProperty('--app-height');document.documentElement.classList.remove('keyboard-open')}
- },[])
+ useKeyboardViewport()
  const scrollable=screen==='library'
  useEffect(()=>{document.body.classList.toggle('paged-body',!scrollable);return()=>document.body.classList.remove('paged-body')},[scrollable])
  const content=<>
@@ -185,6 +181,6 @@ export default function App(){
  </Suspense>
  {message&&<p className="form-note" role="status">{message}</p>}
  </>
- return <div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a>{authReady&&<AccountMenu key={user??'local'} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</header><main className="main">{scrollable?content:<ScreenPages key={`${screen}:${selectedId??''}`}>{content}</ScreenPages>}
+ return <div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a>{authReady&&<AccountMenu key={user??'local'} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</header><main className="main">{scrollable?content:<ScreenPages key={`${screen}:${selectedId??''}`} paginate={screen!=='add'}>{content}</ScreenPages>}
  </main>{authReady&&(!authConfigured||user)&&<BottomNav current={screen} onHome={()=>{void home()}} onAdd={()=>{setScreen('add');setMessage('')}} onPhrases={()=>{setScreen('library');setMessage('')}}/>}</div>
 }
