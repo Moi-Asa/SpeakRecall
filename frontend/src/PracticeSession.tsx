@@ -1,3 +1,4 @@
+import LoadingLabel from './LoadingLabel'
 import {newId} from './ids'
 import {restoreSession,saveSession,clearSession,attemptEventId,browserCheckpointStorage} from './practiceSessionStorage'
 import type {SessionKind} from './practiceSessionStorage'
@@ -128,7 +129,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
         <div className="phrase-form">
           {!compact && (state.lesson.needsRegeneration || state.lesson.variations.length === 0) && <div className="missing-materials">
             <p className="form-note">{state.lesson.needsRegeneration ? '保存教材が学習条件を満たしていません（解答の不一致・場面説明の長さなど）。元フレーズのみ復習できます。応用問題は教材を再生成してください。' : phrase?.source==='ai'&&!phrase.materials ? '練習問題の準備が終わるまでは、元のフレーズを復習できます。' : state.lesson.manual ? '手動カードは登録した日本語と英文だけで練習できます。' : 'このフレーズには異なる応用問題が保存されていません。'}</p>
-            {onMaterialsUpdated && !(phrase?.materialStatus&&phrase.source==='ai'&&!phrase.materials) && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations}>{generating ? '処理中…' : choice?'この学び方で教材を生成':state.lesson.needsRegeneration ? '教材を再生成して練習し直す' : state.lesson.manual ? 'Generate practice with AI' : '応用5問・会話2問を追加して練習し直す'}</button>}
+            {onMaterialsUpdated && !(phrase?.materialStatus&&phrase.source==='ai'&&!phrase.materials) && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations} aria-busy={generating}><LoadingLabel busy={generating}>{generating ? '生成中…' : choice?'この学び方で教材を生成':state.lesson.needsRegeneration ? '教材を再生成して練習し直す' : state.lesson.manual ? 'Generate practice with AI' : '応用5問・会話2問を追加して練習し直す'}</LoadingLabel></button>}
             {choice&&<LearningChoiceEditor value={choice} onChange={setChoice} proposal={proposal} disabled={generating}/>}
             {state.lesson.manual&&phrase?.source!=='ai'&&<p className="form-note">AI教材を追加した場合のみ、月間AIカード枠を1枚分使用します。</p>}
             {!aiAllowed&&!generationStarted&&<p className="form-note">AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。</p>}

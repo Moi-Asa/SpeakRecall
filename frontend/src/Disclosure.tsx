@@ -1,4 +1,4 @@
-import ScreenPages from './ScreenPages'
+import ScreenFrame from './ScreenFrame'
 import {useId,useLayoutEffect,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
 import {createPortal} from 'react-dom'
@@ -19,5 +19,5 @@ export default function Disclosure({title,children,triggerContent,triggerClassNa
  const first=items[0],last=items[items.length-1]
  if(first&&e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
  else if(last&&!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
- }} onClick={e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setOpen(false)}}><header><h2 id={id}>{title}</h2><button type="button" className="text-button" onClick={()=>setOpen(false)}>閉じる</button></header><div className="dialog-content"><ScreenPages>{children}</ScreenPages></div></dialog>,document.body)}</>
+ }} onClick={e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setOpen(false)}}><header><h2 id={id}>{title}</h2><button type="button" className="text-button" onClick={()=>setOpen(false)}>閉じる</button></header><div className="dialog-content"><ScreenFrame>{children}</ScreenFrame></div></dialog>,document.body)}</>
 }

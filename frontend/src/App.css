@@ -148,7 +148,7 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .paged-app .main { flex: 1; min-height: 0; padding-top: 4px; }
 .screen-pages { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 .screen-viewport { flex: 1; min-height: 0; overflow: clip; }
-.screen-flow { height: 100%; column-fill: auto; column-gap: 16px; overflow-wrap: anywhere; }
+.screen-flow { height: 100%; overflow-wrap: anywhere; }
 .screen-flow > *, .screen-flow section, .screen-flow form { min-width: 0; }
 .screen-flow .field, .screen-flow .phrase-source, .screen-flow .form-error, .screen-flow h1, .screen-flow h2, .screen-flow button, .screen-flow article { break-inside: avoid; }
 .screen-flow .phrase-form, .screen-flow .actions, .screen-flow .practice-controls, .screen-flow .speaking-answer { display: block; margin-top: 12px; }
@@ -177,9 +177,6 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .screen-flow .registration-confirm .actions > .button-primary { flex-basis: 100%; }
 .screen-flow .registration-confirm .actions > * { margin-top: 0; }
 .screen-flow .registration-confirm .field .form-note { font-size: 11px; }
-.screen-pagination { flex: none; height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--color-muted); font-size: 12px; }
-.screen-pagination button { min-height: 44px; padding-inline: 12px; }
-.screen-pagination button:disabled { opacity: .35; cursor: default; }
 .detail-dialog { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 24px)); max-width: 100vw; max-height: calc(var(--visible-height, var(--app-height, 100dvh)) - 24px); padding: 16px; border: 1px solid var(--color-border); border-radius: 24px; background: var(--color-surface); color: var(--color-text); }
 .detail-dialog::backdrop { background: rgb(0 0 0 / .7); }
 .detail-dialog > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -232,7 +229,6 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .account-info dt { margin-top: 12px; color: var(--color-muted); font-size: 12px; }
 .account-info dd { margin: 4px 0 0; overflow-wrap: anywhere; font-size: 14px; }
 .account-tutorial > p { font-size: 14px; line-height: 1.8; }
-.tutorial-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
 @media (max-height: 600px) { .paged-app .header { padding-block: 4px; }.account-toggle { width: 44px; height: 44px; } }
 /* Add Phrase uses a single responsive form, never automatic page navigation. */
 .screen-fit .screen-flow { columns: auto; width: 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -284,3 +280,31 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
  .screen-fit .registration-confirm .field { align-content: start; }
  .screen-fit .registration-confirm .phrase-form > .disclosure-trigger { align-self: start; }
 }
+
+/* No previous/next screen controls anywhere. Details use a continuous panel. */
+.screen-static .screen-viewport { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.screen-static .screen-flow { height: auto; min-height: 100%; columns: auto; padding-bottom: 12px; }
+.tutorial-topics { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.tutorial-topics button { flex: 1; min-width: 100px; min-height: 44px; padding: 8px; border: 1px solid var(--color-border); border-radius: 17px; background: transparent; color: var(--color-text); font-size: 12px; }
+.tutorial-topics button[aria-pressed="true"] { color: var(--color-background); background: var(--color-text); }
+.load-more { margin-top: 20px; }
+.screen-fit .registration-input .field textarea { height: clamp(120px, calc(var(--app-height, 100dvh) * .24), 240px); }
+.screen-fit .registration-confirm .field textarea { min-height: 96px; height: clamp(96px, calc(var(--app-height, 100dvh) * .16), 160px); max-height: 200px; }
+@media (max-height: 650px) {
+ .screen-fit .registration-input .field textarea { height: 112px; min-height: 112px; }
+ .screen-fit .registration-confirm .field textarea { height: 80px; min-height: 80px; }
+ .screen-fit .registration > .phrase-form { gap: 6px; }
+}
+@media (min-width: 768px) {
+ .screen-fit .registration-input .field textarea { height: clamp(180px, calc(var(--app-height, 100dvh) * .28), 300px); }
+ .screen-fit .registration-confirm .field textarea { min-height: 180px; height: clamp(180px, calc(var(--app-height, 100dvh) * .24), 280px); max-height: 280px; }
+}
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.generation-toggle { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-text); }
+.generation-toggle:hover { background: #252529; }
+.generation-badge { position: absolute; top: -3px; right: -3px; display: grid; place-items: center; min-width: 17px; height: 17px; padding-inline: 3px; border-radius: 999px; background: var(--color-text); color: var(--color-background); font-size: 10px; font-weight: 700; }
+.generation-badge.needs-attention { background: #f5c970; color: #171719; }
+.button-label { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.loading-spinner { display: inline-block; flex: none; width: 17px; height: 17px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: loading-spin .8s linear infinite; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-spinner { animation: none; border-style: dotted; } }

@@ -1,10 +1,36 @@
 import ExpressionInsight from './InsightDisclosure'
 import {savedInsight} from './expressionInsight'
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {SavedAttempt,StoredPhrase} from './phraseStorage'
+
 type Props={card:StoredPhrase;load:(offset:number)=>Promise<SavedAttempt[]>;onBack:()=>void;onReclassify?:()=>void}
 export default function PhraseDetail({card,load,onBack,onReclassify}:Props){
- const [items,setItems]=useState<SavedAttempt[]>([]),[page,setPage]=useState(0),[busy,setBusy]=useState(true),[error,setError]=useState('')
- useEffect(()=>{let active=true;void load(page*50).then(result=>{if(active){setItems(result);setError('')}}).catch(()=>{if(active)setError('履歴を取得できませんでした。ASA-14のSQL設定と接続を確認してください。')}).finally(()=>{if(active)setBusy(false)});return()=>{active=false}},[load,page])
- return <section><button className="back-button" onClick={onBack}>← My Phrases</button><h1 className="small-heading">Phrase details</h1><div className="phrase-source"><p>{card.japanese}</p><p lang="en">{card.english}</p>{card.context&&<p>{card.context}</p>}{card.materials&&<><h2>表現のポイント</h2><p>{card.explanation}</p><h2>学習する構文</h2><p>{card.materials.target_structure}</p></>}</div><ExpressionInsight value={savedInsight(card.materials?.expressionInsight,card.english)}/>{onReclassify&&<button className="text-button" onClick={onReclassify}>学び方を変更・教材を再生成</button>}<h2>次回の復習</h2><p className="form-note">{card.hasReviewed===false?'初回の練習待ち':card.nextReviewAt&&Number.isFinite(Date.parse(card.nextReviewAt))?new Date(card.nextReviewAt).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'}):'次の復習対象です'}（日本時間）</p><h2>Practice history</h2><p className="form-note">声に出す練習 · 音声・解答文は記録していません。AI採点は未実施です。</p>{busy?<p role="status">履歴を読み込み中…</p>:error?<p role="alert" className="form-error">{error}</p>:items.length===0?<p className="form-note">保存された練習履歴はありません。</p>:items.map(item=><article className="phrase-source library-card" key={item.event_id}><p>{new Date(item.practiced_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})}（日本時間）</p><p>{item.prompt}</p><p lang="en">{item.reference}</p><p>{item.is_recalled===true?'言えた':item.is_recalled===false?'まだ':item.self_rating.toUpperCase()} · {item.input_mode}</p></article>)}<div className="card-actions"><button className="text-button" disabled={page===0||busy} onClick={()=>{setBusy(true);setPage(page-1)}}>Previous</button><span>{page+1}</span><button className="text-button" disabled={items.length<50||busy} onClick={()=>{setBusy(true);setPage(page+1)}}>Next</button></div></section>
+ const [items,setItems]=useState<SavedAttempt[]>([]),[busy,setBusy]=useState(true),[error,setError]=useState(''),[hasMore,setHasMore]=useState(false)
+ const offset=useRef(0),lifecycle=useRef({active:false}),pending=useRef(false)
+ useEffect(()=>{
+  const request={active:true};lifecycle.current=request
+  offset.current=0;pending.current=true
+  void load(0).then(result=>{
+   if(!request.active)return
+   setItems(result);offset.current=result.length;setHasMore(result.length===50)
+  }).catch(()=>{if(request.active)setError('履歴を取得できませんでした。接続を確認して再試行してください。')}).finally(()=>{if(request.active){pending.current=false;setBusy(false)}})
+  return()=>{request.active=false}
+ },[load])
+ async function more(){
+  if(pending.current)return
+  const request=lifecycle.current;pending.current=true;setBusy(true);setError('')
+  try{
+   const result=await load(offset.current)
+   if(!request.active)return
+   offset.current+=result.length
+   setItems(previous=>{const ids=new Set(previous.map(item=>item.event_id));return [...previous,...result.filter(item=>!ids.has(item.event_id))]})
+   setHasMore(result.length===50)
+  }catch{if(request.active)setError('履歴を取得できませんでした。表示済みの履歴は保持しています。')}
+  finally{if(request.active){pending.current=false;setBusy(false)}}
+ }
+ return <section><button className="back-button" onClick={onBack}>← My Phrases</button><h1 className="small-heading">Phrase details</h1><div className="phrase-source"><p>{card.japanese}</p><p lang="en">{card.english}</p>{card.context&&<p>{card.context}</p>}{card.materials&&<><h2>表現のポイント</h2><p>{card.explanation}</p><h2>学習する構文</h2><p>{card.materials.target_structure}</p></>}</div><ExpressionInsight value={savedInsight(card.materials?.expressionInsight,card.english)}/>{onReclassify&&<button className="text-button" onClick={onReclassify}>学び方を変更・教材を再生成</button>}<h2>次回の復習</h2><p className="form-note">{card.hasReviewed===false?'初回の練習待ち':card.nextReviewAt&&Number.isFinite(Date.parse(card.nextReviewAt))?new Date(card.nextReviewAt).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'}):'次の復習対象です'}（日本時間）</p><h2>Practice history</h2><p className="form-note">声に出す練習 · 音声・解答文は記録していません。AI採点は未実施です。</p>
+ {items.map(item=><article className="phrase-source library-card" key={item.event_id}><p>{new Date(item.practiced_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})}（日本時間）</p><p>{item.prompt}</p><p lang="en">{item.reference}</p><p>{item.is_recalled===true?'言えた':item.is_recalled===false?'まだ':item.self_rating.toUpperCase()} · {item.input_mode}</p></article>)}
+ {busy&&<p role="status">履歴を読み込み中…</p>}{error&&<p role="alert" className="form-error">{error}</p>}{!busy&&!error&&!items.length&&<p className="form-note">保存された練習履歴はありません。</p>}
+ {(hasMore||error)&&<button className="button button-secondary load-more" disabled={busy} onClick={()=>{void more()}}>{busy?'読み込み中…':error?'履歴の取得を再試行':'履歴をさらに読み込む'}</button>}
+ </section>
 }

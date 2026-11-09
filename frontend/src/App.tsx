@@ -1,6 +1,6 @@
 import useKeyboardViewport from './useKeyboardViewport'
 import AccountMenu from './AccountMenu'
-import ScreenPages from './ScreenPages'
+import ScreenFrame from './ScreenFrame'
 import {duplicateAiCard} from './registrationLanguage'
 import {rememberAttempts} from './rememberAttempts'
 import {cachedLibrary,cacheLibrary,clearLibraryCache} from './libraryCache'
@@ -168,7 +168,6 @@ export default function App(){
  const scrollable=screen==='library'
  useEffect(()=>{document.body.classList.toggle('paged-body',!scrollable);return()=>document.body.classList.remove('paged-body')},[scrollable])
  const content=<>
- {user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>}
  {user&&snapshotReady&&loading&&<p className="form-note" role="status">前回のカードを表示中 · 最新データを確認しています…</p>}
  {user&&snapshotReady&&access==='error'&&<button className="text-button" onClick={()=>{void refresh()}}>最新データの取得を再試行</button>}
  <Suspense fallback={<p className="form-note" role="status">画面を準備しています…</p>}>{screen==='privacy'?<PrivacyNotice signedIn={Boolean(user)} onBack={()=>{void home()}}/>:!authReady?<p className="form-note">ログイン状態を確認中…</p>:authConfigured&&!user?<AuthScreen/>:(!snapshotReady&&(loading||access==='checking'))?<p className="form-note">復習カードを読み込み中…</p>:user&&access==='denied'?<AccessDenied busy={busy} onRetry={()=>{void refresh()}} onLogout={()=>{void logout()}}/>:user&&access==='error'&&!snapshotReady?<section><h1 className="small-heading">接続を確認してください</h1><div className="actions"><button className="button button-primary" onClick={()=>{void refresh()}}>再試行</button><button className="button button-secondary" onClick={()=>{void logout()}}>Log out</button></div></section>:screen==='review'||screen==='review-done'?library.error?<p className="form-error" role="alert">{library.error}</p>:<ReviewDeck key={`${sessionOwner}:${japanDay(clock)}:${reviewVersion}`} cards={phrases} owner={sessionOwner} onAdd={()=>setScreen('add')} onPhrases={()=>setScreen('library')} onAttempts={async(card,attempts,complete)=>{if(authConfigured)await persistCloudAttempts(card,attempts,complete,true);else{saveLocalAttempts(localStorage,card.id,attempts,complete,true);setLibrary(localLibrary())}}} onMaterialsUpdated={updateMaterials} aiAllowed={aiAllowed}/>:screen==='library'?<>
@@ -181,6 +180,6 @@ export default function App(){
  </Suspense>
  {message&&<p className="form-note" role="status">{message}</p>}
  </>
- return <div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a>{authReady&&<AccountMenu key={user??'local'} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</header><main className="main">{scrollable?content:<ScreenPages key={`${screen}:${selectedId??''}`} paginate={screen!=='add'}>{content}</ScreenPages>}
+ return <div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a><div className="header-actions">{user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>} {authReady&&<AccountMenu key={user??'local'} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</div></header><main className="main">{scrollable?content:<ScreenFrame key={`${screen}:${selectedId??''}`} fit={screen==='add'}>{content}</ScreenFrame>}
  </main>{authReady&&(!authConfigured||user)&&<BottomNav current={screen} onHome={()=>{void home()}} onAdd={()=>{setScreen('add');setMessage('')}} onPhrases={()=>{setScreen('library');setMessage('')}}/>}</div>
 }
