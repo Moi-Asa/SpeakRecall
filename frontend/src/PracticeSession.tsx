@@ -1,3 +1,4 @@
+import {reviewSaveFailure} from './reviewSaveFailure'
 import LoadingLabel from './LoadingLabel'
 import {newId} from './ids'
 import {restoreSession,saveSession,clearSession,attemptEventId,browserCheckpointStorage} from './practiceSessionStorage'
@@ -23,6 +24,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   const [choice,setChoice]=useState<LearningChoice|null>(null)
   const [proposal,setProposal]=useState<ClassificationProposal>()
   const [reviewError,setReviewError]=useState(false)
+  const [reviewFailure,setReviewFailure]=useState<{message:string;detail:string}|null>(null)
   const [reviewPending,setReviewPending]=useState(0)
   const [reviewRetry,setReviewRetry]=useState(0)
   const sessionId=useRef(restored?.sessionId??newId())
@@ -63,7 +65,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
         }
         if(active)setReviewError(false)
         if(active&&state.phase==='complete'){if(sessionOwner)clearSession(browserCheckpointStorage,sessionOwner,sessionKind);onComplete?.()}
-      }catch{if(active){setReviewError(true);completionRun.current=false}}
+      }catch(cause){if(active){setReviewError(true);setReviewFailure(reviewSaveFailure(cause));completionRun.current=false}}
       finally{if(active){setReviewPending(0);if(state.phase!=='complete')completionRun.current=false}}
     }
     void finish()
@@ -143,7 +145,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
       )}
       {checkpointError&&<p role="alert" className="form-error">中断位置をこの端末に保存できません。この画面を閉じると途中から再開できない可能性があります。</p>}
       {reviewPending>0&&<p className="form-note" role="status">履歴を保存中…</p>}
-      {reviewError&&<div><p className="form-error" role="alert">復習履歴を保存できませんでした。</p><button className="button button-secondary" onClick={()=>{for(const [index,status] of reviewStatus.current)if(status==='failed')reviewStatus.current.delete(index);setReviewError(false);setReviewRetry(value=>value+1)}}>履歴の保存を再試行</button></div>}    </section>
+      {reviewError&&<div><p className="form-error" role="alert">復習履歴を保存できませんでした。{reviewFailure&&<><br/>{reviewFailure.message}{reviewFailure.detail&&<><br/><small>{reviewFailure.detail}</small></>}</>}</p><button className="button button-secondary" onClick={()=>{for(const [index,status] of reviewStatus.current)if(status==='failed')reviewStatus.current.delete(index);setReviewError(false);setReviewRetry(value=>value+1)}}>履歴の保存を再試行</button></div>}    </section>
   )
 }
 

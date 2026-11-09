@@ -6,12 +6,13 @@ import {normalizePracticeType} from './practiceTypes.ts'
 import type {PracticeType} from './practiceTypes.ts'
 export type Usage={month:string;limit:number;used:number;api_calls:number;input_tokens:number;output_tokens:number}
 const base=()=> (import.meta.env?.VITE_API_BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')
-export class CloudError extends Error{status:number;constructor(message:string,status:number){super(message);this.status=status}}
+export class CloudError extends Error{status:number;code?:string;constructor(message:string,status:number,code?:string){super(message);this.status=status;this.code=code}}
 export type RequestScope={owner?:string;signal?:AbortSignal}
 async function request(path:string,method='GET',body?:object,scope:RequestScope={}){
  const response=await fetch(`${base()}/api/v1/${path}`,{method,signal:scope.signal,headers:{'Content-Type':'application/json',...await sessionHeaders(scope.owner)},...(body?{body:JSON.stringify(body)}:{})})
  const data=await response.json().catch(()=>null)
- if(!response.ok)throw new CloudError(data?.detail?.code==='practice_update_required'?'履歴保存の更新が必要です。管理者に学習履歴のSQL適用をご確認ください。':response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。',response.status)
+ const code=typeof data?.detail?.code==='string'&&/^[a-z_]{1,60}$/.test(data.detail.code)?data.detail.code:undefined
+ if(!response.ok)throw new CloudError(data?.detail?.code==='practice_update_required'?'履歴保存の更新が必要です。管理者に学習履歴のSQL適用をご確認ください。':response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。',response.status,code)
  return data
 }
 export function wireMaterials(material:PhraseSuggestion){
