@@ -36,9 +36,9 @@ const strings = (value: unknown, keys: string[]) => !!value && typeof value === 
   const field = (value as Record<string, unknown>)[key]
   return typeof field === 'string' && field.trim().length > 0 && field.length <= 2000
 })
-async function post(path: string, body: object, signal: AbortSignal, jobId?: string) {
+async function post(path: string, body: object, signal: AbortSignal, jobId?: string, owner?:string) {
   let response: Response
-  try { response = await fetch(`${baseUrl()}/api/v1/phrases/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json',...await sessionHeaders(),...(jobId?{'X-Generation-Id':jobId}:{}) }, body: JSON.stringify(body), signal }) }
+  try { response = await fetch(`${baseUrl()}/api/v1/phrases/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json',...await sessionHeaders(owner),...(jobId?{'X-Generation-Id':jobId}:{}) }, body: JSON.stringify(body), signal }) }
   catch {
     if (signal.aborted) throw new Error('通信が中断されたか、時間がかかりすぎています。もう一度お試しください。')
     throw new Error('サーバーに接続できません。接続を確認してもう一度お試しください。')
@@ -72,8 +72,8 @@ export async function suggestExpressions(japanese: string, context: string, sign
   if (!strings(data?.main, ['english','explanation']) || !Array.isArray(data?.alternatives) || data.alternatives.length > 3 || !data.alternatives.every((item: unknown) => strings(item, ['english','explanation']))) throw new Error('候補の形式を確認できませんでした。')
   return data
 }
-export async function generateMaterials(japanese: string, context: string, english: string, signal: AbortSignal, jobId?: string, learningChoice?:LearningChoice): Promise<PhraseSuggestion> {
-  const result = parseMaterials(await post('materials', { japanese, context, english,...(learningChoice?{learning_choice:learningChoice}:{}) }, signal, jobId), japanese)
+export async function generateMaterials(japanese: string, context: string, english: string, signal: AbortSignal, jobId?: string, learningChoice?:LearningChoice, owner?:string): Promise<PhraseSuggestion> {
+  const result = parseMaterials(await post('materials', { japanese, context, english,...(learningChoice?{learning_choice:learningChoice}:{}) }, signal, jobId, owner), japanese)
   if (result.variations?.length !== 4 || result.conversations?.length !== 2) throw new Error('応用4問・会話2問が揃っていません。もう一度生成してください。')
   if ((result.exerciseVersion===2||result.practice_type === 'pattern' || result.practice_type === 'vocabulary') && !result.target_forms?.length) throw new Error('教材の対象表現を確認できませんでした。もう一度生成してください。')
   if(learningChoice&&(result.practice_type!==learningChoice.practiceType||result.target_structure!==learningChoice.targetExpression))throw new Error('確認した学び方と生成教材が一致しません。教材は保存していません。')

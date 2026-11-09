@@ -108,3 +108,5 @@ h1 { margin: 0; font-size: clamp(48px, 10vw, 72px); font-weight: 700; line-heigh
 .review-practice .practice-controls { min-width: 0; }
 .review-empty { padding-block: 40px; }
 .bottom-nav button { touch-action: manipulation; }
+
+.generation-status{margin-bottom:1rem;border-bottom:1px solid #ddd;padding-bottom:.5rem}.generation-row{display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;border-top:1px solid #eee}.generation-row>div{display:flex;flex-direction:column;gap:.2rem;min-width:0;overflow-wrap:anywhere}.generation-row small{opacity:.7}

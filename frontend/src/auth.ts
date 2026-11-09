@@ -14,4 +14,4 @@ function safePublicKey(value:string){
 }
 export const authConfigured=Boolean(url&&key&&safePublicKey(key))
 export const supabase=authConfigured?createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null
-setTokenProvider(async()=>{if(!supabase)return null;const {data}=await supabase.auth.getSession();return data.session?.access_token??null})
+setTokenProvider(async(owner)=>{if(!supabase)return null;const {data}=await supabase.auth.getSession();if(owner&&data.session?.user.id!==owner)throw new Error('ログイン状態が変わりました。');return data.session?.access_token??null})

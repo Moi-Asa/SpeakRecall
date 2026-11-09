@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from pydantic import ValidationError
 
 from app.config import Settings
@@ -22,6 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,
         allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Accept','Content-Type','Authorization','X-Generation-Id'])
     cloud=SupabaseGateway(settings)
+    app.add_middleware(GZipMiddleware,minimum_size=1000)
     limiter=UsageLimiter(settings.ai_requests_per_hour)
 
     @app.get('/api/v1/health')
@@ -103,6 +105,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def cards(request: Request,offset: int=0):
         user=await cloud.user(request)
         if offset<0: raise failure(422,'invalid_offset','取得位置が不正です。')
+        return await card_page(user,offset)
+
+    async def card_page(user,offset):
         base=f'cards?select=*,review_history(count)'
         history=(',attempt_totals:practice_attempts(count),recent_attempts:practice_attempts(event_id,self_rating,practiced_at),recent_reviews:review_history(event_id,rating,practiced_at)'
                  '&recent_attempts.order=practiced_at.desc,event_id.asc&recent_attempts.limit=20'
@@ -114,6 +119,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not isinstance(error.detail,dict) or error.detail.get('code')!='database_error':raise
             # Optional history must never block basic review. Same JWT/RLS on fallback.
             return await cloud.rest('GET',base+page,user=user)
+
+    @app.get('/api/v1/bootstrap')
+    async def bootstrap(request: Request):
+        user=await cloud.user(request,allow_deletion=True)
+        status=await cloud.access(user)
+        if not status['allowed']:return {'access':status,'cards':[],'usage':None}
+        async def all_cards():
+            result=[]
+            while True:
+                page=await card_page(user,len(result))
+                result.extend(page)
+                if len(page)<500:return result
+        async def optional_usage():
+            try:return await cloud.rpc('speakrecall_usage',{'p_user':user.id})
+            except HTTPException:return None
+        cards,usage=await asyncio.gather(all_cards(),optional_usage())
+        return {'access':status,'cards':cards,'usage':usage}
 
     @app.post('/api/v1/cards')
     async def create_card(request: Request,data: CardInput):

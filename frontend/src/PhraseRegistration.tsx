@@ -9,13 +9,14 @@ import type { FormEvent } from 'react'
 import { generateMaterials, suggestExpressions } from './api'
 import type { ExpressionOption, ExpressionSuggestions, PhraseSuggestion, LearningChoice } from './api'
 import type { PhraseDraft, StoredPhrase } from './phraseStorage'
+import type {GenerationInput} from './generationQueue'
 
-type Props = { onSave: (phrase: PhraseDraft, saveId?: string) => StoredPhrase | Promise<StoredPhrase>; onPractice: (phrase: StoredPhrase) => void; onHome: () => void; aiAllowed?: boolean; manualDefault?: boolean }
+type Props = { onQueue?: (input:GenerationInput)=>void; onSave: (phrase: PhraseDraft, saveId?: string) => StoredPhrase | Promise<StoredPhrase>; onPractice: (phrase: StoredPhrase) => void; onHome: () => void; aiAllowed?: boolean; manualDefault?: boolean }
 export default function PhraseRegistration(props:Props){
  const [mode,setMode]=useState<'ai'|'manual'>(props.manualDefault?'manual':'ai')
  return <><div className="mode-switch" role="group" aria-label="登録方法"><button type="button" aria-pressed={mode==='ai'} disabled={props.aiAllowed===false} onClick={()=>setMode('ai')}>AI Generate</button><button type="button" aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>Manual</button></div>{mode==='manual'?<ManualCardForm onSave={props.onSave} onPractice={props.onPractice} onHome={props.onHome}/>:<AIRegistration {...props}/>}</>
 }
-function AIRegistration({ onSave, onPractice, onHome }: Props) {
+function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
   const [step, setStep] = useState<'input' | 'confirm' | 'learning' | 'saved'>('input')
   const [japanese, setJapanese] = useState('')
   const [context, setContext] = useState('')
@@ -90,6 +91,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
     setError('');setStep('learning')
   }
   async function generateAndSave(signal:AbortSignal,confirmed?:LearningChoice){
+    if(onQueue){onQueue({japanese:japanese.trim(),context:context.trim(),english:english.trim(),generationId,choice:confirmed,insight:selectedInsight(options.find(option=>option.english===selected),english.trim())});return}
     const key=registrationKey(japanese,context,english,JSON.stringify(confirmed??'automatic'))
     setProgress('応用4問・会話2問を準備しています…')
     const materials=await cache.materials.request(key,()=>generateMaterials(japanese.trim(),context.trim(),english.trim(),signal,generationId,confirmed))
@@ -121,7 +123,7 @@ function AIRegistration({ onSave, onPractice, onHome }: Props) {
         <form className="phrase-form" onSubmit={save} noValidate aria-busy={loading}>
           <div className="phrase-source"><h2>言いたかった日本語</h2><p>{japanese}</p>{context.trim() && <><h2>会話の場面</h2><p>{context}</p></>}</div>
           {options.length > 0 && <details><summary>別の英語表現を選ぶ（任意）</summary><fieldset className="rating-group" disabled={loading}><legend>覚えたい表現を選んでください</legend>{options.map((option, index) => <label className="rating-option expression-option" key={option.english}><input type="radio" name="expression" checked={selected === option.english} onChange={() => { setSelected(option.english); setEnglish(option.english); setError('') }} /><span><strong lang="en">{option.english}</strong><small>{index === 0 ? 'メイン表現 · ' : ''}{option.explanation}</small></span></label>)}</fieldset></details>}
-          <div className="field"><label htmlFor="english">English <span>自由に編集できます・必須</span></label><textarea ref={englishField} id="english" lang="en" value={english} onChange={(event) => { setEnglish(event.target.value); setSelected(''); setError('') }} required maxLength={2000} disabled={loading} aria-invalid={!!error} aria-describedby="english-hint" /><p className="form-note" id="english-hint">入力した英文は勝手に変更しません。「保存」でこの英文の教材を生成・保存します。学び方は必要に応じて変更できます。</p></div>
+          <div className="field"><label htmlFor="english">English <span>自由に編集できます・必須</span></label><textarea ref={englishField} id="english" lang="en" value={english} onChange={(event) => { setEnglish(event.target.value); setSelected(''); setError('') }} required maxLength={2000} disabled={loading} aria-invalid={!!error} aria-describedby="english-hint" /><p className="form-note" id="english-hint">入力した英文は勝手に変更しません。「保存」で受け付け、教材を裏で生成します。準備中も別の操作ができます。学び方は必要に応じて変更できます。</p></div>
           <ExpressionInsight key={selected} value={selectedInsight(chosen,english)}/>{chosen&&<div className="phrase-source"><h2>表現のポイント</h2><p>{chosen.explanation}</p></div>}
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="actions"><button className="button button-primary" disabled={loading}>{loading ? '保存の準備中…' : '保存'}</button><button className="button button-secondary" type="button" disabled={loading} onClick={customizeLearning}>学び方を変更する（任意）</button><button className="button button-secondary" type="button" disabled={loading} onClick={() => { setError(''); setStep('input') }}>入力内容を修正</button></div>
