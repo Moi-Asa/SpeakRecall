@@ -1,0 +1,10 @@
+{
+  "n": 15,
+  "accepted": 15,
+  "p50_ms": 2000,
+  "p95_ms": 3157,
+  "mean_input_tokens": 405.46666666666664,
+  "mean_output_tokens": 55.6,
+  "source": "exports/asa68/reverse-results.json",
+  "scope": "15 synthetic English-to-Japanese calls, one draw per input, concurrency 3; no cards/monthly slots written. Assistant semantic review, not independent human grading."
+}

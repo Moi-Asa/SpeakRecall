@@ -5,12 +5,13 @@ from uuid import UUID, uuid4
 
 import httpx
 from fastapi import Request
-from pydantic import BaseModel, ConfigDict, Field, AwareDatetime
+from pydantic import BaseModel, ConfigDict, Field, AwareDatetime, model_validator
 from typing import Literal
 
 from app.config import Settings
+from app.insights import SavedExpressionInsight
 from app.grammar import GrammarLabel
-from app.phrases import ConfirmedMaterials, ClassifyRequest, MaterialsRequest, failure
+from app.phrases import LearningChoice, ConfirmedMaterials, ClassifyRequest, MaterialsRequest, failure
 from app.diagnostics import PROMPT_VERSION
 
 
@@ -30,6 +31,17 @@ class CardInput(BaseModel):
     legacy_id: str | None = Field(default=None, max_length=200)
 
 
+class QueuedCardInput(BaseModel):
+    model_config=ConfigDict(str_strip_whitespace=True,extra='forbid')
+    id: UUID
+    generation_id: UUID
+    japanese: str=Field(min_length=1,max_length=1000)
+    english: str=Field(min_length=1,max_length=2000)
+    context: str=Field(default='',max_length=2000)
+    learning_choice: LearningChoice | None=None
+    insight: SavedExpressionInsight | None=None
+
+
 class ReviewInput(BaseModel):
     event_id: UUID
     rating: str = Field(pattern="^(again|hard|good)$")
@@ -43,7 +55,9 @@ class PracticeAttemptInput(BaseModel):
     input_mode: Literal['flashcard']
     answer: None = None
     ai_result: None = None
-    self_rating: Literal['again','hard','good']
+    self_rating: Literal['again','hard','good','recalled','not_yet']
+    is_recalled: bool | None = None
+    session_id: UUID | None = None
     prompt: str = Field(max_length=2000)
     reference: str = Field(max_length=2000)
     practiced_at: AwareDatetime
@@ -57,9 +71,21 @@ class PracticeAttemptInput(BaseModel):
 class AttemptsInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
     attempts: list[PracticeAttemptInput] = Field(min_length=1,max_length=7)
-    history_version: Literal[1,2] = 1
+    history_version: Literal[1,2,3] = 1
     complete: bool = False
     schedule: bool = False
+
+    @model_validator(mode='after')
+    def consistent_binary_session(self):
+        binary=any(item.self_rating in ('recalled','not_yet') or item.is_recalled is not None or item.session_id is not None for item in self.attempts)
+        if binary:
+            if self.history_version!=3 or len(self.attempts)>3: raise ValueError('Binary history requires version 3 and at most three questions')
+            session=self.attempts[0].session_id
+            if session is None: raise ValueError('Session required')
+            for item in self.attempts:
+                if item.session_id!=session or item.is_recalled is None or item.self_rating!=('recalled' if item.is_recalled else 'not_yet'): raise ValueError('Inconsistent binary history')
+        elif self.history_version==3: raise ValueError('Binary history required')
+        return self
 
 
 class SupabaseGateway:
@@ -112,8 +138,8 @@ class SupabaseGateway:
             async with httpx.AsyncClient(timeout=15) as client:
                 response = await client.request(method, self.url + '/rest/v1/' + path, headers=headers, json=body)
             if response.status_code >= 400:
-                if path=='rpc/speakrecall_attempts_v2' and 'PGRST202' in response.text:
-                    raise failure(503,'practice_update_required','学習履歴の更新が必要です。管理者にASA-57のSQL適用をご確認ください。')
+                if path in ('rpc/speakrecall_attempts_v2','rpc/speakrecall_attempts_v3') and 'PGRST202' in response.text:
+                    raise failure(503,'practice_update_required','学習履歴の更新が必要です。管理者に'+('ASA-65' if path.endswith('_v3') else 'ASA-57')+'のSQL適用をご確認ください。')
                 for code in ('invalid_question','invalid_grammar','event_conflict'):
                     if code in response.text:
                         raise failure(409 if code=='event_conflict' else 422,code,'設問と履歴の対応を確認できませんでした。保存済みのカードから再開してください。')
@@ -135,11 +161,11 @@ class SupabaseGateway:
     async def rpc(self, name, body, user=None):
         return await self.rest('POST','rpc/'+name,user=user,body=body)
 
-    async def begin(self, user: CloudUser, job: UUID, stage: str, payload):
+    async def begin(self, user: CloudUser, job: UUID, stage: str, payload, draft=False):
         model,effort=self.settings.ai_route(materials=stage!='suggest' and not isinstance(payload,ClassifyRequest))
-        digest=hashlib.sha256(json.dumps({'operation':type(payload).__name__,'payload':payload.model_dump(),'model':model,'reasoning_effort':effort,'compact_materials':self.settings.ai_compact_materials if isinstance(payload,MaterialsRequest) else False,'prompt_version':PROMPT_VERSION},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        digest=hashlib.sha256(json.dumps({'operation':type(payload).__name__,'payload':payload.model_dump(),'model':model,'reasoning_effort':effort,'quick_suggestions':self.settings.quick_suggestions if stage=='suggest' else False,'compact_materials':self.settings.ai_compact_materials if isinstance(payload,MaterialsRequest) else False,'prompt_version':PROMPT_VERSION},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         request_id=str(uuid4())
-        result=await self.rpc('speakrecall_begin_ai',{'p_user':user.id,'p_job':str(job),'p_request':request_id,'p_stage':stage,'p_hash':digest})
+        result=await self.rpc('speakrecall_begin_draft' if draft else 'speakrecall_begin_ai',{'p_user':user.id,'p_job':str(job),'p_request':request_id,**({} if draft else {'p_stage':stage}),'p_hash':digest})
         return request_id,result
 
     async def finish(self, request_id, success, result, metrics):

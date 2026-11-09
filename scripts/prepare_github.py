@@ -29,7 +29,7 @@ def sensitive_path(path):
 def candidate(path):
  if sensitive_path(path):return False
  p=Path(path);parts=p.parts
- if len(parts)==1:return p.suffix=='.md' or p.name in {'.gitignore','render.yaml'}
+ if len(parts)==1:return p.suffix=='.md' or p.name in {'.gitignore','render.yaml','render-material-cron.yaml'}
  if len(parts)>2 and parts[:2] in {('backend','app'),('backend','tests'),('frontend','src'),('frontend','public'),('frontend','tests')}:return True
  if parts[:2]==('scripts','evals') and p.suffix=='.json':return True
  if parts[0] in {'supabase','scripts'}:return p.suffix in {'.sql','.py','.md'}

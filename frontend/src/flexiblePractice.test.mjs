@@ -16,7 +16,7 @@ for(const draft of fixtures)test(`${draft.id}: flexible 5+2 survive storage and 
  const storage=memory(),card=savePhrase(storage,draft),read=readPhrases(storage)[0]
  assert.equal(createLesson(read).manual,false)
  assert.deepEqual(wireMaterials(read.materials).variations,draft.materials.variations)
- let state=createInitialState('flashcard',{...card,hasReviewed:true},true,0)
+ let state=createInitialState('flashcard',{...card,hasReviewed:true,mastery:{level:'practicing',successDays:0,failureSessions:0,lastSuccessDay:null}},true,0)
  assert.equal(state.kind,'variation');assert.equal(state.recallContext,'independent')
  assert.deepEqual(state.exercise.practiceMethods,draft.materials.variations[0].practiceMethods)
  state=answer(state,'hard');assert.equal(state.kind,'variation');assert.equal(state.recallContext,'after_reference')
@@ -25,7 +25,7 @@ for(const draft of fixtures)test(`${draft.id}: flexible 5+2 survive storage and 
  state=answer(state,'good');assert.equal(state.phase,'complete');assert.equal(state.attempts.length,3)
 })
 test('reveal then change question is cued even before the first rating; restart/checkpoint preserve condition',()=>{
- const storage=memory(),card={...savePhrase(storage,fixtures[0]),hasReviewed:true}
+ const storage=memory(),card={...savePhrase(storage,fixtures[0]),hasReviewed:true,mastery:{level:'practicing',successDays:0,failureSessions:0,lastSuccessDay:null}}
  let state=createInitialState('flashcard',card,true,0)
  state=reduce(reduce(state,{type:'reveal'}),{type:'change-question',random:0})
  assert.equal(state.recallContext,'after_reference');assert.equal(state.attempts.length,0)
@@ -49,7 +49,7 @@ test('method counts keep independent, cued and unknown records separate',async()
 })
 
 test('restart within the same session does not become an independent recall',()=>{
- const card={...fixtures[0],id:'restart',createdAt:date.toISOString(),hasReviewed:true}
+ const card={...fixtures[0],id:'restart',createdAt:date.toISOString(),hasReviewed:true,mastery:{level:'practicing',successDays:0,failureSessions:0,lastSuccessDay:null}}
  let state=createInitialState('flashcard',card,true,0)
  state=reduce(reduce(state,{type:'reveal'}),{type:'restart'})
  assert.equal(state.recallContext,'after_reference');assert.equal(state.referenceSeen,true)

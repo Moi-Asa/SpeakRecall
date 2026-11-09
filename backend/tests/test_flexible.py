@@ -8,7 +8,6 @@ FIXTURES=json.loads((Path(__file__).resolve().parents[2]/'scripts/evals/curated_
 
 def completed_flexible(value):
  value=copy.deepcopy(value)
- value['variations']=value['variations'][:4]
  return httpx.Response(200,json={"id":"synthetic","object":"response","created_at":0,"model":"gpt-6.1-terra","status":"completed","output":[{"type":"message","id":"msg","role":"assistant","content":[{"type":"output_text","text":json.dumps(value),"annotations":[]}]}]})
 
 @pytest.mark.parametrize('case',FIXTURES,ids=[c['id'] for c in FIXTURES])
@@ -22,9 +21,9 @@ def test_flexible_pairs_generate_in_one_call_with_any_descriptive_classification
  response=client_for(monkeypatch,handler).post('/api/v1/phrases/materials',json={'japanese':case['japanese'],'english':case['english']})
  assert response.status_code==200,response.text
  result=response.json();assert len(calls)==1
- assert [q['reference'] for q in result['variations']]==[q['reference'] for q in value['variations'][:4]]
+ assert [q['reference'] for q in result['variations']]==[q['reference'] for q in value['variations']]
  assert all(q['practiceMethods'] for q in result['variations']+result['conversations'])
- assert len({q['question_id'] for q in result['variations']+result['conversations']})==6
+ assert len({q['question_id'] for q in result['variations']+result['conversations']})==7
  assert result['conversation_practice']==result['conversations'][0]
  assert 'classification' not in result
 
@@ -49,7 +48,7 @@ def test_generation_logs_include_only_metadata(monkeypatch):
  case=FIXTURES[0]
  response=client_for(monkeypatch,lambda request:completed_flexible(case['materials'])).post('/api/v1/phrases/materials',json={'japanese':case['japanese'],'english':case['english']})
  assert response.status_code==200
- assert len(records)==1 and records[0]['prompt_version']=='exercise_v12'
+ assert len(records)==1 and records[0]['prompt_version']=='exercise_v14'
  assert records[0]['status']=='succeeded'
  assert case['english'] not in json.dumps(records) and case['japanese'] not in json.dumps(records)
 

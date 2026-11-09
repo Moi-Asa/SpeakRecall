@@ -1,3 +1,6 @@
+import Disclosure from './Disclosure'
+import {registrationPlan,detectLanguage} from './registrationLanguage'
+import type {InputLanguage} from './registrationLanguage'
 import ExpressionInsight from './InsightDisclosure'
 import {selectedInsight,savedInsight} from './expressionInsight'
 import ManualCardForm from './ManualCardForm'
@@ -6,18 +9,25 @@ import {newId} from './ids'
 import { RequestCache, registrationKey } from './registrationCache'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { generateMaterials, suggestExpressions } from './api'
-import type { ExpressionOption, ExpressionSuggestions, PhraseSuggestion, LearningChoice } from './api'
+import { generateMaterials, suggestExpressions, generateJapanesePrompt } from './api'
+import type { ExpressionOption, ExpressionSuggestions, PhraseSuggestion, LearningChoice, JapanesePrompt } from './api'
 import type { PhraseDraft, StoredPhrase } from './phraseStorage'
 import type {GenerationInput} from './generationQueue'
 
-type Props = { onQueue?: (input:GenerationInput)=>void; onSave: (phrase: PhraseDraft, saveId?: string) => StoredPhrase | Promise<StoredPhrase>; onPractice: (phrase: StoredPhrase) => void; onHome: () => void; aiAllowed?: boolean; manualDefault?: boolean }
+type Props = { onQueue?: (input:GenerationInput)=>Promise<StoredPhrase>; onSave: (phrase: PhraseDraft, saveId?: string) => StoredPhrase | Promise<StoredPhrase>; onPractice: (phrase: StoredPhrase) => void; onHome: () => void; aiAllowed?: boolean; manualDefault?: boolean }
 export default function PhraseRegistration(props:Props){
  const [mode,setMode]=useState<'ai'|'manual'>(props.manualDefault?'manual':'ai')
  return <><div className="mode-switch" role="group" aria-label="登録方法"><button type="button" aria-pressed={mode==='ai'} disabled={props.aiAllowed===false} onClick={()=>setMode('ai')}>AI Generate</button><button type="button" aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>Manual</button></div>{mode==='manual'?<ManualCardForm onSave={props.onSave} onPractice={props.onPractice} onHome={props.onHome}/>:<AIRegistration {...props}/>}</>
 }
 function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
   const [step, setStep] = useState<'input' | 'confirm' | 'learning' | 'saved'>('input')
+  const [input,setInput]=useState('')
+  const [language,setLanguage]=useState<InputLanguage>('auto')
+  const [other,setOther]=useState('')
+  const [fromEnglish,setFromEnglish]=useState(false)
+  const [promptBasis,setPromptBasis]=useState('')
+  const [pairReviewed,setPairReviewed]=useState(false)
+  const [promptNote,setPromptNote]=useState('')
   const [japanese, setJapanese] = useState('')
   const [context, setContext] = useState('')
   const [english, setEnglish] = useState('')
@@ -33,7 +43,7 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
   const [saved, setSaved] = useState<StoredPhrase | null>(null)
   const pending = useRef<AbortController | null>(null)
   const [generationId, setGenerationId] = useState(newId)
-  const [cache] = useState(() => ({ suggestions: new RequestCache<ExpressionSuggestions>(), materials: new RequestCache<PhraseSuggestion>() }))
+  const [cache] = useState(() => ({ suggestions: new RequestCache<ExpressionSuggestions>(), materials: new RequestCache<PhraseSuggestion>(), japanese:new RequestCache<JapanesePrompt>() }))
   const heading = useRef<HTMLHeadingElement>(null)
   const japaneseField = useRef<HTMLTextAreaElement>(null)
   const englishField = useRef<HTMLTextAreaElement>(null)
@@ -59,26 +69,39 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
   function continueRegistration(event: FormEvent) {
     event.preventDefault()
     if (pending.current) return
-    if (!japanese.trim()) { setError('日本語のフレーズを入力してください。'); japaneseField.current?.focus(); return }
-    setError('')
-    if (english.trim()) {
-      // A supplied expression is adopted without any automatic AI suggestion/check.
-      setOptions([]); setSelected(''); setStep('confirm'); return
+    let plan
+    try{plan=registrationPlan(input,language,other)}catch(e){setError(e instanceof Error?e.message:'入力を確認してください。');japaneseField.current?.focus();return}
+    setError('');setOptions([]);setSelected('');setChoice(null);setPromptNote('');setFromEnglish(plan.fromEnglish);setPairReviewed(false)
+    if(plan.operation==='confirm'){
+      setJapanese(plan.japanese);setEnglish(plan.english);setPromptBasis(plan.english);setStep('confirm');return
     }
-    void perform(async (signal) => {
-      setProgress('英文を提案しています…')
-      const result = await cache.suggestions.request(registrationKey(japanese, context), () => suggestExpressions(japanese.trim(), context.trim(), signal, generationId))
-      if (signal.aborted) return
-      setOptions([result.main, ...result.alternatives])
-      setEnglish(result.main.english)
-      setSelected(result.main.english)
-      setStep('confirm')
+    if(plan.operation==='reverse'){
+      setEnglish(plan.english)
+      void prepareJapanese(plan.english);return
+    }
+    setJapanese(plan.japanese)
+    void perform(async(signal)=>{
+      setProgress('英文候補を準備中…')
+      const result=await cache.suggestions.request(registrationKey(plan.japanese,context),()=>suggestExpressions(plan.japanese,context.trim(),signal,generationId))
+      if(signal.aborted)return
+      setOptions([result.main,...result.alternatives]);setEnglish(result.main.english);setSelected(result.main.english);setStep('confirm')
     })
   }
+  async function prepareJapanese(original:string){
+    await perform(async(signal)=>{
+      setProgress('日本語の設問を準備中…')
+      const result=await cache.japanese.request(registrationKey(original,context),()=>generateJapanesePrompt(original,context.trim(),signal,generationId))
+      if(signal.aborted)return
+      setJapanese(result.japanese);setPromptNote(result.explanation);setPromptBasis(original);setPairReviewed(false);setStep('confirm')
+    })
+  }
+
   function save(event: FormEvent) {
     event.preventDefault()
     if (pending.current) return
     if (!english.trim()) { setError('英語のフレーズを入力してください。'); englishField.current?.focus(); return }
+    if(!japanese.trim()){setError('日本語の設問を入力してください。');return}
+    if(fromEnglish&&english.trim()!==promptBasis&&!pairReviewed){setError('変更した英文と日本語設問の対応を確認するか、日本語を作り直してください。');return}
     if(step==='confirm'){void perform(signal=>generateAndSave(signal));return}
     if(!choice||!choice.targetExpression.trim()||(choice.practiceType==='pattern'&&!choice.replaceablePart.trim())){setError('学習する構文・表現と入れ替える部分を確認してください。');return}
     const confirmed={...choice,targetExpression:choice.targetExpression.trim(),replaceablePart:choice.replaceablePart.trim()}
@@ -91,15 +114,15 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
     setError('');setStep('learning')
   }
   async function generateAndSave(signal:AbortSignal,confirmed?:LearningChoice){
-    if(onQueue){onQueue({japanese:japanese.trim(),context:context.trim(),english:english.trim(),generationId,choice:confirmed,insight:selectedInsight(options.find(option=>option.english===selected),english.trim())});return}
+    if(onQueue){const card=await onQueue({japanese:japanese.trim(),context:context.trim(),english:english.trim(),generationId,choice:confirmed,insight:selectedInsight(options.find(option=>option.english===selected),english.trim())});if(!signal.aborted){setSaved(card);setStep('saved')}return}
     const key=registrationKey(japanese,context,english,JSON.stringify(confirmed??'automatic'))
-    setProgress('応用4問・会話2問を準備しています…')
+    setProgress('応用5問・会話2問を準備しています…')
     const materials=await cache.materials.request(key,()=>generateMaterials(japanese.trim(),context.trim(),english.trim(),signal,generationId,confirmed))
     if(signal.aborted)return
     setProgress('フレーズを保存しています…')
     const saveId=saveIds.current.get(key)??newId();saveIds.current.set(key,saveId)
     try{
-      const stored=await onSave({japanese:japanese.trim(),context:context.trim(),english:english.trim(),explanation:materials.explanation,materials:{...materials,expressionInsight:selectedInsight(options.find(option=>option.english===selected),english.trim())}},saveId)
+      const stored=await onSave({japanese:japanese.trim(),context:context.trim(),english:english.trim(),explanation:materials.explanation,materials:{...materials,expressionInsight:selectedInsight(options.find(option=>option.english===selected),english.trim())??materials.expressionInsight}},saveId)
       setSaved(stored);setStep('saved')
     }catch{
       throw new Error('保存できませんでした。入力と生成済みの教材は保持しています。同じ内容で保存を再試行してください。教材は再生成しません。')
@@ -107,26 +130,30 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
   }
   const chosen = options.find((option) => option.english === selected)
   return (
-    <section className="registration">
+    <section className={`registration registration-${step}`}>
       <button className="back-button" onClick={onHome}>← Review</button>
-      <h1 ref={heading} tabIndex={-1}>{step === 'input' ? 'Add a phrase' : step === 'confirm' ? 'Make it yours.' : step==='learning'?'Choose how to learn.':'Phrase saved.'}</h1>
+      <h1 ref={heading} tabIndex={-1}>{step === 'input' ? 'Add a phrase' : step === 'confirm' ? 'Make it yours.' : step==='learning'?'Choose how to learn.':'Saved!'}</h1>
       {step === 'input' ? (
         <form className="phrase-form" onSubmit={continueRegistration} noValidate aria-busy={loading}>
-          <div className="field"><label htmlFor="japanese">Japanese <span>言いたかった日本語・必須</span></label><textarea ref={japaneseField} id="japanese" autoFocus rows={2} value={japanese} onChange={(event) => { setJapanese(event.target.value); setError('') }} placeholder="例：結局行かなかった" maxLength={1000} required disabled={loading} aria-invalid={!!error} aria-describedby={error ? 'phrase-error' : undefined} /></div>
-          <details><summary>会話の場面・英語を入力する（任意）</summary><div className="field"><label htmlFor="context">Context <span>会話の場面・任意</span></label><textarea id="context" value={context} onChange={(event) => setContext(event.target.value)} placeholder="例：友達に週末の出来事を話している" maxLength={2000} disabled={loading} /></div>
-          <div className="field"><label htmlFor="input-english">English <span>覚えたい英語表現・任意</span></label><textarea id="input-english" lang="en" value={english} onChange={(event) => setEnglish(event.target.value)} placeholder="例：I ended up not going." maxLength={2000} disabled={loading} /></div>
-          <p className="form-note">Englishを入力すると、そのまま確認へ進みます。空欄の場合だけAIが表現を提案します。</p></details>
+          <div className="field"><label htmlFor="phrase-input">Phrase <span>日本語・英語どちらでも</span></label><textarea ref={japaneseField} id="phrase-input" autoFocus rows={2} value={input} onChange={event=>{setInput(event.target.value);setError('')}} placeholder="日本語または英語を入力" maxLength={2000} required disabled={loading} aria-invalid={!!error}/></div>
+          <Disclosure title="会話の場面・判定を調整する（任意）">
+          <div className="field"><label htmlFor="input-language">入力言語</label><select id="input-language" value={language} onChange={e=>setLanguage(e.target.value as InputLanguage)} disabled={loading}><option value="auto">自動判定（{detectLanguage(input).language==='en'?'英語':'日本語'}）</option><option value="ja">日本語として使う</option><option value="en">英語として使う</option></select></div>
+          <div className="field"><label htmlFor="context">Context <span>会話の場面・任意</span></label><textarea id="context" value={context} onChange={event=>setContext(event.target.value)} placeholder="例：友達に週末の出来事を話している" maxLength={2000} disabled={loading}/></div>
+          <div className="field"><label htmlFor="paired-input">もう一方の言語 <span>日本語と英語の両方がある場合・任意</span></label><textarea id="paired-input" value={other} onChange={event=>setOther(event.target.value)} maxLength={2000} disabled={loading}/></div>
+          <p className="form-note">短文や日英混在の判定はここで変更できます。両方入力すると、AIに言い換えさせず確認へ進みます。</p><p className="form-note">ManualはAI枠を使いません。AI枠は保存時に1枚分を使用し、教材の再試行では追加消費しません。</p></Disclosure>
+          {input.trim()&&detectLanguage(input).ambiguous&&language==='auto'&&<p className="form-note">短文や日英混在の場合は、上の補助項目で判定を変更できます。</p>}
           {error && <p id="phrase-error" className="form-error" role="alert">{error}</p>}
-          <button className="button button-primary" disabled={loading}>{loading ? '表現を提案中…' : english.trim() ? 'Continue' : 'Generate English'}</button>
+          <button className="button button-primary" disabled={loading}>{loading ? '準備中…' : 'Continue'}</button>
         </form>
       ) : step === 'confirm' ? (
         <form className="phrase-form" onSubmit={save} noValidate aria-busy={loading}>
-          <div className="phrase-source"><h2>言いたかった日本語</h2><p>{japanese}</p>{context.trim() && <><h2>会話の場面</h2><p>{context}</p></>}</div>
-          {options.length > 0 && <details><summary>別の英語表現を選ぶ（任意）</summary><fieldset className="rating-group" disabled={loading}><legend>覚えたい表現を選んでください</legend>{options.map((option, index) => <label className="rating-option expression-option" key={option.english}><input type="radio" name="expression" checked={selected === option.english} onChange={() => { setSelected(option.english); setEnglish(option.english); setError('') }} /><span><strong lang="en">{option.english}</strong><small>{index === 0 ? 'メイン表現 · ' : ''}{option.explanation}</small></span></label>)}</fieldset></details>}
-          <div className="field"><label htmlFor="english">English <span>自由に編集できます・必須</span></label><textarea ref={englishField} id="english" lang="en" value={english} onChange={(event) => { setEnglish(event.target.value); setSelected(''); setError('') }} required maxLength={2000} disabled={loading} aria-invalid={!!error} aria-describedby="english-hint" /><p className="form-note" id="english-hint">入力した英文は勝手に変更しません。「保存」で受け付け、教材を裏で生成します。準備中も別の操作ができます。学び方は必要に応じて変更できます。</p></div>
-          <ExpressionInsight key={selected} value={selectedInsight(chosen,english)}/>{chosen&&<div className="phrase-source"><h2>表現のポイント</h2><p>{chosen.explanation}</p></div>}
+          <div className="field"><label htmlFor="recall-japanese">日本語の復習用設問 <span>編集できます</span></label><textarea id="recall-japanese" value={japanese} onChange={e=>{setJapanese(e.target.value);setError('')}} disabled={loading} maxLength={1000}/>{promptNote&&(!fromEnglish||english.trim()===promptBasis)&&<p className="form-note">{promptNote}</p>}{context.trim() && <><h2>会話の場面</h2><p>{context}</p></>}</div>
+          {options.length > 0 && <Disclosure title="別の英語表現を選ぶ（任意）"><fieldset className="rating-group" disabled={loading}><legend>覚えたい表現を選んでください</legend>{options.map((option, index) => <label className="rating-option expression-option" key={option.english}><input type="radio" name="expression" checked={selected === option.english} onChange={() => { setSelected(option.english); setEnglish(option.english); setError('') }} /><span><strong lang="en">{option.english}</strong><small>{index === 0 ? 'メイン表現 · ' : ''}{option.explanation}</small></span></label>)}</fieldset></Disclosure>}
+          <div className="field"><label htmlFor="english">English <span>自由に編集できます・必須</span></label><textarea ref={englishField} id="english" lang="en" value={english} onChange={(event) => { setEnglish(event.target.value); setSelected(''); setPairReviewed(false); setError('') }} required maxLength={2000} disabled={loading} aria-invalid={!!error} aria-describedby="english-hint" /><p className="form-note" id="english-hint">英文は編集できます。教材は保存後に準備します。</p></div>
+          {fromEnglish&&english.trim()!==promptBasis&&<div><p className="form-note">英文を編集しました。日本語設問も対応しているか確認してください。</p><button className="text-button" type="button" disabled={loading} onClick={()=>{void prepareJapanese(english.trim())}}>日本語設問を作り直す</button><label className="form-note"><input type="checkbox" checked={pairReviewed} onChange={e=>setPairReviewed(e.target.checked)} disabled={loading}/>変更後の英文と日本語設問の対応を確認しました</label></div>}
+          <Disclosure title="表現のポイント・コアイメージ"><ExpressionInsight key={selected} value={selectedInsight(chosen,english)}/>{chosen&&<p>{chosen.explanation}</p>}</Disclosure>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="actions"><button className="button button-primary" disabled={loading}>{loading ? '保存の準備中…' : '保存'}</button><button className="button button-secondary" type="button" disabled={loading} onClick={customizeLearning}>学び方を変更する（任意）</button><button className="button button-secondary" type="button" disabled={loading} onClick={() => { setError(''); setStep('input') }}>入力内容を修正</button></div>
+          <div className="actions"><button className="button button-primary" disabled={loading}>{loading ? '保存の準備中…' : '保存'}</button><button className="text-button" type="button" disabled={loading} onClick={customizeLearning}>学び方を変更する（任意）</button><button className="text-button" type="button" disabled={loading} onClick={() => { setError(''); setStep('input') }}>入力内容を修正</button></div>
         </form>
       ) : step==='learning'&&choice?(
         <form className="phrase-form" onSubmit={save} noValidate aria-busy={loading}>
@@ -138,9 +165,9 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
         </form>
       ) : saved && (
         <div className="phrase-form">
-          <div className="phrase-source"><h2>保存したフレーズ</h2><p lang="en">{saved.english}</p><p>{saved.japanese}</p><h2>表現のポイント</h2><p>{saved.explanation}</p><h2>学習する構文・表現</h2><p lang="en">{saved.materials?.target_structure}</p></div>
-          <ExpressionInsight value={savedInsight(saved.materials?.expressionInsight,saved.english)}/><p className="form-note">フレーズを保存しました。</p>
-          <div className="actions"><button className="button button-primary" onClick={() => onPractice(saved)}>Practice now</button><button className="button button-secondary" onClick={onHome}>Reviewに戻る</button><button className="button button-secondary" onClick={() => { setJapanese(''); setContext(''); setEnglish(''); setOptions([]); setSelected(''); setSaved(null); setGenerationId(newId()); saveIds.current.clear(); cache.suggestions.clear(); cache.materials.clear(); setChoice(null);setError(''); setStep('input') }}>続けて追加</button></div>
+          <div className="phrase-source"><h2>保存したフレーズ</h2><p lang="en">{saved.english}</p><p>{saved.japanese}</p>{saved.materials&&<><h2>表現のポイント</h2><p>{saved.explanation}</p><h2>学習する構文・表現</h2><p lang="en">{saved.materials.target_structure}</p></>}</div>
+          <ExpressionInsight value={savedInsight(saved.materials?.expressionInsight,saved.english)}/><p className="form-note">フレーズを保存しました。{saved.materialStatus==='pending'?'練習問題は準備でき次第、ReviewやPhrasesで使えます。':''}</p>
+          <div className="actions"><button className="button button-primary" onClick={() => onPractice(saved)}>Practice now</button><button className="button button-secondary" onClick={onHome}>Reviewに戻る</button><button className="button button-secondary" onClick={() => { setInput('');setOther('');setLanguage('auto');setFromEnglish(false);setPromptBasis('');setPairReviewed(false);setPromptNote('');setJapanese(''); setContext(''); setEnglish(''); setOptions([]); setSelected(''); setSaved(null); setGenerationId(newId()); saveIds.current.clear(); cache.suggestions.clear(); cache.materials.clear();cache.japanese.clear(); setChoice(null);setError(''); setStep('input') }}>続けて追加</button></div>
         </div>
       )}
       <p className="form-note" role="status" aria-live="polite">{loading ? `${progress}（${elapsed}秒）` : ''}</p>{loading&&<p className="form-note">この画面でお待ちください。通信状況によって時間がかかることがあります。入力内容は保持しています。</p>}

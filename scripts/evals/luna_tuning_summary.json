@@ -1,0 +1,300 @@
+{
+  "baseline_commit": "4da715bb3cabd100e05e6242a52d60b85bd6d138",
+  "backup": "backups/before-luna-tuning-20261109-142107/source-and-baseline.zip",
+  "experiment_manifest": {
+    "inputs_sha256": "9b1cc1d02f3ef471776d88d390a012e04b11b802a81a02b41c6564cdbe81dad3",
+    "validation_sha256": "0d9860684928df63ec640062c760ba4a2a1df41ddb82f29d29b4caf2831f19ef"
+  },
+  "pilot": {
+    "luna_v1": {
+      "attempts": 12,
+      "accepted": 9,
+      "failed": 3,
+      "known_usage": 12,
+      "mean_seconds": 7.410166666666667,
+      "mean_jpy_known_usage": 0.08480666666666668,
+      "failure_reasons": {
+        "target_mismatch": 3
+      }
+    },
+    "luna_v2": {
+      "attempts": 12,
+      "accepted": 7,
+      "failed": 5,
+      "known_usage": 11,
+      "mean_seconds": 8.3035,
+      "mean_jpy_known_usage": 0.09846109090909091,
+      "failure_reasons": {
+        "target_mismatch": 4,
+        "generation_timeout": 1
+      }
+    },
+    "luna_v3": {
+      "attempts": 12,
+      "accepted": 6,
+      "failed": 6,
+      "known_usage": 12,
+      "mean_seconds": 7.974,
+      "mean_jpy_known_usage": 0.07632933333333335,
+      "failure_reasons": {
+        "target_mismatch": 5,
+        "invalid_structure": 1
+      }
+    },
+    "luna_v3_low": {
+      "attempts": 12,
+      "accepted": 9,
+      "failed": 3,
+      "known_usage": 12,
+      "mean_seconds": 15.08975,
+      "mean_jpy_known_usage": 0.13096266666666667,
+      "failure_reasons": {
+        "invalid_structure": 2,
+        "target_mismatch": 1
+      }
+    },
+    "luna_v4": {
+      "attempts": 12,
+      "accepted": 5,
+      "failed": 7,
+      "known_usage": 12,
+      "mean_seconds": 7.5755,
+      "mean_jpy_known_usage": 0.09400400000000002,
+      "failure_reasons": {
+        "target_mismatch": 6,
+        "invalid_structure": 1
+      }
+    }
+  },
+  "final": {
+    "luna_v1": {
+      "development": {
+        "attempts": 30,
+        "accepted": 20,
+        "failed": 10,
+        "known_usage": 30,
+        "mean_seconds": 7.5765,
+        "mean_jpy_known_usage": 0.0839248,
+        "failure_reasons": {
+          "duplicate_references": 1,
+          "target_mismatch": 9
+        }
+      },
+      "holdout": {
+        "attempts": 20,
+        "accepted": 8,
+        "failed": 12,
+        "known_usage": 20,
+        "mean_seconds": 7.49235,
+        "mean_jpy_known_usage": 0.08287280000000001,
+        "failure_reasons": {
+          "target_mismatch": 11,
+          "invalid_structure": 1
+        }
+      }
+    },
+    "terra_baseline": {
+      "development": {
+        "attempts": 30,
+        "accepted": 26,
+        "failed": 4,
+        "known_usage": 30,
+        "mean_seconds": 8.341266666666666,
+        "mean_jpy_known_usage": 0.7764213333333335,
+        "failure_reasons": {
+          "invalid_structure": 1,
+          "target_mismatch": 3
+        }
+      },
+      "holdout": {
+        "attempts": 20,
+        "accepted": 19,
+        "failed": 1,
+        "known_usage": 20,
+        "mean_seconds": 8.515649999999999,
+        "mean_jpy_known_usage": 0.789448,
+        "failure_reasons": {
+          "target_mismatch": 1
+        }
+      }
+    }
+  },
+  "total_calls": 148,
+  "total_attempts": 148,
+  "known_usage": 147,
+  "unknown_usage": 1,
+  "known_cost_usd": 0.2997214,
+  "known_cost_jpy_at_160": 47.95542400000001,
+  "decision": "Keep production Terra; save experimental Luna prompts without activating them. Prompt-only tuning did not meet the operational acceptance goal on holdout. Target-form/matcher issues should be addressed separately for both models.",
+  "review_scope": "Assistant reviewed all 50 luna_v1 outputs, all 20 Terra holdout outputs and all 5 Terra rejected outputs. Other profiles reviewed through failure cases and representative pairs. Grammar structure is checked automatically; not exhaustive independent human scoring. Findings below are concrete examples, not an accuracy score.",
+  "findings": [
+    {
+      "profile": "luna_v1",
+      "case": 11,
+      "question": "A2,A3",
+      "kind": "valid_transformation",
+      "note": "以前は飲んでいなかった -> I didn't use to drink coffee.; 以前働いていたか -> Did you use to work here? は日本語と対応し、正しい応用。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 104,
+      "question": "A1-A4",
+      "kind": "valid_transformation",
+      "note": "否定の元フレーズから肯定・別主語・疑問へ自然に展開できている。"
+    },
+    {
+      "profile": "terra_baseline",
+      "case": 11,
+      "question": "A3",
+      "kind": "metadata_or_matcher_rejection",
+      "note": "Did you use to work here? は自然な変形だが、target_forms=[used to]との対応で拒否。英文の誤りとは数えない。"
+    },
+    {
+      "profile": "terra_baseline",
+      "case": 12,
+      "question": "A2",
+      "kind": "metadata_or_matcher_rejection",
+      "note": "Would it be better to walk to the station? は自然な疑問だが、宣言された平叙形のアンカーでは照合できない。"
+    },
+    {
+      "profile": "terra_baseline",
+      "case": 15,
+      "question": "A2",
+      "kind": "metadata_or_matcher_rejection",
+      "note": "Did you forget what you were going to say? は自然な過去の疑問。アンカーがforgotやIに偏って対応できない。"
+    },
+    {
+      "profile": "terra_baseline",
+      "case": 103,
+      "question": "A1,C2",
+      "kind": "metadata_or_matcher_rejection",
+      "note": "Were you working yesterday? / I'm not working tomorrow は自然だがアンカーが対応しない。"
+    },
+    {
+      "profile": "terra_baseline",
+      "case": 2,
+      "question": "C1",
+      "kind": "contract_rejection",
+      "note": "相手のWhere did you end up? が学習対象を含み、答え漏れ条件で拒否。会話の英文としては自然であり、英語の誤りと区別する。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 30,
+      "question": "A3",
+      "kind": "metadata_or_matcher_rejection",
+      "note": "Have you decided on the meeting place yet? は正しい疑問だが、否定形だけのアンカーで弾かれた。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 114,
+      "question": "A3",
+      "kind": "metadata_or_matcher_rejection",
+      "note": "He'd finish the book if he had more time. は自然な主語変更だが、heの形がアンカーから漏れている。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 120,
+      "question": "A3",
+      "kind": "metadata_or_matcher_rejection",
+      "note": "Did you mean to be rude? は基本表現の疑問だが、didn't mean toだけのアンカーと対応しない。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 1,
+      "question": "C1",
+      "kind": "semantic_error",
+      "note": "同僚が資料を見つけた設定なのに、学習者がI found it.と答え、見つけた人が変わっている。自動検証は通過。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 2,
+      "question": "C1",
+      "kind": "semantic_error",
+      "note": "今夜これからの誘いへの返答にI ended up staying home to rest tonight.と過去の結果を返しており時制と場面が合わない。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 4,
+      "question": "A3,C1,C2",
+      "kind": "semantic_error",
+      "note": "彼とあなたの人物対応、確認の質問と発見の報告、指定のない手掛かりの追加にずれ。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 7,
+      "question": "A3",
+      "kind": "semantic_error",
+      "note": "相手が仕事を終えられるか尋ねる指示に、I won't be able to finish ...と自分の不能を返す。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 28,
+      "question": "A3,C1",
+      "kind": "semantic_error",
+      "note": "鍵を確認すべきだったことと入れなかった結果をsoでつなぎ因果が不自然。遅刻を謝る指示なのに解答に謝罪がない。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 105,
+      "question": "A3",
+      "kind": "semantic_error",
+      "note": "仕事を引き受けることになるのかという指示にDid you end up taking ...と過去で答える。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 106,
+      "question": "C1",
+      "kind": "semantic_error",
+      "note": "何が役立ったか具体的な手掛かりを指定していないのに、解答はby looking for a patternと決めている。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 108,
+      "question": "A3",
+      "kind": "semantic_error",
+      "note": "Couldn't you agree more ...? は定型の強い同意を機械的に疑問へ変えており、期待する意思疎通として不自然。否定・疑問全般を否定するものではない。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 118,
+      "question": "C2",
+      "kind": "semantic_error",
+      "note": "今日返事をもらったとだけ指定されているのに、Fridayまでに修理できるという未提示情報を追加。"
+    },
+    {
+      "profile": "luna_v1",
+      "case": 119,
+      "question": "A2",
+      "kind": "semantic_error",
+      "note": "電話に出なかった理由に気づく指示なのに、解答は相手がキャンセルのため電話したという別の事実。"
+    },
+    {
+      "profile": "terra_baseline",
+      "case": 104,
+      "question": "C2",
+      "kind": "semantic_error",
+      "note": "相手の英語に日本語の「に」が混入。自動検証は通過しておりTerraも完全ではない。"
+    },
+    {
+      "profile": "terra_baseline",
+      "case": 119,
+      "question": "A4",
+      "kind": "naturalness_concern",
+      "note": "I didn't realize it too late.は意味を推測できるが、自然な肯定I realized it in time.より教材として不自然。"
+    },
+    {
+      "profile": "luna_v3_low",
+      "case": 7,
+      "question": "A4",
+      "kind": "semantic_error",
+      "note": "You can be able to read articles offline ...は不自然な助動詞の重ね方。推論lowでも自動検証は通過。"
+    }
+  ],
+  "limitations": [
+    "One generation per condition, not a confidence estimate.",
+    "Development data influenced prompt selection; only the 20 fresh holdout cases were not used for tuning.",
+    "One timed-out call has no returned usage; known cost is not the complete bill.",
+    "Validation failure does not necessarily mean the English is wrong.",
+    "No production configuration, validation rules, cards, or quota records were changed."
+  ]
+}

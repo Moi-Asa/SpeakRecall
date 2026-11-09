@@ -1,0 +1,83 @@
+{
+  "suggest": {
+    "rich": {
+      "n": 30,
+      "succeeded": 30,
+      "p50_ms": 4016,
+      "p95_ms": 4985,
+      "mean_input_tokens": 624.0333333333333,
+      "mean_output_tokens": 346.1,
+      "known_total_usd": 0.007063600000000001,
+      "known_usage": 30
+    },
+    "quick": {
+      "n": 30,
+      "succeeded": 30,
+      "p50_ms": 1875,
+      "p95_ms": 2766,
+      "mean_input_tokens": 394.03333333333336,
+      "mean_output_tokens": 57.766666666666666,
+      "known_total_usd": 0.0020486000000000002,
+      "known_usage": 30
+    },
+    "quick_low": {
+      "n": 30,
+      "succeeded": 30,
+      "p50_ms": 2109,
+      "p95_ms": 7421,
+      "mean_input_tokens": 394.03333333333336,
+      "mean_output_tokens": 62.8,
+      "known_total_usd": 0.0021241,
+      "known_usage": 30
+    }
+  },
+  "historical_suggest_30": {
+    "p50_ms": 5266,
+    "p95_ms": 7859
+  },
+  "classification": {
+    "matched_inputs": 30,
+    "type_agreements": 29,
+    "independent_p50_ms": 2000,
+    "independent_p95_ms": 2891,
+    "integrated_comparison_source": "exports/material-cost-comparison-20261109/results.json (archived, not same-run latency control)",
+    "decision": "Keep existing default integrated classification. Preserve independent API for manual reclassification."
+  },
+  "deferred_insight": {
+    "n": 5,
+    "accepted": 5,
+    "with_insight": 5,
+    "mean_duration_ms": 9306.2
+  },
+  "total_paid_calls": 125,
+  "known_estimated_usd": 0.041005700000000006,
+  "quality_review": {
+    "scope": "Assistant reviewed all 90 main translations and all quick alternatives; also reviewed 5 insight/material samples. No independent human grading. Automatic schema success is not semantic correctness.",
+    "quick_main_findings": "No clear person/tense/polarity/uncertainty/speech-act mismatch observed in this 30-case sample. Semantically equivalent natural translations vary.",
+    "examples": [
+      {
+        "id": 8,
+        "check": "uncertain Monday remains I think it was Monday."
+      },
+      {
+        "id": 7,
+        "check": "politely declines the unrealistic deadline, no physical impossibility claim"
+      },
+      {
+        "id": 24,
+        "check": "I just made the deadline. preserves just-in-time completion in context"
+      },
+      {
+        "id": 18,
+        "check": "I am off! preserves departure speech act; See you later! is an optional differently nuanced alternative"
+      }
+    ]
+  },
+  "adoption": "quick none, gpt-6-luna. Main English + short nuance + 0/1 alternative. Selected English insight deferred into existing materials call. No extra calls.",
+  "streaming": "Not adopted: partial JSON is not validated/selectable; short completed response tested faster. Streaming implementation was not benchmarked.",
+  "limits": [
+    "One draw per input/profile, concurrency 3, not production HTTP p50/p95.",
+    "No new DB migration; no production deployment or paid service creation.",
+    "Cost is a standard uncached rate snapshot, not invoice."
+  ]
+}

@@ -16,16 +16,16 @@ export function clearSession(storage:StorageAccess,owner:string,kind?:SessionKin
 }
 export function saveSession(storage:StorageAccess,owner:string,kind:SessionKind,card:StoredPhrase,scheduled:boolean,sessionId:string,state:PracticeState,now=new Date()){
  const attempt=(item:Attempt)=>({exerciseId:item.exerciseId,stage:item.stage,kind:item.kind,recall_context:item.recall_context,rating:item.rating,practicedAt:item.practicedAt})
- storage.setItem(sessionKey(owner,kind),JSON.stringify({version:1,referenceSeen:state.referenceSeen,recallContext:state.recallContext,day:japanDay(now),phraseId:card.id,signature:signature(card),scheduled,sessionId,stage:state.stage,kind:state.kind,exerciseId:state.exercise.id,phase:state.phase,hint:Boolean(state.exercise.hint),rating:state.rating,completionReason:state.completionReason,attempts:state.attempts.map(attempt)}))
+ storage.setItem(sessionKey(owner,kind),JSON.stringify({version:2,referenceSeen:state.referenceSeen,recallContext:state.recallContext,day:japanDay(now),phraseId:card.id,signature:signature(card),scheduled,sessionId,stage:state.stage,kind:state.kind,exerciseId:state.exercise.id,phase:state.phase,hint:Boolean(state.exercise.hint),rating:state.rating,completionReason:state.completionReason,attempts:state.attempts.map(attempt)}))
 }
 export function restoreSession(storage:StorageAccess,owner:string,kind:SessionKind,card:StoredPhrase,scheduled:boolean,now=new Date()):{state:PracticeState;sessionId:string}|null{
  try{
   const raw=JSON.parse(storage.getItem(sessionKey(owner,kind))??'null')
-  if(!raw||raw.version!==1||raw.day!==japanDay(now)||raw.phraseId!==card.id||raw.signature!==signature(card)||raw.scheduled!==scheduled||!uuid(raw.sessionId))return null
+  if(!raw||raw.version!==2||raw.day!==japanDay(now)||raw.phraseId!==card.id||raw.signature!==signature(card)||raw.scheduled!==scheduled||!uuid(raw.sessionId))return null
   const initial=createInitialState('flashcard',card,kind==='review'&&scheduled),lesson=initial.lesson
   const find=(id:string,category:string):Exercise|undefined=>category==='original'?[lesson.initial,...Object.values(lesson.byStage)].find(item=>item.id===id):category==='variation'?lesson.variations.find(item=>item.id===id):category==='conversation'?lesson.conversations.find(item=>item.id===id):undefined
   const exercise=find(raw.exerciseId,raw.kind)
-  const rating=(value:unknown)=>['again','hard','good'].includes(String(value))
+  const rating=(value:unknown)=>['again','hard','good','recalled','not_yet'].includes(String(value))
   const stage=(value:unknown)=>['recall','fluency','transfer','repair'].includes(String(value))
   if(!exercise||!['prompt','revealed','complete'].includes(raw.phase)||(!stage(raw.stage)&&raw.stage!=='complete')||!Array.isArray(raw.attempts)||raw.attempts.length>5||!(raw.rating===null||rating(raw.rating)))return null
   if(raw.stage==='complete'&&raw.phase!=='complete'||raw.phase==='prompt'&&raw.rating!==null||raw.phase==='complete'&&(raw.attempts.length===0||raw.stage!=='complete'))return null
@@ -37,7 +37,7 @@ export function restoreSession(storage:StorageAccess,owner:string,kind:SessionKi
   }
   const reachedLimit=attempts.length>=MAX_ATTEMPTS
   const hint=raw.hint===true&&['recall','repair'].includes(raw.stage)?{hint:`使う構文：${exercise.structure}`,title:raw.stage==='recall'?'Guided recall':'Try with a hint'}:{}
-  return {sessionId:raw.sessionId,state:{...initial,referenceSeen:raw.referenceSeen===true||raw.attempts.length>0||raw.phase==='revealed'||raw.phase==='complete',recallContext:['independent','after_reference'].includes(raw.recallContext)?raw.recallContext:null,stage:reachedLimit?'complete':raw.stage,phase:reachedLimit?'complete':raw.phase,kind:raw.kind,exercise:{...exercise,...hint},variationCursor:raw.kind==='variation'?lesson.variations.indexOf(exercise):raw.kind==='conversation'?lesson.conversations.indexOf(exercise):-1,rating:raw.rating,evaluation:null,attempts,completionReason:reachedLimit&&raw.phase!=='complete'?'limit':['good-streak','limit','conversation'].includes(raw.completionReason)?raw.completionReason:null}}
+  return {sessionId:raw.sessionId,state:{...initial,referenceSeen:raw.referenceSeen===true||raw.attempts.length>0||raw.phase==='revealed'||raw.phase==='complete',recallContext:['independent','after_reference'].includes(raw.recallContext)?raw.recallContext:null,stage:reachedLimit?'complete':raw.stage,phase:reachedLimit?'complete':raw.phase,kind:raw.kind,exercise:{...exercise,...hint},variationCursor:raw.kind==='variation'?lesson.variations.indexOf(exercise):raw.kind==='conversation'?lesson.conversations.indexOf(exercise):-1,rating:raw.rating,evaluation:null,attempts,completionReason:reachedLimit&&raw.phase!=='complete'?'limit':['success','good-streak','limit','conversation'].includes(raw.completionReason)?raw.completionReason:null}}
  }catch{return null}
 }
 export function resumableCard(storage:StorageAccess,owner:string,kind:SessionKind,cards:StoredPhrase[],scheduled:boolean,now=new Date()){

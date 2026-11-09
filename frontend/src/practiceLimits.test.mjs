@@ -4,18 +4,18 @@ import {readFileSync} from 'node:fs'
 import {createInitialState,practiceReducer as reduce,MAX_ATTEMPTS} from './practiceModel.ts'
 import {saveSession,restoreSession,sessionKey} from './practiceSessionStorage.ts'
 const source=JSON.parse(readFileSync(new URL('../../scripts/evals/curated_v2.json',import.meta.url),'utf8'))[0]
-const card={...source,id:'limits',createdAt:'2026-11-09T00:00:00Z',hasReviewed:true,materials:{...source.materials,variations:source.materials.variations.slice(0,4)}}
+const card={...source,id:'limits',createdAt:'2026-11-09T00:00:00Z',hasReviewed:true,mastery:{level:'practicing',successDays:0,failureSessions:0,lastSuccessDay:null},materials:{...source.materials,variations:source.materials.variations.slice(0,5)}}
 const now=new Date('2026-11-09T00:00:00Z')
 const answer=(s,r)=>reduce(reduce(reduce(s,{type:'reveal'}),{type:'rate',value:r,practicedAt:now.toISOString()}),{type:'next',random:0,practicedAt:now.toISOString()})
-test('four new applications start reviewed cards; third rating finishes and no fourth is recorded',()=>{
+test('five new applications start reviewed cards; third rating finishes and no fourth is recorded',()=>{
  assert.equal(MAX_ATTEMPTS,3)
  let state=createInitialState('flashcard',card,true,0)
- assert.equal(state.kind,'variation');assert.equal(state.lesson.variations.length,4)
+ assert.equal(state.kind,'variation');assert.equal(state.lesson.variations.length,5)
  state=answer(state,'hard');state=answer(state,'hard');assert.equal(state.phase,'prompt')
  state=answer(state,'again');assert.equal(state.phase,'complete');assert.equal(state.attempts.length,3)
  assert.equal(answer(state,'good').attempts.length,3)
 })
-test('Good twice still finishes after two answers with four applications',()=>{
+test('Good twice still finishes after two answers with five applications',()=>{
  const state=answer(answer(createInitialState('flashcard',card,true,0),'good'),'good')
  assert.equal(state.phase,'complete');assert.equal(state.attempts.length,2);assert.equal(state.completionReason,'good-streak')
 })

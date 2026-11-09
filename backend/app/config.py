@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     supabase_publishable_key: SecretStr = SecretStr('')
     supabase_service_role_key: SecretStr = SecretStr('')
     allow_local_ai: bool = False
+    material_worker_enabled: bool = False
+    material_poll_seconds: float = Field(default=2,ge=0.1,le=60)
 
     @property
     def supabase_configured(self) -> bool:
@@ -20,6 +22,7 @@ class Settings(BaseSettings):
     openai_expression_model: str = Field(default='gpt-6-luna',min_length=1,max_length=120)
     openai_materials_model: str = Field(default='gpt-6.1-terra',min_length=1,max_length=120)
     ai_compact_materials: bool = True
+    quick_suggestions: bool = True
     openai_expression_reasoning_effort: Literal['none','low','medium','high','xhigh','max'] = 'none'
     openai_materials_reasoning_effort: Literal['none','low','medium','high','xhigh','max'] = 'none'
     ai_timeout_seconds: float = Field(default=20, ge=1, le=60)

@@ -3,6 +3,8 @@ from app.prompts import prompt_for
 from uuid import uuid4
 from pydantic.json_schema import SkipJsonSchema
 from app.grammar import GrammarLabel
+from app.japanese_prompt import EnglishPromptRequest,JapanesePromptResult,reveals_answer
+from app.suggestions import QuickSuggestions
 from app.insights import ExpressionInsight,SavedExpressionInsight,optional_insight
 import asyncio
 from contextvars import ContextVar
@@ -264,10 +266,10 @@ class GeneratedMaterials(ConfirmedMaterials):
 
 # Strict current generation contract; legacy generated snapshots remain parseable above.
 class CurrentGeneratedSuggestion(GeneratedSuggestion):
-    variations: list[GeneratedVariation] = Field(min_length=4,max_length=4)
+    variations: list[GeneratedVariation] = Field(min_length=5,max_length=5)
 
 class CurrentGeneratedMaterials(GeneratedMaterials):
-    variations: list[GeneratedVariation] = Field(min_length=4,max_length=4)
+    variations: list[GeneratedVariation] = Field(min_length=5,max_length=5)
 
 
 class CompactQuestion(BaseModel):
@@ -291,12 +293,20 @@ class CompactGeneratedMaterials(BaseModel):
     target_forms: list[Annotated[str,Field(min_length=1,max_length=500)]] = Field(min_length=1,max_length=8)
     explanation: str = Field(min_length=1,max_length=2000)
     sentence_prompt: str = Field(min_length=1,max_length=100)
-    variations: list[CompactQuestion] = Field(min_length=4,max_length=4)
+    variations: list[CompactQuestion] = Field(min_length=5,max_length=5)
     conversations: list[CompactConversation] = Field(min_length=2,max_length=2)
+
+    insight: ExpressionInsight | None = None
+
+    @field_validator('insight',mode='before')
+    @classmethod
+    def optional_insight_value(cls,value):
+        return optional_insight(value)
 
     def expand(self,payload: MaterialsRequest) -> CurrentGeneratedMaterials:
         conversations=[{**item.model_dump(),'category':'conversation'} for item in self.conversations]
         return CurrentGeneratedMaterials.model_validate({
+            **({'expressionInsight':{**self.insight.model_dump(),'english':payload.english}} if self.insight else {}),
             'exerciseVersion':2,'english':payload.english,'practiceType':self.practiceType,
             'targetExpression':self.targetExpression,'target_forms':self.target_forms,'explanation':self.explanation,
             'sentence_practice':{'prompt':self.sentence_prompt,'reference':payload.english},
@@ -390,12 +400,14 @@ async def classify_expression(payload: ClassifyRequest, settings: Settings) -> C
 
 
 async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
-    operation='suggest' if output_type is ExpressionSuggestions else 'classify' if output_type is ClassificationProposal else 'materials'
+    operation='reverse' if output_type is JapanesePromptResult else 'suggest' if output_type is ExpressionSuggestions else 'classify' if output_type is ClassificationProposal else 'materials'
     generation_type = {PhraseSuggestion:CurrentGeneratedSuggestion, ConfirmedMaterials:CurrentGeneratedMaterials}.get(output_type, output_type)
+    quick=output_type is ExpressionSuggestions and settings.quick_suggestions
+    if quick:generation_type=QuickSuggestions
     compact=output_type is ConfirmedMaterials and settings.ai_compact_materials
     if compact:generation_type=CompactGeneratedMaterials
-    prompt_version,instructions=prompt_for('compact_materials' if compact else operation)
-    model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal))
+    prompt_version,instructions=prompt_for('suggest_quick' if quick else 'compact_materials' if compact else operation)
+    model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal,JapanesePromptResult))
     started=time.monotonic();status="failed"
     metrics=ai_metrics.get()
     if metrics is None:metrics={"calls":0,"input":0,"output":0}
@@ -428,7 +440,10 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                     raise ValueError("Incomplete response")
                 suggestion = generation_type.model_validate(response.output_parsed)
                 if compact:suggestion=suggestion.expand(payload)
-                if output_type in (ExpressionSuggestions, ClassificationProposal):
+                if quick:suggestion=ExpressionSuggestions.model_validate(suggestion.model_dump())
+                if output_type is JapanesePromptResult and reveals_answer(suggestion.japanese,payload.english):
+                    raise ValueError('Japanese question reveals original English')
+                if output_type in (ExpressionSuggestions, ClassificationProposal, JapanesePromptResult):
                     status="succeeded"
                     return suggestion
                 choice = payload.learning_choice if isinstance(payload,MaterialsRequest) else None
@@ -464,3 +479,6 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     finally:
         try:write_generation({'operation':operation,'model':model,'reasoning_effort':effort,'prompt_version':prompt_version,'input_tokens':metrics.get('input') if metrics.get('usage_known') else None,'output_tokens':metrics.get('output') if metrics.get('usage_known') else None,'duration_ms':round((time.monotonic()-started)*1000),'status':status})
         except Exception:pass
+
+async def generate_japanese_prompt(payload:EnglishPromptRequest,settings:Settings)->JapanesePromptResult:
+    return await call_ai(payload,settings,JapanesePromptResult)

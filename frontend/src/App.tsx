@@ -1,9 +1,12 @@
+import AccountMenu from './AccountMenu'
+import ScreenPages from './ScreenPages'
+import {duplicateAiCard} from './registrationLanguage'
 import {rememberAttempts} from './rememberAttempts'
 import {cachedLibrary,cacheLibrary,clearLibraryCache} from './libraryCache'
-import {GenerationQueue} from './generationQueue'
-import GenerationStatus from './GenerationStatus'
+import type {GenerationInput} from './generationQueue'
+import ServerGenerationStatus from './ServerGenerationStatus'
 import {retainInsight} from './expressionInsight.ts'
-import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react'
+import {lazy,Suspense,useCallback,useEffect,useRef,useState} from 'react'
 import './App.css'
 import BottomNav from './BottomNav'
 const PrivacyNotice=lazy(()=>import('./PrivacyNotice'))
@@ -38,8 +41,6 @@ export default function App(){
  const actor=useRef(user)
  const revision=useRef(0),refreshing=useRef<string|null>(null)
  const [snapshotReady,setSnapshotReady]=useState(!authConfigured)
- const queue=useMemo(()=>user?new GenerationQueue(localStorage,user):null,[user])
- useEffect(()=>{if(!queue||access!=='allowed')return;queue.start(card=>{if(actor.current!==queue.owner)return;revision.current++;setLibrary(previous=>({phrases:[card,...previous.phrases.filter(item=>item.id!==card.id)],error:''}));setMessage('教材の準備ができました。My Phrasesから練習できます。')});return()=>queue.stop()},[queue,access])
  useEffect(()=>{if(user&&actor.current===user&&access==='allowed'&&snapshotReady)cacheLibrary(localStorage,user,library.phrases,usage)},[user,library,usage,access,snapshotReady])
  const [clock,setClock]=useState(()=>Date.now())
  useEffect(()=>{actor.current=user},[user])
@@ -75,6 +76,31 @@ export default function App(){
  const phrases=library.phrases,selected=phrases.find(phrase=>phrase.id===selectedId)??phrases[0]
  const sessionOwner=user??'local'
  const aiAllowed=Boolean(access==='allowed'&&user&&usage&&usage.used<usage.limit)
+ const pendingMaterials=library.phrases.some(c=>c.materialStatus==='pending'||c.materialStatus==='processing')
+ useEffect(()=>{
+  if(!user||access!=='allowed'||!pendingMaterials)return
+  const timer=setInterval(()=>{if(document.visibilityState==='visible')void refresh()},3000)
+  const visible=()=>{if(document.visibilityState==='visible')void refresh()}
+  window.addEventListener('focus',visible);document.addEventListener('visibilitychange',visible)
+  return()=>{clearInterval(timer);window.removeEventListener('focus',visible);document.removeEventListener('visibilitychange',visible)}
+ },[user,access,pendingMaterials,refresh])
+ async function enqueueCard(input:GenerationInput){
+  const owner=user;if(!owner)throw new Error('ログインしてください。')
+  const duplicate=duplicateAiCard(phrases,input)
+  if(duplicate)return duplicate
+  // One stable save UUID per registration survives a lost response and retry.
+  const card=await cloud.saveQueuedCard(input,input.generationId,owner)
+  if(actor.current!==owner)throw new Error('ログイン状態が変わりました。')
+  revision.current++;setLibrary(previous=>({phrases:[card,...previous.phrases.filter(c=>c.id!==card.id)],error:''}));setSelectedId(card.id)
+  void cloud.getUsage().then(u=>{if(actor.current===owner)setUsage(u)}).catch(()=>{})
+  return card
+ }
+ async function retryCard(id:string){
+  const owner=user;if(!owner)throw new Error('ログインしてください。')
+  const card=await cloud.retryMaterials(id,owner)
+  if(actor.current!==owner)return
+  revision.current++;setLibrary(previous=>({phrases:previous.phrases.map(c=>c.id===id?card:c),error:''}))
+ }
  async function store(draft:PhraseDraft,saveId?:string){
   const owner=user,stored=authConfigured?await cloud.createCard(draft,saveId,{owner:owner??undefined}):savePhrase(localStorage,draft,saveId)
   if(authConfigured&&actor.current!==owner)throw new Error('Session changed')
@@ -82,7 +108,7 @@ export default function App(){
   setLibrary(previous=>({phrases:[stored,...previous.phrases.filter(item=>item.id!==stored.id)],error:''}));setSelectedId(stored.id)
   return stored
  }
- function practice(phrase:StoredPhrase,changesSchedule=true){setScheduled(changesSchedule);setPracticePhrase(phrase);setScreen('practice');setMessage('')}
+ function practice(phrase:StoredPhrase,changesSchedule=true){setScheduled(changesSchedule);setPracticePhrase(phrases.find(card=>card.id===phrase.id)??phrase);setScreen('practice');setMessage('')}
  async function updateMaterials(id:string,materials:PhraseSuggestion){
   const owner=user
   let updated:StoredPhrase
@@ -130,26 +156,35 @@ export default function App(){
   finally{setBusy(false)}
  }
  async function logout(){
-  if(!supabase||busy)return
+  if(!supabase||busy)return false
   setBusy(true);setMessage('')
-  try{const {error}=await supabase.auth.signOut();if(error)throw new Error()}
-  catch{setMessage('ログアウトできませんでした。接続を確認して、もう一度お試しください。')}
+  try{const {error}=await supabase.auth.signOut();if(error)throw new Error();return true}
+  catch{setMessage('ログアウトできませんでした。接続を確認して、もう一度お試しください。');return false}
   finally{setBusy(false)}
  }
  function home(){setScreen('review');setPracticePhrase(undefined);setReviewVersion(value=>value+1);void refresh()}
- return <div className="app"><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a></header><main className="main">
- {user&&queue&&<GenerationStatus queue={queue} enabled={access==='allowed'}/>}
+ useEffect(()=>{
+  const viewport=window.visualViewport
+  const update=()=>{const height=viewport?.height??window.innerHeight;document.documentElement.style.setProperty('--app-height',`${height}px`);document.documentElement.classList.toggle('keyboard-open',window.innerHeight-height>140)}
+  update();viewport?.addEventListener('resize',update);window.addEventListener('resize',update)
+  return()=>{viewport?.removeEventListener('resize',update);window.removeEventListener('resize',update);document.documentElement.style.removeProperty('--app-height');document.documentElement.classList.remove('keyboard-open')}
+ },[])
+ const scrollable=screen==='library'
+ useEffect(()=>{document.body.classList.toggle('paged-body',!scrollable);return()=>document.body.classList.remove('paged-body')},[scrollable])
+ const content=<>
+ {user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>}
  {user&&snapshotReady&&loading&&<p className="form-note" role="status">前回のカードを表示中 · 最新データを確認しています…</p>}
  {user&&snapshotReady&&access==='error'&&<button className="text-button" onClick={()=>{void refresh()}}>最新データの取得を再試行</button>}
  <Suspense fallback={<p className="form-note" role="status">画面を準備しています…</p>}>{screen==='privacy'?<PrivacyNotice signedIn={Boolean(user)} onBack={()=>{void home()}}/>:!authReady?<p className="form-note">ログイン状態を確認中…</p>:authConfigured&&!user?<AuthScreen/>:(!snapshotReady&&(loading||access==='checking'))?<p className="form-note">復習カードを読み込み中…</p>:user&&access==='denied'?<AccessDenied busy={busy} onRetry={()=>{void refresh()}} onLogout={()=>{void logout()}}/>:user&&access==='error'&&!snapshotReady?<section><h1 className="small-heading">接続を確認してください</h1><div className="actions"><button className="button button-primary" onClick={()=>{void refresh()}}>再試行</button><button className="button button-secondary" onClick={()=>{void logout()}}>Log out</button></div></section>:screen==='review'||screen==='review-done'?library.error?<p className="form-error" role="alert">{library.error}</p>:<ReviewDeck key={`${sessionOwner}:${japanDay(clock)}:${reviewVersion}`} cards={phrases} owner={sessionOwner} onAdd={()=>setScreen('add')} onPhrases={()=>setScreen('library')} onAttempts={async(card,attempts,complete)=>{if(authConfigured)await persistCloudAttempts(card,attempts,complete,true);else{saveLocalAttempts(localStorage,card.id,attempts,complete,true);setLibrary(localLibrary())}}} onMaterialsUpdated={updateMaterials} aiAllowed={aiAllowed}/>:screen==='library'?<>
  <MyPhrases cards={phrases} onHome={()=>{void home()}} onPractice={card=>practice(card,false)} onEdit={card=>{setSelectedId(card.id);setScreen('edit')}} onDelete={remove} onDetail={card=>{setSelectedId(card.id);setScreen('detail')}}/>
- <p className="form-note">復習順は、最近の自己評価（Again / Hard / Good）を参考に調整します。</p>
+ <p className="form-note">復習順は、最近の自己評価（まだ／言えた）を参考に調整します。</p>
  {usage&&<p className="form-note">AI cards {usage.used} / {usage.limit}（今月）</p>}
  {user&&!migrated&&legacy.phrases.length>0&&<div className="missing-materials"><p>このブラウザの{legacy.phrases.length}枚を現在のアカウントに移行できます。元データは残します。教材不足・不整合のカードは手動カードとして移行します。</p><button className="button button-secondary" disabled={busy} onClick={()=>{void migrate()}}>確認してクラウドに移行</button></div>}
- <div className="actions"><button className="text-button" onClick={()=>setScreen('privacy')}>Privacy</button>{user&&<button className="text-button" disabled={busy} onClick={()=>{void logout()}}>Log out</button>}</div>
- </>:screen==='detail'&&selected?<PhraseDetail key={selected.id} card={selected} load={loadHistory} onBack={()=>setScreen('library')} onReclassify={aiAllowed?()=>setScreen('classify'):undefined}/>:screen==='classify'&&selected?<ReclassifyPhrase key={selected.id} card={selected} onSave={materials=>updateMaterials(selected.id,materials)} onDone={()=>setScreen('detail')}/>:screen==='add'?<><p className="form-note">ManualはAI枠を使いません。AI枠は生成開始時に1枚分を確保し、キャンセル・エラーでも戻りません。</p><PhraseRegistration onQueue={queue&&access==='allowed'?input=>{queue.enqueue(input);setScreen('library');setMessage('受け付けました。教材は裏で準備します。画面を閉じた場合は、次に開いたときに再開します。')}:undefined} onSave={store} onPractice={card=>practice(card)} onHome={()=>{void home()}} aiAllowed={aiAllowed} manualDefault={!aiAllowed}/></>:screen==='edit'&&selected?<ManualCardForm initial={selected} onSave={edit} onPractice={card=>practice(card,false)} onHome={()=>{void home()}}/>:<><p className="form-note">{scheduled?'初回の復習':'個別練習 · 復習予定は変更しません'}</p><PracticeSession key={practicePhrase?.id} phrase={practicePhrase} sessionOwner={sessionOwner} sessionKind="individual" scheduledSession={scheduled} onMaterialsUpdated={updateMaterials} onAttempts={persistAttempts} aiAllowed={aiAllowed} onHome={()=>{void home()}}/></>}
+
+ </>:screen==='detail'&&selected?<PhraseDetail key={selected.id} card={selected} load={loadHistory} onBack={()=>setScreen('library')} onReclassify={aiAllowed?()=>setScreen('classify'):undefined}/>:screen==='classify'&&selected?<ReclassifyPhrase key={selected.id} card={selected} onSave={materials=>updateMaterials(selected.id,materials)} onDone={()=>setScreen('detail')}/>:screen==='add'?<><PhraseRegistration onQueue={user&&access==='allowed'?enqueueCard:undefined} onSave={store} onPractice={card=>practice(card)} onHome={()=>{void home()}} aiAllowed={aiAllowed} manualDefault={!aiAllowed}/></>:screen==='edit'&&selected?<ManualCardForm initial={selected} onSave={edit} onPractice={card=>practice(card,false)} onHome={()=>{void home()}}/>:<><p className="form-note">{scheduled?'初回の復習':'個別練習 · 復習予定は変更しません'}</p><PracticeSession key={practicePhrase?.id} phrase={practicePhrase} sessionOwner={sessionOwner} sessionKind="individual" scheduledSession={scheduled} onMaterialsUpdated={updateMaterials} onAttempts={persistAttempts} aiAllowed={aiAllowed} onHome={()=>{void home()}}/></>}
  </Suspense>
  {message&&<p className="form-note" role="status">{message}</p>}
- {!user&&screen!=='privacy'&&<button className="text-button privacy-link" onClick={()=>setScreen('privacy')}>Privacy</button>}
+ </>
+ return <div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a>{authReady&&<AccountMenu key={user??'local'} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</header><main className="main">{scrollable?content:<ScreenPages key={`${screen}:${selectedId??''}`}>{content}</ScreenPages>}
  </main>{authReady&&(!authConfigured||user)&&<BottomNav current={screen} onHome={()=>{void home()}} onAdd={()=>{setScreen('add');setMessage('')}} onPhrases={()=>{setScreen('library');setMessage('')}}/>}</div>
 }

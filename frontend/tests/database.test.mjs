@@ -14,6 +14,8 @@ before(async()=>{
  await db.exec((await readFile(new URL('../../supabase/migrations/20261103_asa16.sql',import.meta.url),'utf8')).trimStart())
  await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa57.sql',import.meta.url),'utf8')).trimStart())
  await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa60.sql',import.meta.url),'utf8')).trimStart())
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa65.sql',import.meta.url),'utf8'))
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa66.sql',import.meta.url),'utf8'))
 })
 beforeEach(async()=>{await db.exec('reset role;update public.alpha_config set private_enabled=false;update public.profiles set alpha_access=false;truncate public.deletion_requests,public.cards,public.review_history,public.ai_requests,public.ai_jobs,public.ai_usage cascade')})
 after(async()=>{await db.close()})
@@ -181,6 +183,7 @@ test('ASA57 manual/legacy metadata remains nullable and repeating migration pres
  await db.exec('reset role')
  await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa57.sql',import.meta.url),'utf8')).trimStart())
  await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa60.sql',import.meta.url),'utf8')).trimStart())
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa65.sql',import.meta.url),'utf8'))
  await asUser(a)
  assert.equal((await db.query('select grammar from public.practice_attempts')).rows[0].grammar.primary_skill,'negative')
  const legacy={...attempt,event_id:req,exercise_id:'original'};delete legacy.question_id;delete legacy.category;delete legacy.grammar
@@ -232,5 +235,133 @@ test('ASA60 flexible methods/null grammar and recall conditions are canonical, p
  await asUser(b);assert.equal((await db.query('select * from public.practice_attempts')).rows.length,0)
  await assert.rejects(save([item]),/card_not_found/)
  await db.exec('reset role');await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa60.sql',import.meta.url),'utf8')).trimStart())
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa65.sql',import.meta.url),'utf8'))
  await asUser(a);assert.equal((await db.query('select recall_context from public.practice_attempts')).rows[0].recall_context,'independent')
+})
+
+const binarySid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+function binaryAttempt(ok=true,sid=binarySid,index=0){return {event_id:sid.slice(0,-2)+index.toString(16).padStart(2,'0'),session_id:sid,is_recalled:ok,self_rating:ok?'recalled':'not_yet',exercise_id:card+'-manual',input_mode:'flashcard',answer:null,ai_result:null,prompt:'テスト',reference:'Test.',practiced_at:'2026-11-09T00:00:00Z'}}
+async function binarySave(rows,complete=true,schedule=true){return db.query('select public.speakrecall_attempts_v3($1,$2,$3,$4)',[card,JSON.stringify(rows),complete,schedule])}
+async function binaryCard(){await asUser(a);await db.query("insert into public.cards(id,japanese,english) values($1,'テスト','Test.')",[card])}
+test('ASA65 new boolean/session metadata is persisted, partial saves do not schedule, completion is idempotent',async()=>{
+ await binaryCard();const row=binaryAttempt()
+ await binarySave([row],false);let c=(await db.query('select * from public.cards')).rows[0];assert.equal(c.mastery_level,'learning');assert.equal(c.review_step,0)
+ await binarySave([row]);c=(await db.query('select * from public.cards')).rows[0];assert.equal(c.mastery_level,'practicing');assert.equal(c.review_step,1)
+ const attempts=(await db.query('select * from public.practice_attempts')).rows;assert.equal(attempts[0].is_recalled,true);assert.equal(attempts[0].self_rating,'recalled');assert.equal(attempts[0].session_id,binarySid)
+ await binarySave([row]);assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
+ assert.deepEqual((await db.query('select * from public.cards')).rows[0].next_review_at,c.next_review_at)
+ await assert.rejects(binarySave([{...row,is_recalled:false,self_rating:'not_yet'}]),/event_conflict/)
+ await assert.rejects(binarySave([row,binaryAttempt(true,binarySid,1)]),/event_conflict/)
+ await asUser(b);assert.equal((await db.query('select * from public.review_sessions')).rows.length,0);await assert.rejects(binarySave([row]),/card_not_found/)
+})
+test('ASA65 same-day success cannot promote twice, distinct day promotes, two sessions of failures demote',async()=>{
+ await binaryCard();await db.exec("update public.cards set mastery_level='practicing'")
+ await binarySave([binaryAttempt()]);assert.equal((await db.query('select mastery_success_days n from public.cards')).rows[0].n,1)
+ const second='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';await binarySave([binaryAttempt(true,second)])
+ assert.equal((await db.query('select mastery_level from public.cards')).rows[0].mastery_level,'practicing')
+ await db.exec("update public.cards set mastery_last_success_day=current_date-2")
+ const third='cccccccc-cccc-4ccc-8ccc-cccccccccccc';await binarySave([binaryAttempt(true,third)])
+ assert.equal((await db.query('select mastery_level from public.cards')).rows[0].mastery_level,'mastering')
+ for(const [sid,level] of [['dddddddd-dddd-4ddd-8ddd-dddddddddddd','mastering'],['eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','practicing']]){
+  await binarySave([binaryAttempt(false,sid)]);assert.equal((await db.query('select mastery_level from public.cards')).rows[0].mastery_level,level)
+ }
+})
+test('ASA65 aggregate includes earlier misses and requires complete session snapshot; individual never schedules',async()=>{
+ await binaryCard();const miss=binaryAttempt(false),ok=binaryAttempt(true,binarySid,1)
+ await binarySave([miss],false)
+ await assert.rejects(binarySave([ok]),/event_conflict/)
+ await binarySave([miss,ok]);assert.equal((await db.query('select rating from public.review_history')).rows[0].rating,'not_yet');assert.equal((await db.query('select review_step from public.cards')).rows[0].review_step,0)
+ const sid='ffffffff-ffff-4fff-8fff-ffffffffffff';await binarySave([binaryAttempt(true,sid)],true,false)
+ assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
+ await assert.rejects(binarySave([binaryAttempt(true,sid)],true,true),/event_conflict/)
+})
+test('ASA65 malformed flags, duplicate ids, >3 questions and non-owned metadata are rejected',async()=>{
+ await binaryCard()
+ for(const rows of [[{...binaryAttempt(),is_recalled:false}],[binaryAttempt(),binaryAttempt()],[0,1,2,3].map(i=>binaryAttempt(true,binarySid,i)),[{...binaryAttempt(),reference:'Forged'}]])await assert.rejects(binarySave(rows),/invalid_attempts|invalid_question/)
+ assert.equal((await db.query('select count(*)::int n from public.practice_attempts')).rows[0].n,0)
+ await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa65.sql',import.meta.url),'utf8'))
+ await asUser(a);assert.equal((await db.query('select mastery_level from public.cards')).rows[0].mastery_level,'learning')
+})
+
+const queuePayload={japanese:'何とか終わった',english:'I managed to finish it.',context:''}
+async function saveQueued(id=card,generation=job,payload=queuePayload){return (await db.query('select public.speakrecall_save_ai($1,$2,$3) as card',[id,generation,JSON.stringify(payload)])).rows[0].card}
+async function claimMaterial(){await db.exec('reset role;set role service_role');return (await db.query("select public.speakrecall_claim_material('gpt-6.1-terra','exercise_v14_compact') as job")).rows[0].job}
+async function finishMaterial(j,result=null,error='generation_timeout',retry=true){return db.query('select public.speakrecall_finish_material($1,$2,$3,$4,$5,$6)',[j.id,j.lease_token,JSON.stringify(result),error,retry,JSON.stringify({calls:1,input:20,output:30,usage_known:true})])}
+test('ASA66 Save atomically stores card and job, repeated Save does not double-charge, worker not required for response',async()=>{
+ await asUser(a);const c=await saveQueued();assert.equal(c.material_status,'pending');assert.equal(c.materials,null)
+ await saveQueued();assert.equal((await db.query('select count(*)::int n from public.material_jobs')).rows[0].n,1)
+ await db.exec('reset role');assert.equal((await db.query('select cards_used from public.ai_usage')).rows[0].cards_used,1)
+ await asUser(b);assert.equal((await db.query('select * from public.material_jobs')).rows.length,0)
+ await assert.rejects(saveQueued(),/card_not_found/)
+ await asUser(a);await assert.rejects(db.query("select public.speakrecall_claim_material('x','y')"),/permission denied/)
+ await assert.rejects(saveQueued(card,job,{...queuePayload,english:'Edited.'}),/event_conflict/)
+})
+test('ASA66 draft suggestions record usage without card quota; Save consumes exactly one and limit rolls back card/job',async()=>{
+ await db.exec('reset role;set role service_role')
+ await db.query('select public.speakrecall_begin_draft($1,$2,$3,$4)',[a,job,req,hash])
+ assert.equal((await db.query('select cards_used from public.ai_usage')).rows[0].cards_used,0)
+ await asUser(a);await saveQueued();await db.exec('reset role')
+ assert.equal((await db.query('select cards_used from public.ai_usage')).rows[0].cards_used,1)
+ await db.query('update public.ai_usage set cards_used=30 where user_id=$1',[a]);await asUser(a)
+ await assert.rejects(saveQueued('99999999-9999-4999-8999-999999999999','88888888-8888-4888-8888-888888888888'),/monthly_quota/)
+ assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,1)
+})
+test('ASA66 worker lease is exclusive, expired process can recover and stale result cannot overwrite revision',async()=>{
+ await asUser(a);await saveQueued();const first=await claimMaterial();assert.equal(first.attempts,1);assert.equal(await claimMaterial(),null)
+ await db.exec("update public.material_jobs set lease_until=now()-interval '1 second'")
+ const recovered=await claimMaterial();assert.equal(recovered.attempts,2);assert.notEqual(recovered.lease_token,first.lease_token)
+ await finishMaterial(first);assert.equal((await db.query('select state from public.material_jobs')).rows[0].state,'processing')
+ await asUser(a);await db.query("update public.cards set english='I managed to start it.' where id=$1",[card]);await db.exec('reset role;set role service_role')
+ await finishMaterial(recovered);const c=(await db.query('select * from public.cards')).rows[0]
+ assert.equal(c.materials,null);assert.equal(c.material_revision,2);assert.equal(c.english,'I managed to start it.')
+ assert.equal((await db.query('select error_code from public.material_jobs')).rows[0].error_code,'obsolete_revision')
+})
+test('ASA66 backoff and bounded retries are persistent, no additional quota charge and no unlimited Retry button',async()=>{
+ await asUser(a);await saveQueued()
+ for(let i=1;i<=3;i++){
+  const j=await claimMaterial();assert.equal(j.attempts,i);await finishMaterial(j)
+  if(i<3){assert.equal(await claimMaterial(),null);await db.exec("update public.material_jobs set available_at=now()-interval '1 second'")}
+ }
+ assert.equal(await claimMaterial(),null)
+ assert.equal((await db.query('select material_status from public.cards')).rows[0].material_status,'failed')
+ assert.equal((await db.query('select cards_used from public.ai_usage')).rows[0].cards_used,1)
+ assert.equal((await db.query('select api_calls from public.ai_usage')).rows[0].api_calls,3)
+ await asUser(a);await assert.rejects(db.query('select public.speakrecall_retry_materials($1)',[card]),/regeneration_limit/)
+})
+test('ASA66 validated successful result saves once; ready card Retry cannot regenerate; deleted card ignores late result',async()=>{
+ const fixture=JSON.parse(await readFile(new URL('../../scripts/evals/curated_v2.json',import.meta.url),'utf8'))[0]
+ const material={...fixture.materials,practiceType:fixture.materials.practice_type,targetExpression:fixture.materials.target_structure}
+ await asUser(a);await saveQueued(card,job,{japanese:fixture.japanese,english:fixture.english,context:''})
+ const j=await claimMaterial();await finishMaterial(j,material,null,false);await finishMaterial(j,material,null,false)
+ let c=(await db.query('select * from public.cards')).rows[0];assert.equal(c.material_status,'ready');assert.equal(c.materials.variations.length,5)
+ assert.equal((await db.query('select api_calls from public.ai_usage')).rows[0].api_calls,1)
+ await asUser(a);await db.query('select public.speakrecall_retry_materials($1)',[card]);assert.equal(await claimMaterial(),null)
+ await asUser(a);await db.query('delete from public.cards where id=$1',[card]);await db.exec('reset role;set role service_role');await finishMaterial(j,material,null,false)
+ assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,0)
+})
+test('ASA66 final crashed attempt becomes failed and unknown usage remains explicit; migration is repeatable',async()=>{
+ await asUser(a);await saveQueued()
+ for(let i=0;i<3;i++){
+  assert.ok(await claimMaterial());await db.exec("update public.material_jobs set lease_until=now()-interval '1 second'")
+ }
+ assert.equal(await claimMaterial(),null)
+ assert.equal((await db.query('select material_status from public.cards')).rows[0].material_status,'failed')
+ const requests=(await db.query("select status,result from public.ai_requests where stage='materials'")).rows
+ assert.equal(requests.length,3);assert.ok(requests.every(r=>r.status==='pending'&&r.result.usage_known===false))
+ await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa66.sql',import.meta.url),'utf8'))
+ assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,1)
+})
+
+test('ASA66 local DB Save latency sample (30 persisted cards, zero provider calls)',async()=>{
+ const {randomUUID}=await import('node:crypto')
+ const {mkdir,writeFile}=await import('node:fs/promises')
+ await asUser(a);const times=[]
+ for(let i=0;i<30;i++){
+  const start=performance.now();await saveQueued(randomUUID(),randomUUID(),{...queuePayload,japanese:`計測${i}`});times.push(performance.now()-start)
+ }
+ const sorted=[...times].sort((a,b)=>a-b)
+ const data={scope:'local PGlite SQL transaction only; excludes HTTP/auth/network, provider not called',count:times.length,p50_ms:sorted[Math.ceil(times.length*.5)-1],p95_ms:sorted[Math.ceil(times.length*.95)-1],samples_ms:times}
+ console.log('ASA66_SAVE_BENCHMARK '+JSON.stringify({count:data.count,p50_ms:data.p50_ms,p95_ms:data.p95_ms}))
+ await mkdir(new URL('../../exports/asa66/',import.meta.url),{recursive:true});await writeFile(new URL('../../exports/asa66/save-benchmark.json',import.meta.url),JSON.stringify(data,null,2))
+ assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,30)
 })

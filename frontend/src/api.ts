@@ -68,13 +68,13 @@ export async function generatePhrase(japanese: string, context: string, signal: 
   return parseMaterials(await post('generate', { japanese, context }, signal), japanese)
 }
 export async function suggestExpressions(japanese: string, context: string, signal: AbortSignal, jobId?: string): Promise<ExpressionSuggestions> {
-  const data = await post('suggest', { japanese, context }, signal, jobId)
+  const data = await post('draft', { japanese, context }, signal, jobId)
   if (!strings(data?.main, ['english','explanation']) || !Array.isArray(data?.alternatives) || data.alternatives.length > 3 || !data.alternatives.every((item: unknown) => strings(item, ['english','explanation']))) throw new Error('候補の形式を確認できませんでした。')
   return data
 }
 export async function generateMaterials(japanese: string, context: string, english: string, signal: AbortSignal, jobId?: string, learningChoice?:LearningChoice, owner?:string): Promise<PhraseSuggestion> {
   const result = parseMaterials(await post('materials', { japanese, context, english,...(learningChoice?{learning_choice:learningChoice}:{}) }, signal, jobId, owner), japanese)
-  if (result.variations?.length !== 4 || result.conversations?.length !== 2) throw new Error('応用4問・会話2問が揃っていません。もう一度生成してください。')
+  if (result.variations?.length !== 5 || result.conversations?.length !== 2) throw new Error('応用5問・会話2問が揃っていません。もう一度生成してください。')
   if ((result.exerciseVersion===2||result.practice_type === 'pattern' || result.practice_type === 'vocabulary') && !result.target_forms?.length) throw new Error('教材の対象表現を確認できませんでした。もう一度生成してください。')
   if(learningChoice&&(result.practice_type!==learningChoice.practiceType||result.target_structure!==learningChoice.targetExpression))throw new Error('確認した学び方と生成教材が一致しません。教材は保存していません。')
   if (result.english !== english) throw new Error('確定した英文と生成結果が一致しません。入力した英文は保持されています。')
@@ -96,5 +96,12 @@ export async function fetchHealth(): Promise<HealthResponse> {
 export async function classifyExpression(japanese:string,context:string,english:string,signal:AbortSignal,jobId?:string):Promise<ClassificationProposal>{
  const data=await post('classify',{japanese,context,english},signal,jobId)
  if(!strings(data,['practiceType','targetExpression','explanation','example'])||!['reaction','pattern','vocabulary'].includes(data.practiceType)||typeof data.replaceablePart!=='string'||(data.practiceType==='pattern'&&!data.replaceablePart.trim())||(data.practiceType==='reaction'&&data.replaceablePart!==''))throw new Error('学び方の提案を確認できませんでした。もう一度お試しください。')
+ return data
+}
+
+export type JapanesePrompt={japanese:string;explanation:string}
+export async function generateJapanesePrompt(english:string,context:string,signal:AbortSignal,jobId?:string):Promise<JapanesePrompt>{
+ const data=await post('japanese-prompt',{english,context},signal,jobId)
+ if(!strings(data,['japanese','explanation'])||data.japanese.length>100||data.explanation.length>120||!/[\u3040-\u30ff\u3400-\u9fff]/u.test(data.japanese))throw new Error('日本語の設問を確認できませんでした。入力は保持しています。もう一度お試しください。')
  return data
 }

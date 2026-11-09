@@ -8,6 +8,8 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
+      - key: MATERIAL_WORKER_ENABLED
+        value: "true"
       - key: ALLOW_LOCAL_AI
         value: "false"
       - key: CORS_ORIGINS

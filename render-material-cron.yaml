@@ -1,0 +1,22 @@
+# Optional recovery runner: create only after reviewing its Render compute charge.
+# Render Cron has a minimum monthly charge. It consumes the same durable Supabase queue.
+services:
+  - type: cron
+    name: speakrecall-materials-recovery
+    runtime: docker
+    rootDir: backend
+    schedule: "* * * * *"
+    dockerCommand: python -m app.material_worker --once
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MATERIALS_MODEL
+        value: gpt-6.1-terra
+      - key: OPENAI_MATERIALS_REASONING_EFFORT
+        value: none

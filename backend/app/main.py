@@ -1,5 +1,6 @@
 import asyncio
 import time
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
@@ -9,7 +10,9 @@ from starlette.middleware.gzip import GZipMiddleware
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.cloud import SupabaseGateway, CardInput, ReviewInput, AttemptsInput
+from app.japanese_prompt import EnglishPromptRequest,JapanesePromptResult
+from app.phrases import generate_japanese_prompt
+from app.cloud import SupabaseGateway, CardInput, ReviewInput, AttemptsInput, QueuedCardInput
 from app.diagnostics import PROMPT_VERSION, failure_info, write_failure
 from app.phrases import (GenerateRequest, MaterialsRequest, PhraseSuggestion, ConfirmedMaterials,
     ExpressionSuggestions, UsageLimiter, failure, generate_suggestion, suggest_expressions,
@@ -19,7 +22,18 @@ from app.phrases import ClassifyRequest, ClassificationProposal, classify_expres
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings=settings if settings is not None else Settings()
-    app=FastAPI(title='SpeakRecall API',version='0.2.0',docs_url=None if settings.environment=='production' else '/docs',redoc_url=None if settings.environment=='production' else '/redoc',openapi_url=None if settings.environment=='production' else '/openapi.json')
+    @asynccontextmanager
+    async def lifespan(app):
+        task=None
+        if settings.material_worker_enabled and settings.supabase_configured:
+            from app.material_worker import consume
+            task=asyncio.create_task(consume(settings))
+        try:yield
+        finally:
+            if task:
+                task.cancel()
+                with suppress(asyncio.CancelledError):await task
+    app=FastAPI(lifespan=lifespan,title='SpeakRecall API',version='0.2.0',docs_url=None if settings.environment=='production' else '/docs',redoc_url=None if settings.environment=='production' else '/redoc',openapi_url=None if settings.environment=='production' else '/openapi.json')
     app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,
         allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Accept','Content-Type','Authorization','X-Generation-Id'])
     cloud=SupabaseGateway(settings)
@@ -47,7 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await cloud.rpc('speakrecall_request_deletion',{},user=user)
         return {'status':'requested'}
 
-    async def ai_request(request, payload, stage, provider):
+    async def ai_request(request, payload, stage, provider, draft=False):
         if not settings.supabase_configured and settings.allow_local_ai:
             # Explicit opt-in for isolated local development/tests only; default is disabled.
             if not settings.openai_api_key.get_secret_value(): raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
@@ -57,7 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not settings.openai_api_key.get_secret_value(): raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
         try: job=UUID(request.headers.get('X-Generation-Id',''))
         except ValueError: raise failure(422,'generation_id_required','新しいカード登録を開始してください。') from None
-        request_id,reservation=await cloud.begin(user,job,stage,payload)
+        request_id,reservation=await cloud.begin(user,job,stage,payload,**({'draft':True} if draft else {}))
         if reservation.get('cached'): return reservation['result']
         model,effort=settings.ai_route(materials=stage!='suggest' and not isinstance(payload,ClassifyRequest))
         metrics={'calls':0,'input':0,'output':0,'model':model,'reasoning_effort':effort}
@@ -87,6 +101,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post('/api/v1/phrases/suggest',response_model=ExpressionSuggestions)
     async def suggest(request: Request,payload: GenerateRequest):
         return await ai_request(request,payload,'suggest',suggest_expressions)
+
+    @app.post('/api/v1/phrases/draft',response_model=ExpressionSuggestions)
+    async def draft(request:Request,payload:GenerateRequest):
+        return await ai_request(request,payload,'suggest',suggest_expressions,draft=True)
+
+    @app.post('/api/v1/phrases/japanese-prompt',response_model=JapanesePromptResult)
+    async def japanese_prompt(request:Request,payload:EnglishPromptRequest):
+        return await ai_request(request,payload,'suggest',generate_japanese_prompt,draft=True)
+
+    @app.post('/api/v1/cards/ai')
+    async def save_ai(request:Request,data:QueuedCardInput):
+        user=await cloud.user(request)
+        if not settings.openai_api_key.get_secret_value():raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
+        payload=data.model_dump(mode='json',exclude={'id','generation_id'},exclude_none=True)
+        return await cloud.rpc('speakrecall_save_ai',{'p_card':str(data.id),'p_generation':str(data.generation_id),'p_payload':payload},user=user)
+
+    @app.post('/api/v1/cards/{card_id}/materials/retry')
+    async def retry_materials(card_id:UUID,request:Request):
+        user=await cloud.user(request)
+        return await cloud.rpc('speakrecall_retry_materials',{'p_card':str(card_id)},user=user)
 
     @app.post('/api/v1/phrases/materials',response_model=ConfirmedMaterials)
     async def materials(request: Request,payload: MaterialsRequest):
@@ -182,7 +216,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def save_attempts(card_id: UUID,request: Request,data: AttemptsInput):
         user=await cloud.user(request)
         tagged=data.history_version==2 or any(item.question_id is not None or item.category is not None or item.grammar is not None for item in data.attempts)
-        await cloud.rpc('speakrecall_attempts_v2' if tagged else 'speakrecall_attempts',{'p_card':str(card_id),'p_attempts':[item.model_dump(mode='json',exclude_none=True) | {'answer':None,'ai_result':None} for item in data.attempts],'p_complete':data.complete,'p_schedule':data.schedule},user=user)
+        await cloud.rpc('speakrecall_attempts_v3' if data.history_version==3 else 'speakrecall_attempts_v2' if tagged else 'speakrecall_attempts',{'p_card':str(card_id),'p_attempts':[item.model_dump(mode='json',exclude_none=True) | {'answer':None,'ai_result':None} for item in data.attempts],'p_complete':data.complete,'p_schedule':data.schedule},user=user)
         return {'saved':len(data.attempts)}
 
     return app

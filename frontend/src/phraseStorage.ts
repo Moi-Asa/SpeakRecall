@@ -1,3 +1,5 @@
+import {advanceMastery,masteryOf} from './mastery.ts'
+import type {MasteryProgress} from './mastery.ts'
 import {retainInsight} from './expressionInsight.ts'
 import {questionMetadataKey} from './grammar.ts'
 import type {QuestionMetadata} from './grammar'
@@ -11,8 +13,8 @@ import {nextReview} from './reviewSchedule.ts'
 
 export type PhraseDraft={japanese:string;context:string;english:string;explanation:string;materials:PhraseSuggestion|null;source?:'manual'|'ai'}
 export type ReviewRecord={eventId:string;rating:'again'|'hard'|'good';exerciseId:string;practicedAt:string;nextReviewAt:string}
-export type SavedAttempt=QuestionMetadata&{event_id:string;exercise_id:string;input_mode:'flashcard';answer:null;ai_result:null;self_rating:'again'|'hard'|'good';prompt:string;reference:string;practiced_at:string}
-export type StoredPhrase=PhraseDraft&{id:string;createdAt:string;practiceType?:PracticeType;targetExpression?:string;nextReviewAt?:string;reviewStep?:number;hasReviewed?:boolean;reviews?:ReviewRecord[];attempts?:SavedAttempt[];learningHistory?:LearningHistory}
+export type SavedAttempt=QuestionMetadata&{event_id:string;exercise_id:string;input_mode:'flashcard';answer:null;ai_result:null;self_rating:'again'|'hard'|'good'|'recalled'|'not_yet';is_recalled?:boolean;session_id?:string;prompt:string;reference:string;practiced_at:string}
+export type StoredPhrase=PhraseDraft&{id:string;createdAt:string;materialStatus?:'pending'|'processing'|'ready'|'failed';materialRevision?:number;mastery?:MasteryProgress;completedSessions?:string[];reviewSessions?:Record<string,{scheduled:boolean;complete:boolean}>;practiceType?:PracticeType;targetExpression?:string;nextReviewAt?:string;reviewStep?:number;hasReviewed?:boolean;reviews?:ReviewRecord[];attempts?:SavedAttempt[];learningHistory?:LearningHistory}
 export type PhraseStore={version:1;phrases:StoredPhrase[]}
 export type StorageAccess=Pick<Storage,'getItem'|'setItem'>
 export const PHRASE_STORAGE_KEY='speakrecall.phrases.v1'
@@ -21,7 +23,7 @@ const object=(value:unknown):value is Record<string,unknown>=>!!value&&typeof va
 function validPhrase(value:unknown):value is StoredPhrase{
  if(!object(value)||!text(value.id,100)||!text(value.createdAt,100)||!Number.isFinite(Date.parse(value.createdAt))||!text(value.japanese,1000)||typeof value.context!=='string'||value.context.length>2000||!text(value.english)||typeof value.explanation!=='string'||value.explanation.length>2000)return false
  const material=value.materials
- if(material===null)return value.source==='manual'
+ if(material===null)return value.source==='manual'||(value.source==='ai'&&['pending','processing','failed'].includes(String(value.materialStatus)))
  if(!object(material)||!text(material.english)||!text(material.explanation)||!text(material.target_structure,500))return false
  if(material.variations!==undefined&&(!Array.isArray(material.variations)||![3,4,5].includes(material.variations.length)||!material.variations.every(item=>object(item)&&text(item.prompt)&&text(item.reference)&&text(item.structure,500))))return false
  if(material.practice_type!==undefined&&!['pattern','reaction','fixed_phrase','vocabulary'].includes(String(material.practice_type)))return false
@@ -64,13 +66,36 @@ export function deletePhrase(storage:StorageAccess,id:string){write(storage,read
 export function saveLocalAttempts(storage:StorageAccess,id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){
  const phrases=readPhrases(storage),original=phrases.find(card=>card.id===id)
  if(!original)throw new Error('Missing phrase')
+ const binary=attempts.some(a=>a.session_id!==undefined||a.is_recalled!==undefined||['recalled','not_yet'].includes(a.self_rating))
+ const sid=attempts[0]?.session_id
+ const priorSession=sid?original.reviewSessions?.[sid]:undefined
+ if(binary){
+  if(!sid||attempts.length<1||attempts.length>3||new Set(attempts.map(a=>a.event_id)).size!==attempts.length||attempts.some(a=>a.session_id!==sid||typeof a.is_recalled!=='boolean'||a.self_rating!==(a.is_recalled?'recalled':'not_yet')))throw new Error('Invalid binary session')
+  if(priorSession&&priorSession.scheduled!==schedule)throw new Error('Conflicting session')
+ }
  const previous=new Map((original.attempts??[]).map(item=>[item.event_id,item]))
  const withMetadata=(item:SavedAttempt):SavedAttempt=>item.question_id?item:{...item,question_id:item.exercise_id,category:item.exercise_id.includes('-variation-')?'application':item.exercise_id.includes('-conversation-')||item.exercise_id.endsWith('-transfer')?'conversation':'original',grammar:null}
- for(const raw of attempts){const item=withMetadata(raw),prior=previous.get(item.event_id),old=prior?withMetadata(prior):undefined;if(old&&(old.self_rating!==item.self_rating||old.exercise_id!==item.exercise_id||questionMetadataKey(old)!==questionMetadataKey(item)))throw new Error('Conflicting attempt');previous.set(item.event_id,old??item)}
- write(storage,phrases.map(card=>card.id===id?{...original,attempts:[...previous.values()]}:card))
+ for(const raw of attempts){
+  const item=withMetadata(raw),prior=previous.get(item.event_id),old=prior?withMetadata(prior):undefined
+  if(old&&(old.self_rating!==item.self_rating||old.session_id!==item.session_id||old.is_recalled!==item.is_recalled||old.exercise_id!==item.exercise_id||old.prompt!==item.prompt||old.reference!==item.reference||(binary&&old.practiced_at!==item.practiced_at)||questionMetadataKey(old)!==questionMetadataKey(item)))throw new Error('Conflicting attempt')
+  if(binary&&priorSession?.complete&&!old)throw new Error('Completed session')
+  previous.set(item.event_id,old??item)
+ }
+ let updated:StoredPhrase={...original,attempts:[...previous.values()]}
+ if(binary&&sid){
+  const session=[...previous.values()].filter(a=>a.session_id===sid)
+  if(session.length!==attempts.length)throw new Error('Incomplete session snapshot')
+  updated.reviewSessions={...original.reviewSessions,[sid]:{scheduled:schedule,complete:priorSession?.complete||complete}}
+  if(complete&&schedule&&!priorSession?.complete){
+   const success=session.every(a=>a.is_recalled===true),now=new Date()
+   updated={...updated,...nextReview(original.reviewStep??0,success?'good':'again',now),hasReviewed:true,mastery:advanceMastery(masteryOf(original),success,now),completedSessions:[...(original.completedSessions??[]),sid]}
+  }
+ }
+ write(storage,phrases.map(card=>card.id===id?updated:card))
  const last=attempts.at(-1)
- if(complete&&schedule&&last)recordLocalReview(storage,id,last.self_rating,last.event_id,last.exercise_id)
+ if(!binary&&complete&&schedule&&last&&['again','hard','good'].includes(last.self_rating))recordLocalReview(storage,id,last.self_rating as ReviewRecord['rating'],last.event_id,last.exercise_id)
 }
+
 export function recordLocalReview(storage:StorageAccess,id:string,rating:ReviewRecord['rating'],eventId:string,exerciseId:string,now=new Date()):StoredPhrase{
  const phrases=readPhrases(storage),original=phrases.find(phrase=>phrase.id===id)
  if(!original)throw new Error('Missing phrase')

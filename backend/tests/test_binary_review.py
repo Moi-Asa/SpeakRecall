@@ -1,0 +1,39 @@
+from uuid import uuid4
+import pytest
+from fastapi.testclient import TestClient
+from app.cloud import CloudUser, SupabaseGateway
+from app.main import create_app
+from tests.test_cloud import config
+
+def payload():
+    return {'history_version':3,'complete':True,'schedule':True,'attempts':[{
+        'event_id':str(uuid4()),'session_id':str(uuid4()),'is_recalled':True,'self_rating':'recalled',
+        'exercise_id':'card-sentence','input_mode':'flashcard','answer':None,'ai_result':None,
+        'prompt':'テスト','reference':'Test.','practiced_at':'2026-11-09T01:00:00Z'}]}
+
+def test_binary_history_routes_owned_rpc_without_ai(monkeypatch):
+    calls=[]
+    async def user(self,request):return CloudUser(str(uuid4()),'user-jwt')
+    async def rpc(self,name,body,**kwargs):calls.append((name,body,kwargs))
+    async def no_ai(*args,**kwargs):raise AssertionError('Review must not reserve AI')
+    monkeypatch.setattr(SupabaseGateway,'user',user)
+    monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
+    monkeypatch.setattr(SupabaseGateway,'begin',no_ai)
+    data=payload()
+    response=TestClient(create_app(config())).post(f'/api/v1/cards/{uuid4()}/attempts',json=data)
+    assert response.status_code==200
+    assert calls[0][0]=='speakrecall_attempts_v3'
+    assert calls[0][1]['p_attempts'][0]['is_recalled'] is True
+    assert calls[0][1]['p_attempts'][0]['session_id']==data['attempts'][0]['session_id']
+    assert calls[0][2]['user'].token=='user-jwt'
+
+@pytest.mark.parametrize('change',['version','flag','missing_session','mixed_session','four_questions'])
+def test_binary_history_rejects_mixed_or_ambiguous_records(change):
+    data=payload()
+    if change=='version':data['history_version']=2
+    if change=='flag':data['attempts'][0]['is_recalled']=False
+    if change=='missing_session':del data['attempts'][0]['session_id']
+    if change=='mixed_session':data['attempts'].append(payload()['attempts'][0])
+    if change=='four_questions':data['attempts']*=4
+    response=TestClient(create_app(config())).post(f'/api/v1/cards/{uuid4()}/attempts',json=data)
+    assert response.status_code==422

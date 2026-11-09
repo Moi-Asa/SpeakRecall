@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {createInitialState,practiceReducer as reduce,hasCompletedReview,MAX_ATTEMPTS} from './practiceModel.ts'
 import {saveSession,restoreSession} from './practiceSessionStorage.ts'
 import {taggedDraft} from '../tests/grammarSamples.ts'
-const card={...taggedDraft(),id:'review-card',createdAt:'2020-01-01T00:00:00Z',hasReviewed:true}
+const card={...taggedDraft(),id:'review-card',createdAt:'2020-01-01T00:00:00Z',hasReviewed:true,mastery:{level:'practicing',successDays:0,failureSessions:0,lastSuccessDay:null}}
 const now=new Date('2026-11-05T00:00:00Z')
 const answer=(state,value)=>reduce(reduce(reduce(state,{type:'reveal'}),{type:'rate',value,practicedAt:now.toISOString()}),{type:'next',random:0,practicedAt:now.toISOString()})
 test('first learning and unfinished practice never infer completion from age, schedule or Good attempts',()=>{
  for(const history of [{hasReviewed:false},{hasReviewed:undefined,reviewStep:3,nextReviewAt:'2020-01-01'},{hasReviewed:undefined,attempts:[{self_rating:'good'},{self_rating:'good'}]}]){
-  const state=createInitialState('flashcard',{...card,...history},true,0.9)
+  const state=createInitialState('flashcard',{...card,...history,mastery:undefined},true,0.9)
   assert.equal(state.kind,'original');assert.equal(state.exercise.prompt,card.japanese)
  }
 })
@@ -24,14 +24,14 @@ test('completed Review starts randomly within exactly five saved applications, w
  }
  assert.equal(seen.size,5)
 })
-test('completion uses actual review history; malformed history, old three-question and manual cards fall back safely',()=>{
+test('explicit mastery selects available applications; incomplete history never infers mastery',()=>{
  const complete={...card,hasReviewed:undefined,reviews:[{eventId:'done',rating:'good',practicedAt:'2026-11-03T00:00:00Z',nextReviewAt:'2026-11-04T00:00:00Z'}]}
  assert.equal(hasCompletedReview(complete),true)
  assert.equal(createInitialState('flashcard',complete,true,0).kind,'variation')
- for(const reviews of [[],[{}],[{eventId:'x',rating:'good',practicedAt:'invalid',nextReviewAt:'2026-11-04'}],[{eventId:'x',rating:'good',practicedAt:'2099-01-01',nextReviewAt:'2099-01-02'}]])assert.equal(createInitialState('flashcard',{...card,hasReviewed:undefined,reviews},true).kind,'original')
+ for(const reviews of [[],[{}],[{eventId:'x',rating:'good',practicedAt:'invalid',nextReviewAt:'2026-11-04'}],[{eventId:'x',rating:'good',practicedAt:'2099-01-01',nextReviewAt:'2099-01-02'}]])assert.equal(createInitialState('flashcard',{...card,mastery:undefined,hasReviewed:undefined,reviews},true).kind,'original')
  assert.equal(createInitialState('flashcard',{...card,materials:null,source:'manual'},true).kind,'original')
  const old={...card,materials:{...card.materials,variations:card.materials.variations.slice(0,3)}}
- assert.equal(createInitialState('flashcard',old,true).kind,'original')
+ assert.equal(createInitialState('flashcard',old,true).kind,'variation')
  assert.equal(createInitialState('flashcard',card,false).kind,'original')
 })
 test('Again returns to original; Hard/Good keep categories and record the actual answered question',()=>{

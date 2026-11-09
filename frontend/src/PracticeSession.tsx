@@ -7,11 +7,11 @@ import { generateMaterials, classifyExpression } from './api'
 import LearningChoiceEditor from './LearningChoiceEditor'
 import type { PhraseSuggestion,LearningChoice,ClassificationProposal } from './api'
 import SpeakingAnswer from './SpeakingAnswer'
-import { ratings, createInitialState, practiceReducer, planNext, MAX_ATTEMPTS } from './practiceModel'
+import { ratings, createInitialState, practiceReducer, MAX_ATTEMPTS } from './practiceModel'
 
 import type { StoredPhrase, SavedAttempt } from './phraseStorage'
 
-const nextLabels = { recall: '元フレーズを確認する', fluency: '応用問題へ', transfer: 'ミニ会話へ進む', repair: '表現を確認する', complete: '練習を完了する' }
+
 
 export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, onReview, onComplete, onAttempts, aiAllowed=true,compact=false,sessionOwner,sessionKind='individual',scheduledSession=false }: { onHome: () => void; phrase?: StoredPhrase; onMaterialsUpdated?: (id: string, materials: PhraseSuggestion) => StoredPhrase|Promise<StoredPhrase>; onReview?: (attempt:Attempt,eventId:string)=>Promise<void>; aiAllowed?:boolean;compact?:boolean;sessionOwner?:string;sessionKind?:SessionKind;scheduledSession?:boolean; onComplete?:()=>void;onAttempts?:(attempts:SavedAttempt[],complete:boolean)=>Promise<void> }) {
   const [restored]=useState(()=>phrase&&sessionOwner?restoreSession(browserCheckpointStorage,sessionOwner,sessionKind,phrase,scheduledSession):null)
@@ -49,7 +49,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
         if(onAttempts){
           const records=state.attempts.map((attempt,index)=>{
             const eventId=attemptEventId(sessionId.current,index)
-            return {recall_context:attempt.recall_context,...(attempt.practiceMethods?.length?{practiceMethods:attempt.practiceMethods}:{}),...(attempt.question_id?{question_id:attempt.question_id,category:attempt.category,grammar:attempt.grammar??null}:{}),event_id:eventId,exercise_id:attempt.exerciseId,input_mode:'flashcard' as const,answer:null,ai_result:null,self_rating:attempt.rating,prompt:attempt.prompt??'',reference:attempt.reference??'',practiced_at:attempt.practicedAt??new Date().toISOString()}
+            return {recall_context:attempt.recall_context,...(attempt.practiceMethods?.length?{practiceMethods:attempt.practiceMethods}:{}),...(attempt.question_id?{question_id:attempt.question_id,category:attempt.category,grammar:attempt.grammar??null}:{}),event_id:eventId,exercise_id:attempt.exerciseId,input_mode:'flashcard' as const,answer:null,ai_result:null,self_rating:attempt.rating,...(['recalled','not_yet'].includes(attempt.rating)?{is_recalled:attempt.rating==='recalled',session_id:sessionId.current}:{}),prompt:attempt.prompt??'',reference:attempt.reference??'',practiced_at:attempt.practicedAt??new Date().toISOString()}
           })
           await onAttempts(records,state.phase==='complete')
         }
@@ -74,6 +74,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   useEffect(() => () => { const request = pending.current; pending.current = null; request?.abort() }, [])
 
   async function addVariations() {
+    if (phrase?.materialStatus&&phrase.source==='ai'&&!phrase.materials)return
     if (!phrase || !onMaterialsUpdated || (!aiAllowed&&!generationStarted) || pending.current) return
     const controller = new AbortController()
     pending.current = controller
@@ -101,7 +102,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   }
   const heading = useRef<HTMLHeadingElement>(null)
   const exercise = state.exercise
-  const nextStage = planNext(state,0).stage
+
 
   useEffect(() => { heading.current?.focus() }, [state.attempts.length, state.phase])
 
@@ -112,7 +113,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
       {!compact&&<h1 ref={heading} tabIndex={-1}>{state.phase === 'complete' ? 'Practice complete.' : exercise.title}</h1>}
       {state.phase === 'complete' && compact ? <p className="form-note">練習を保存しています…</p> : state.phase === 'complete' ? (
         <div className="phrase-form">
-          <p className="form-note">{state.lesson.manual ? 'カードの復習が完了しました。' : state.completionReason === 'good-streak' ? 'Goodが2回連続しました。今回の練習は完了です。' : state.attempts.length >= MAX_ATTEMPTS ? '今日はここまで。難しかった表現は、また練習しましょう。' : '新しい場面での練習まで完了しました。'}</p>
+          <p className="form-note">{state.lesson.manual ? 'カードの復習が完了しました。' : state.attempts.length >= MAX_ATTEMPTS ? '今日はここまで。難しかった表現は、また練習しましょう。' : '新しい場面での練習まで完了しました。'}</p>
           {state.attempts.map((item, index) => (
             <article className="phrase-source" key={`${index}-${item.exerciseId}`}>
               <h2>{index + 1}問目</h2>
@@ -126,17 +127,17 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
       ) : (
         <div className="phrase-form">
           {!compact && (state.lesson.needsRegeneration || state.lesson.variations.length === 0) && <div className="missing-materials">
-            <p className="form-note">{state.lesson.needsRegeneration ? '保存教材が学習条件を満たしていません（解答の不一致・場面説明の長さなど）。元フレーズのみ復習できます。応用問題は教材を再生成してください。' : state.lesson.manual ? '手動カードは登録した日本語と英文だけで練習できます。' : 'このフレーズには異なる応用問題が保存されていません。'}</p>
-            {onMaterialsUpdated && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations}>{generating ? '処理中…' : choice?'この学び方で教材を生成':state.lesson.needsRegeneration ? '教材を再生成して練習し直す' : state.lesson.manual ? 'Generate practice with AI' : '応用4問・会話2問を追加して練習し直す'}</button>}
+            <p className="form-note">{state.lesson.needsRegeneration ? '保存教材が学習条件を満たしていません（解答の不一致・場面説明の長さなど）。元フレーズのみ復習できます。応用問題は教材を再生成してください。' : phrase?.source==='ai'&&!phrase.materials ? '練習問題の準備が終わるまでは、元のフレーズを復習できます。' : state.lesson.manual ? '手動カードは登録した日本語と英文だけで練習できます。' : 'このフレーズには異なる応用問題が保存されていません。'}</p>
+            {onMaterialsUpdated && !(phrase?.materialStatus&&phrase.source==='ai'&&!phrase.materials) && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations}>{generating ? '処理中…' : choice?'この学び方で教材を生成':state.lesson.needsRegeneration ? '教材を再生成して練習し直す' : state.lesson.manual ? 'Generate practice with AI' : '応用5問・会話2問を追加して練習し直す'}</button>}
             {choice&&<LearningChoiceEditor value={choice} onChange={setChoice} proposal={proposal} disabled={generating}/>}
-            {state.lesson.manual&&<p className="form-note">AI教材を追加した場合のみ、月間AIカード枠を1枚分使用します。</p>}
+            {state.lesson.manual&&phrase?.source!=='ai'&&<p className="form-note">AI教材を追加した場合のみ、月間AIカード枠を1枚分使用します。</p>}
             {!aiAllowed&&!generationStarted&&<p className="form-note">AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。</p>}
             {generationError && <p className="form-error" role="alert">{generationError}</p>}
           </div>}
           {<>{compact?<div className="review-question">{exercise.partner&&<><p className="form-note">{exercise.context}</p><p lang="en">“{exercise.partner}”</p></>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><h2>会話の場面</h2><p>{exercise.context}</p>{exercise.partner && <><h2>相手の言葉</h2><p lang="en">“{exercise.partner}”</p></>}<h2>あなたの番</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>ヒント</h2><p>{exercise.hint}</p></>}</div>}
           {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewPending > 0} onClick={() => dispatch({type:'change-question'})}>別の問題に切り替える</button>}
-          <fieldset className="practice-controls" disabled={generating}><SpeakingAnswer compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
-          {state.phase === 'revealed' && <><p className="form-note">{state.lesson.manual?'自己評価を選んで、このカードの復習を完了します。':'自己評価に合わせて次へ進みます。Goodが2回連続すると終了します。'}</p><button className="button button-primary" disabled={!state.rating} onClick={() => dispatch({ type: 'next',practicedAt:new Date().toISOString() })}>{state.rating ? nextLabels[nextStage] : '自己評価を選んでください'}</button></>}</fieldset></>}
+          <fieldset className="practice-controls" disabled={generating || reviewPending>0 || reviewError}><SpeakingAnswer compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
+</fieldset></>}
         </div>
       )}
       {checkpointError&&<p role="alert" className="form-error">中断位置をこの端末に保存できません。この画面を閉じると途中から再開できない可能性があります。</p>}

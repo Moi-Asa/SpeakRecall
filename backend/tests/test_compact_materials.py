@@ -4,9 +4,9 @@ from pathlib import Path
 
 import httpx
 import pytest
-from pydantic import ValidationError
+from pydantic import ValidationError, Field
 
-from app.phrases import CompactGeneratedMaterials, ConfirmedMaterials, MaterialsRequest, ai_metrics
+from app.phrases import CompactGeneratedMaterials, CompactQuestion, CurrentGeneratedMaterials, GeneratedVariation, ConfirmedMaterials, MaterialsRequest, ai_metrics
 from tests.test_phrases import client_for
 
 FIXTURES=json.loads((Path(__file__).resolve().parents[2]/'scripts/evals/curated_v2.json').read_text(encoding='utf-8'))
@@ -20,7 +20,7 @@ def compact_from(material):
         'targetExpression':material.get('targetExpression',material.get('target_structure')),
         'target_forms':material['target_forms'],'explanation':material['explanation'],
         'sentence_prompt':material['sentence_practice']['prompt'],
-        'variations':[question(item) for item in material['variations'][:4]],
+        'variations':[question(item) for item in material['variations']],
         'conversations':[question(item,True) for item in material['conversations']]}
 
 def response(value):
@@ -36,9 +36,9 @@ def test_expand_preserves_question_content_tags_and_unique_server_ids(fixture):
     assert result.english==payload.english==result.sentence_practice.reference
     assert result.sentence_practice.prompt==wire['sentence_prompt']
     assert result.conversation_practice==result.conversations[0]
-    assert len(result.variations)==4 and len(result.conversations)==2
+    assert len(result.variations)==5 and len(result.conversations)==2
     questions=[*result.variations,*result.conversations]
-    assert len({q.question_id for q in questions})==6
+    assert len({q.question_id for q in questions})==7
     for question,original in zip(questions,[*wire['variations'],*wire['conversations']]):
         assert question.prompt==original['prompt'] and question.reference==original['reference']
         assert question.model_dump()['grammar']==original['grammar']
@@ -51,7 +51,7 @@ def test_schema_omits_duplicates_but_retains_semantic_metadata():
     question=schema['$defs']['CompactQuestion']['properties']
     assert not {'structure','category','question_id'}&question.keys()
     assert {'prompt','reference','grammar','practiceMethods'}==question.keys()
-    assert schema['properties']['variations']['minItems']==schema['properties']['variations']['maxItems']==4
+    assert schema['properties']['variations']['minItems']==schema['properties']['variations']['maxItems']==5
     assert schema['properties']['conversations']['minItems']==schema['properties']['conversations']['maxItems']==2
 
 def test_compact_api_returns_existing_contract_in_one_call_with_actual_usage(monkeypatch):
@@ -71,7 +71,7 @@ def test_compact_api_returns_existing_contract_in_one_call_with_actual_usage(mon
     canonical=ConfirmedMaterials.model_validate(result.json())
     assert canonical.conversation_practice==canonical.conversations[0]
     assert metrics['input']==1000 and metrics['output']==600
-    assert metrics['prompt_version']==records[0]['prompt_version']=='exercise_v13_compact'
+    assert metrics['prompt_version']==records[0]['prompt_version']=='exercise_v15_compact'
     assert 'sentence_prompt' not in result.json()
 
 @pytest.mark.parametrize('problem',['duplicate','target','extra_english','long_prompt'])
@@ -101,8 +101,14 @@ def test_default_keeps_terra_and_uses_compact_contract():
 
 
 @pytest.mark.parametrize('row',LIVE_REGRESSIONS,ids=lambda row:row['id'])
-def test_actual_generated_regressions_remain_accepted_or_rejected(row):
-    def validate():return CompactGeneratedMaterials.model_validate(row['wire']).expand(MaterialsRequest(japanese=row['japanese'],english=row['english']))
+def test_actual_generated_regressions_remain_accepted_or_rejected(row,monkeypatch):
+    # Replay the frozen four-question wire schema without rewriting historical output.
+    class HistoricalCompact(CompactGeneratedMaterials):
+        variations: list[CompactQuestion] = Field(min_length=4,max_length=4)
+    class HistoricalMaterials(CurrentGeneratedMaterials):
+        variations: list[GeneratedVariation] = Field(min_length=4,max_length=4)
+    monkeypatch.setattr('app.phrases.CurrentGeneratedMaterials',HistoricalMaterials)
+    def validate():return HistoricalCompact.model_validate(row['wire']).expand(MaterialsRequest(japanese=row['japanese'],english=row['english']))
     if row['expected_validation']:
         material=validate()
         ConfirmedMaterials.model_validate(material.model_dump(by_alias=True))
