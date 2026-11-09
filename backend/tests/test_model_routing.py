@@ -61,6 +61,7 @@ def test_cache_key_changes_with_model_effort_and_operation(monkeypatch):
         await SupabaseGateway(Settings(_env_file=None)).begin(user,job,'materials',payload)
         await SupabaseGateway(Settings(_env_file=None,openai_materials_model='different-model')).begin(user,job,'materials',payload)
         await SupabaseGateway(Settings(_env_file=None,openai_materials_reasoning_effort='low')).begin(user,job,'materials',payload)
+        await SupabaseGateway(Settings(_env_file=None,ai_compact_materials=False)).begin(user,job,'materials',payload)
         await SupabaseGateway(Settings(_env_file=None)).begin(user,job,'materials',ClassifyRequest(japanese='例',english='Example.'))
     asyncio.run(run())
-    assert len(set(hashes))==4
+    assert len(set(hashes))==5

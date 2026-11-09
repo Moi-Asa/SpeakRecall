@@ -269,6 +269,41 @@ class CurrentGeneratedSuggestion(GeneratedSuggestion):
 class CurrentGeneratedMaterials(GeneratedMaterials):
     variations: list[GeneratedVariation] = Field(min_length=4,max_length=4)
 
+
+class CompactQuestion(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True,extra='forbid')
+    prompt: str = Field(min_length=1,max_length=100)
+    reference: str = Field(min_length=1,max_length=2000)
+    practiceMethods: list[Literal['transformation','expansion','context']] = Field(min_length=1,max_length=3)
+    grammar: GrammarLabel | None
+
+
+class CompactConversation(CompactQuestion):
+    context: str = Field(min_length=1,max_length=80)
+    partner: str = Field(min_length=1,max_length=200)
+
+
+class CompactGeneratedMaterials(BaseModel):
+    """Provider-only contract. Deterministic duplicates are restored before validation."""
+    model_config = ConfigDict(str_strip_whitespace=True,extra='forbid')
+    practiceType: Literal['pattern','reaction','vocabulary']
+    targetExpression: str = Field(min_length=1,max_length=500)
+    target_forms: list[Annotated[str,Field(min_length=1,max_length=500)]] = Field(min_length=1,max_length=8)
+    explanation: str = Field(min_length=1,max_length=2000)
+    sentence_prompt: str = Field(min_length=1,max_length=100)
+    variations: list[CompactQuestion] = Field(min_length=4,max_length=4)
+    conversations: list[CompactConversation] = Field(min_length=2,max_length=2)
+
+    def expand(self,payload: MaterialsRequest) -> CurrentGeneratedMaterials:
+        conversations=[{**item.model_dump(),'category':'conversation'} for item in self.conversations]
+        return CurrentGeneratedMaterials.model_validate({
+            'exerciseVersion':2,'english':payload.english,'practiceType':self.practiceType,
+            'targetExpression':self.targetExpression,'target_forms':self.target_forms,'explanation':self.explanation,
+            'sentence_practice':{'prompt':self.sentence_prompt,'reference':payload.english},
+            'variations':[{**item.model_dump(),'category':'application','structure':self.targetExpression} for item in self.variations],
+            'conversations':conversations,'conversation_practice':conversations[0],
+        })
+
 def material_failure_reason(error: LearningConstraintError | ValidationError) -> str:
     # Only return a fixed code. Never expose provider output, inputs or raw errors.
     if isinstance(error, ValidationError):
@@ -357,11 +392,14 @@ async def classify_expression(payload: ClassifyRequest, settings: Settings) -> C
 async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     operation='suggest' if output_type is ExpressionSuggestions else 'classify' if output_type is ClassificationProposal else 'materials'
     generation_type = {PhraseSuggestion:CurrentGeneratedSuggestion, ConfirmedMaterials:CurrentGeneratedMaterials}.get(output_type, output_type)
+    compact=output_type is ConfirmedMaterials and settings.ai_compact_materials
+    if compact:generation_type=CompactGeneratedMaterials
+    prompt_version,instructions=prompt_for('compact_materials' if compact else operation)
     model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal))
     started=time.monotonic();status="failed"
     metrics=ai_metrics.get()
     if metrics is None:metrics={"calls":0,"input":0,"output":0}
-    if metrics is not None:metrics.update(model=model,reasoning_effort=effort,prompt_version=prompt_for(operation)[0],usage_known=False)
+    if metrics is not None:metrics.update(model=model,reasoning_effort=effort,prompt_version=prompt_version,usage_known=False)
     try:
         async with asyncio.timeout(settings.ai_timeout_seconds):
             async with AsyncOpenAI(
@@ -376,7 +414,7 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                     reasoning={'effort':effort},
                     store=False,
                     max_output_tokens=3600,
-                    instructions=prompt_for(operation)[1],
+                    instructions=instructions,
                     input=json.dumps(payload.model_dump(), ensure_ascii=False),
                     text_format=generation_type,
                 )
@@ -389,6 +427,7 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                 if response.status != "completed" or response.output_parsed is None:
                     raise ValueError("Incomplete response")
                 suggestion = generation_type.model_validate(response.output_parsed)
+                if compact:suggestion=suggestion.expand(payload)
                 if output_type in (ExpressionSuggestions, ClassificationProposal):
                     status="succeeded"
                     return suggestion
@@ -423,5 +462,5 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     except (OpenAIError, ValueError, TypeError, KeyError, AttributeError, ValidationError):
         raise failure(502, "generation_failed", "英語の候補を作成できませんでした。しばらくしてからお試しください。") from None
     finally:
-        try:write_generation({'operation':operation,'model':model,'reasoning_effort':effort,'prompt_version':prompt_for(operation)[0],'input_tokens':metrics.get('input') if metrics.get('usage_known') else None,'output_tokens':metrics.get('output') if metrics.get('usage_known') else None,'duration_ms':round((time.monotonic()-started)*1000),'status':status})
+        try:write_generation({'operation':operation,'model':model,'reasoning_effort':effort,'prompt_version':prompt_version,'input_tokens':metrics.get('input') if metrics.get('usage_known') else None,'output_tokens':metrics.get('output') if metrics.get('usage_known') else None,'duration_ms':round((time.monotonic()-started)*1000),'status':status})
         except Exception:pass

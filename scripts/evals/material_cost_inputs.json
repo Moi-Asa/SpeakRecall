@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "japanese": "やっぱりいいや",
+    "context": "友人に手伝いを頼みかけたが、自分でできそうなので取り消す",
+    "english": "Never mind, I think I can manage."
+  },
+  {
+    "id": 2,
+    "japanese": "結局家にいた",
+    "context": "週末の予定を友人に振り返っている",
+    "english": "I ended up staying home."
+  },
+  {
+    "id": 3,
+    "japanese": "まったく同感です",
+    "context": "同僚の意見に強く賛成する",
+    "english": "I completely agree."
+  },
+  {
+    "id": 4,
+    "japanese": "やっとわかった",
+    "context": "難しかった問題を自分で考えて解けた",
+    "english": "I finally figured it out."
+  },
+  {
+    "id": 5,
+    "japanese": "知っていればよかった",
+    "context": "大切な情報を後から知って後悔している",
+    "english": "I wish I’d known."
+  },
+  {
+    "id": 6,
+    "japanese": "まさか！",
+    "context": "友人が宝くじで高額当せんしたと聞いた",
+    "english": "No way!"
+  },
+  {
+    "id": 7,
+    "japanese": "それはさすがに無理",
+    "context": "明日までに大量の仕事を終えるよう頼まれ、丁寧に断りたい",
+    "english": "I’m afraid I won’t be able to get all of that done by tomorrow."
+  },
+  {
+    "id": 8,
+    "japanese": "月曜日だった気がする",
+    "context": "出来事が何曜日だったか、確信はないが答える",
+    "english": "I think it was Monday."
+  },
+  {
+    "id": 9,
+    "japanese": "行くのをためらった",
+    "context": "初めての集まりに参加するのが気が進まなかった",
+    "english": "I was hesitant to go."
+  },
+  {
+    "id": 10,
+    "japanese": "会えるのを楽しみにしています",
+    "context": "久しぶりに会う友人へ伝える",
+    "english": "I’m looking forward to seeing you."
+  },
+  {
+    "id": 11,
+    "japanese": "以前はここで働いていた",
+    "context": "昔の職場を案内している",
+    "english": "I used to work here."
+  },
+  {
+    "id": 12,
+    "japanese": "歩く方がいい",
+    "context": "タクシーか徒歩かを選ぶ場面",
+    "english": "It’d be better to walk."
+  },
+  {
+    "id": 13,
+    "japanese": "試してみる価値はある",
+    "context": "新しい方法を使うか迷っている友人へ提案する",
+    "english": "It’s worth trying."
+  },
+  {
+    "id": 14,
+    "japanese": "その申し出を断った",
+    "context": "仕事のオファーを受けなかったと話す",
+    "english": "I turned down the job offer."
+  },
+  {
+    "id": 15,
+    "japanese": "言おうとしていたことを忘れた",
+    "context": "話し始めた途中で内容を思い出せなくなった",
+    "english": "I forgot what I was going to say."
+  },
+  {
+    "id": 16,
+    "japanese": "もう少しゆっくり話してもらえますか",
+    "context": "聞き取れないので丁寧にお願いする",
+    "english": "Could you speak a little more slowly, please?"
+  },
+  {
+    "id": 17,
+    "japanese": "慣れるまで時間がかかった",
+    "context": "新しい仕事での生活を振り返る",
+    "english": "It took me a while to get used to my new job."
+  },
+  {
+    "id": 18,
+    "japanese": "行ってきます",
+    "context": "家を出る直前に家族へ声をかける",
+    "english": "I’m off!"
+  },
+  {
+    "id": 19,
+    "japanese": "なるほど、それなら納得です",
+    "context": "相手の説明を聞いて理解した",
+    "english": "That makes sense."
+  },
+  {
+    "id": 20,
+    "japanese": "気にしないで",
+    "context": "小さな失敗を謝る友人を安心させたい",
+    "english": "Don't worry about it."
+  },
+  {
+    "id": 21,
+    "japanese": "どう動く仕組みなのか、まだ理解できない",
+    "context": "説明書を読んで機械を調べているが、まだ仕組みがつかめない",
+    "english": "I still don’t understand how it works."
+  },
+  {
+    "id": 22,
+    "japanese": "もう少しで電車に乗り遅れるところだった",
+    "context": "駅に着いて何とか間に合ったと友人に話す",
+    "english": "I almost missed the train."
+  },
+  {
+    "id": 23,
+    "japanese": "知っていたら手伝ったのに",
+    "context": "友人が困っていたことを後から聞いた",
+    "english": "If I’d known, I would’ve helped."
+  },
+  {
+    "id": 24,
+    "japanese": "なんとか間に合った",
+    "context": "ぎりぎりで締切までに仕事を終えた",
+    "english": "I managed to finish the work just in time."
+  },
+  {
+    "id": 25,
+    "japanese": "それはあなた次第です",
+    "context": "どちらの予定にするか相手に任せる",
+    "english": "It’s up to you."
+  },
+  {
+    "id": 26,
+    "japanese": "そういう意味で言ったんじゃない",
+    "context": "自分の発言を誤解した相手へ説明する",
+    "english": "That’s not what I meant."
+  },
+  {
+    "id": 27,
+    "japanese": "念のため傘を持っていく",
+    "context": "雨が降るかもしれないので準備する",
+    "english": "I’ll take an umbrella just in case."
+  },
+  {
+    "id": 28,
+    "japanese": "約束を守るべきだった",
+    "context": "約束を破った自分の行動を後悔する",
+    "english": "I should have kept my promise."
+  },
+  {
+    "id": 29,
+    "japanese": "あまり気が進まない",
+    "context": "誘われた映画を見に行くことをやんわりためらう",
+    "english": "I’m not really keen on going to see that movie."
+  },
+  {
+    "id": 30,
+    "japanese": "まだ決めていない",
+    "context": "週末に何をするか尋ねられたが未定である",
+    "english": "I haven’t decided yet."
+  }
+]

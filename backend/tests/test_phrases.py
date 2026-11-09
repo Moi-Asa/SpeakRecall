@@ -35,6 +35,8 @@ def client_for(monkeypatch, handler, **options):
     original = httpx.AsyncClient
     transport = httpx.MockTransport(handler)
     monkeypatch.setattr("app.phrases.AsyncOpenAI", lambda **kwargs: AsyncOpenAI(http_client=original(transport=transport), **kwargs))
+    # Historical response fixtures exercise the legacy provider contract; compact tests opt in explicitly.
+    options.setdefault("ai_compact_materials",False)
     settings = Settings(allow_local_ai=True, _env_file=None, openai_api_key=SecretStr("test-server-secret"), **options)
     return TestClient(create_app(settings))
 

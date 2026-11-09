@@ -1,0 +1,180 @@
+{
+  "at": "2026-11-09T05:10:29.477254+00:00",
+  "source": "exports\\asa62-live-30-20261109\\results.json",
+  "scope": "Same synthetic confirmed English, 4 applications + 2 conversations; one provider call per arm, no retries, no cloud writes. No prompt-cache discount in cost estimates.",
+  "usd_jpy_assumption": 160,
+  "rates_per_million": {
+    "gpt-6.1-terra": [
+      1,
+      5
+    ],
+    "gpt-6-luna": [
+      0.1,
+      0.5
+    ]
+  },
+  "summary": {
+    "terra_original": {
+      "attempts": 30,
+      "accepted": 29,
+      "failed": 1,
+      "known_usage": 30,
+      "mean_input_tokens": 1973.4666666666667,
+      "mean_output_tokens": 941.1333333333333,
+      "mean_duration_ms": 12114.2,
+      "total_usd": 0.20037400000000002,
+      "mean_attempt_jpy_at_160": 1.0686613333333335,
+      "cost_per_accepted_jpy_including_failures": 1.105511724137931
+    },
+    "terra_compact": {
+      "attempts": 30,
+      "accepted": 30,
+      "failed": 0,
+      "known_usage": 30,
+      "mean_input_tokens": 1896.4666666666667,
+      "mean_output_tokens": 658.2666666666667,
+      "mean_duration_ms": 9164.066666666668,
+      "total_usd": 0.15563399999999997,
+      "mean_attempt_jpy_at_160": 0.8300479999999998,
+      "cost_per_accepted_jpy_including_failures": 0.8300479999999998
+    },
+    "luna_compact": {
+      "attempts": 30,
+      "accepted": 20,
+      "failed": 10,
+      "known_usage": 30,
+      "mean_input_tokens": 1896.4666666666667,
+      "mean_output_tokens": 637.3666666666667,
+      "mean_duration_ms": 6825.1,
+      "total_usd": 0.015249900000000002,
+      "mean_attempt_jpy_at_160": 0.08133280000000001,
+      "cost_per_accepted_jpy_including_failures": 0.12199920000000002
+    }
+  },
+  "corpus": "scripts/evals/material_cost_inputs.json",
+  "assistant_review": {
+    "scope": "Reviewed Japanese prompts, learner references and conversational turns for all 90 attempts; inspected all 180 compact Terra grammar labels. Independent human review has not occurred. Findings are examples, not calibrated quality scores.",
+    "decision": "Keep Terra; enable deterministic compact schema. Do not deploy Luna for materials.",
+    "findings": [
+      {
+        "case": 1,
+        "variant": "luna_compact",
+        "question": "metadata",
+        "severity": "note",
+        "issue": "Never mind is labeled pattern; descriptive labels vary even though exercise methods are independent."
+      },
+      {
+        "case": 5,
+        "variant": "luna_compact",
+        "question": "application4",
+        "severity": "material",
+        "issue": "Prompt asks to say the other person should have told the learner, while the answer adds an unspecified change and departure."
+      },
+      {
+        "case": 7,
+        "variant": "luna_compact",
+        "question": "conversation2",
+        "severity": "material",
+        "issue": "Prompt requests confirmation about an appointment; answer states inability and asks for another option."
+      },
+      {
+        "case": 9,
+        "variant": "luna_compact",
+        "question": "application1",
+        "severity": "material",
+        "issue": "Reason for hesitation is unspecified in Japanese, but the reference invents not knowing the company."
+      },
+      {
+        "case": 11,
+        "variant": "luna_compact",
+        "question": "application2",
+        "severity": "material",
+        "issue": "Japanese says used to work here but no longer does; English says did not use to work here. Entire result was rejected by automatic validation for another structural issue."
+      },
+      {
+        "case": 13,
+        "variant": "terra_original",
+        "question": "conversation2",
+        "severity": "material",
+        "issue": "English partner utterance contains stray Japanese characters (Should we restart it?をご), despite passing structural validation."
+      },
+      {
+        "case": 14,
+        "variant": "terra_compact",
+        "question": "conversation2",
+        "severity": "material",
+        "issue": "I'll turn down the cake. is an awkward direct refusal. A reported refusal would be a more natural situation for turn down."
+      },
+      {
+        "case": 15,
+        "variant": "terra_compact",
+        "question": "application2",
+        "severity": "note",
+        "issue": "Japanese subject wording is ambiguous: could read as forgetting what she was going to say, rather than she forgot her own words."
+      },
+      {
+        "case": 16,
+        "variant": "terra_compact",
+        "question": "applications1,3",
+        "severity": "note",
+        "issue": "Both practice the same request; changing a phone situation/please offers limited diversity."
+      },
+      {
+        "case": 16,
+        "variant": "luna_compact",
+        "question": "applications",
+        "severity": "note",
+        "issue": "Application diversity is mostly variations on the same request, not broad structural reuse."
+      },
+      {
+        "case": 22,
+        "variant": "luna_compact",
+        "question": "application3,conversation2",
+        "severity": "material",
+        "issue": "I didn't almost miss the meeting. is unnatural practice; I almost missed my exam ticket. uses miss in place of forget. This result passed automatic validation."
+      },
+      {
+        "case": 23,
+        "variant": "luna_compact",
+        "question": "conversation1",
+        "severity": "material",
+        "issue": "Partner reports struggling before the deadline; Japanese prompt changes this to missing the deadline."
+      },
+      {
+        "case": 24,
+        "variant": "luna_compact",
+        "question": "conversation1",
+        "severity": "material",
+        "issue": "Japanese leaves the reason unspecified, while the reference invents the printer running out of paper."
+      },
+      {
+        "case": 26,
+        "variant": "luna_compact",
+        "question": "application1",
+        "severity": "material",
+        "issue": "The scene says the listener thought it was a joke, but the correction says the speaker was only joking, contradicting the setup."
+      },
+      {
+        "case": 26,
+        "variant": "luna_compact",
+        "question": "conversation2",
+        "severity": "material",
+        "issue": "Correct drink is not specified in Japanese; reference invents oat milk latte."
+      },
+      {
+        "case": 27,
+        "variant": "luna_compact",
+        "question": "conversation2",
+        "severity": "material",
+        "issue": "Reference adds a train delay not present in the Japanese prompt or the scene about the wrong exit."
+      },
+      {
+        "case": 28,
+        "variant": "terra_compact",
+        "question": "applications2,3,4",
+        "severity": "note",
+        "issue": "Subject changes are grammatical but offer less breadth than reusing should have with other verbs."
+      }
+    ]
+  }
+}

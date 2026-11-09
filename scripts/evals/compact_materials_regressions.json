@@ -1,0 +1,1265 @@
+[
+  {
+    "id": "2-terra_compact",
+    "japanese": "結局家にいた",
+    "english": "I ended up staying home.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "end up + -ing",
+      "target_forms": [
+        "end up",
+        "ends up",
+        "ended up",
+        "ending up"
+      ],
+      "explanation": "「end up + 動詞の-ing形」で、最終的にそうなったことを表します。",
+      "sentence_prompt": "結局、家にいたと伝える。",
+      "variations": [
+        {
+          "prompt": "雨が降ったので、結局家にいたと伝える。",
+          "reference": "I ended up staying home because it rained.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "結局、そこには行かなかったと伝える。",
+          "reference": "I didn't end up going there.",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": "negative"
+          }
+        },
+        {
+          "prompt": "友人に、結局パーティーに行ったのか尋ねる。",
+          "reference": "Did you end up going to the party?",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "question",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": "question"
+          }
+        },
+        {
+          "prompt": "店が閉まっていたので、結局ネットで買ったと伝える。",
+          "reference": "The store was closed, so I ended up buying it online.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "渋滞のせいで、結局電車に乗ったと答える。",
+          "reference": "I ended up taking the train because of the traffic.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "context": "外出先への移動手段について話している。",
+          "partner": "How did you get there?"
+        },
+        {
+          "prompt": "結局、友人が夕食を作ったと答える。",
+          "reference": "My friend ended up making dinner.",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": "past"
+          },
+          "context": "友人との夕食について話している。",
+          "partner": "Who made dinner?"
+        }
+      ]
+    },
+    "expected_validation": true
+  },
+  {
+    "id": "4-terra_compact",
+    "japanese": "やっとわかった",
+    "english": "I finally figured it out.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "figure it out",
+      "target_forms": [
+        "figure it out",
+        "figures it out",
+        "figured it out",
+        "figuring it out"
+      ],
+      "explanation": "「figure it out」は、考えて答えや解決方法を見つけるという意味です。",
+      "sentence_prompt": "自分で考えて、やっと問題が解けたと言う。",
+      "variations": [
+        {
+          "prompt": "その問題はまだ解けていないと言う。",
+          "reference": "I haven't figured it out yet.",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "past_participle"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "相手に、その問題がもう解けたか尋ねる。",
+          "reference": "Have you figured it out yet?",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "question",
+            "structures": [
+              "past_participle"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "難しい問題が、ヒントのおかげでやっと解けたと言う。",
+          "reference": "I finally figured it out thanks to the hint.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "機械の使い方に戸惑っていたが、自分でやり方がわかったと言う。",
+          "reference": "I figured it out on my own.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [],
+            "primary_skill": null
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "地図を見て、駅への道がわかったと言う。",
+          "reference": "I figured it out by looking at the map.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "gerund"
+            ],
+            "primary_skill": null
+          },
+          "context": "駅への道を探していて、同行者に尋ねられた。",
+          "partner": "Do you know how to get to the station?"
+        },
+        {
+          "prompt": "パスワードの問題をまだ解決しようとしていると伝える。",
+          "reference": "I'm still figuring it out.",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "progressive",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [],
+            "primary_skill": "progressive"
+          },
+          "context": "パスワードの問題について、同僚が進み具合を尋ねている。",
+          "partner": "Did you solve the password problem?"
+        }
+      ]
+    },
+    "expected_validation": true
+  },
+  {
+    "id": "4-luna_compact",
+    "japanese": "やっとわかった",
+    "english": "I finally figured it out.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "figure out",
+      "target_forms": [
+        "figure out",
+        "figures out",
+        "figured out",
+        "figuring out"
+      ],
+      "explanation": "「figure out」は、考えたり調べたりして答えや方法を見つける表現です。",
+      "sentence_prompt": "難しかった問題を自分で考えて解けて、「やっとわかった」と言う。",
+      "variations": [
+        {
+          "prompt": "何度か試して、ついに新しいアプリの使い方がわかったと言う。",
+          "reference": "I finally figured out how to use the new app.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "同僚に、まだその書類の提出方法がわかっていないと伝える。",
+          "reference": "I haven't figured out how to submit the form yet.",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "past_participle",
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "友人に、なぜ電車が遅れているのかもうわかったか尋ねる。",
+          "reference": "Have you figured out why the train is delayed?",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "question",
+            "structures": [],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "旅行の準備中、荷物を軽くするために何を家に置いていくか決めたと言う。",
+          "reference": "I figured out what to leave at home to pack lighter.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "新しい職場のシステムで困っていたが、操作方法がわかったと伝え、お礼を言う。",
+          "reference": "I figured out how to use it. Thanks for your help.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "context": "新しい職場のシステム操作を教わった後。",
+          "partner": "Do you still need help with the new system?"
+        },
+        {
+          "prompt": "カフェで注文した飲み物が違うと気づき、店員に何が起きたか確認すると伝える。",
+          "reference": "I'll figure out what happened with my order.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "future_reference",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": null
+          },
+          "context": "カフェで頼んだ飲み物と違うものが出てきた。",
+          "partner": "Is everything all right with your drink?"
+        }
+      ]
+    },
+    "expected_validation": false
+  },
+  {
+    "id": "11-terra_compact",
+    "japanese": "以前はここで働いていた",
+    "english": "I used to work here.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "used to",
+      "target_forms": [
+        "used to"
+      ],
+      "explanation": "「used to ＋動詞」で、以前はしていたが今はしていない習慣や状態を表します。",
+      "sentence_prompt": "以前はここで働いていたと伝える。",
+      "variations": [
+        {
+          "prompt": "以前はこの店で働いていたと伝える。",
+          "reference": "I used to work at this store.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "以前は同僚がここで働いていたと伝える。",
+          "reference": "My coworker used to work here.",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "以前はここで働いていて、毎日歩いて通っていたと伝える。",
+          "reference": "I used to work here, and I walked to work every day.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "子どもの頃はこの公園でよく遊んでいたと伝える。",
+          "reference": "I used to play in this park as a child.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "以前は自転車で通勤していたと答える。",
+          "reference": "I used to bike to work.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "context": "通勤手段の話をしている。",
+          "partner": "How did you get to work before?"
+        },
+        {
+          "prompt": "以前はコーヒーをよく飲んでいたが、今は紅茶を飲むと答える。",
+          "reference": "I used to drink coffee, but now I drink tea.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "context": "飲み物の好みの変化について話している。",
+          "partner": "Has your taste in drinks changed?"
+        }
+      ]
+    },
+    "expected_validation": true
+  },
+  {
+    "id": "11-luna_compact",
+    "japanese": "以前はここで働いていた",
+    "english": "I used to work here.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "used to",
+      "target_forms": [
+        "used to"
+      ],
+      "explanation": "used to は、以前はよくしていた習慣や状態を表します。",
+      "sentence_prompt": "昔の職場を案内しながら、以前ここで働いていたと伝える。",
+      "variations": [
+        {
+          "prompt": "昔の職場を同僚に案内し、以前ここで働いていたと伝える。",
+          "reference": "I used to work here.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": "past"
+          }
+        },
+        {
+          "prompt": "以前はこの店で働いていたが、今は働いていないと伝える。",
+          "reference": "I didn't use to work at this store.",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": "negative"
+          }
+        },
+        {
+          "prompt": "以前はこの図書館で働いていたか、友人に尋ねる。",
+          "reference": "Did you use to work at this library?",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "question",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": "question"
+          }
+        },
+        {
+          "prompt": "昔の職場について話し、以前はここで受付をしていたと伝える。",
+          "reference": "I used to work at this clinic, and I used to greet visitors at the front desk.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": null
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "以前はこのカフェで働いていて、毎朝コーヒーを淹れていたと伝える。",
+          "reference": "I used to work at this café, and I used to make coffee every morning.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": null
+          },
+          "context": "久しぶりに訪れたカフェで、店員と話している",
+          "partner": "Have you been here before? What did you do here?"
+        },
+        {
+          "prompt": "昔はこの道をよく走っていたが、最近は走っていないと伝える。",
+          "reference": "I used to run along this road, but I don't run here anymore.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal"
+            ],
+            "primary_skill": null
+          },
+          "context": "近所の人と散歩中、通りの昔の様子について話している",
+          "partner": "This road seems quieter than it used to be. Did you come here often?"
+        }
+      ]
+    },
+    "expected_validation": false
+  },
+  {
+    "id": "12-luna_compact",
+    "japanese": "歩く方がいい",
+    "english": "It’d be better to walk.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "It’d be better to walk.",
+      "target_forms": [
+        "It’d be better to walk",
+        "It would be better to walk"
+      ],
+      "explanation": "「〜した方がいい」と提案するときの表現です。",
+      "sentence_prompt": "目的地までの移動方法を提案する。歩く方がいい。",
+      "variations": [
+        {
+          "prompt": "雨が降りそうなので、傘を持って出た方がいいと提案する。",
+          "reference": "It’d be better to take an umbrella.",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "infinitive"
+            ],
+            "primary_skill": "modal"
+          }
+        },
+        {
+          "prompt": "この道は混んでいるので、別の道を使う方がいいと提案する。",
+          "reference": "It’d be better to take another route because this road is busy.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "友人に映画の時間を尋ねられ、上映時間を確認した方がいいと提案する。",
+          "reference": "It’d be better to check the showtimes.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "今日は疲れているので、早く寝た方がいいと提案する。",
+          "reference": "It’d be better to go to bed early tonight.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "同僚に近道を尋ねられ、この道を使った方がいいと伝える。",
+          "reference": "It’d be better to take this path.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "context": "公園を通って駅へ向かう同僚と話している。",
+          "partner": "Do you know a shortcut to the station?"
+        },
+        {
+          "prompt": "友人に夕食の予約について尋ねられ、先に電話した方がいいと答える。",
+          "reference": "It’d be better to call ahead.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "simple",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "context": "人気のレストランへ行く前に、友人と相談している。",
+          "partner": "Should we just go there and see if they have a table?"
+        }
+      ]
+    },
+    "expected_validation": false
+  },
+  {
+    "id": "20-luna_compact",
+    "japanese": "気にしないで",
+    "english": "Don't worry about it.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "Don't worry about it.",
+      "target_forms": [
+        "Don't worry about it.",
+        "Do not worry about it."
+      ],
+      "explanation": "相手の謝罪や心配を受け止め、「気にしないで」と伝える表現です。",
+      "sentence_prompt": "小さな失敗を謝る友人に、気にしないでと伝える。",
+      "variations": [
+        {
+          "prompt": "友人が約束に少し遅れたことを謝っています。気にしなくていいと伝えてください。",
+          "reference": "Don't worry about being a few minutes late.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null
+        },
+        {
+          "prompt": "同僚が資料の誤字を謝っています。大したことではないと伝え、すぐ直せるとも言ってください。",
+          "reference": "Don't worry about it. I can fix it quickly.",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null
+        },
+        {
+          "prompt": "友人があなたの傘を濡らしてしまったと謝っています。気にしなくていいと伝えてください。",
+          "reference": "Don't worry about getting my umbrella wet.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null
+        },
+        {
+          "prompt": "家族が夕食の準備を忘れたと謝っています。気にしないで、簡単なものを作ろうと伝えてください。",
+          "reference": "Don't worry about it. We can make something simple.",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "本の返却が一日遅れたことを謝る相手に、気にしなくていいと伝えてください。",
+          "reference": "Don't worry about returning it a day late.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": null,
+          "context": "図書館で、友人が借りた本を返すのが遅れたと謝っています。",
+          "partner": "I'm sorry I returned your book late."
+        },
+        {
+          "prompt": "料理を焦がしたと謝る相手に、気にしないで、まだ食べられると伝えてください。",
+          "reference": "Don't worry about it. It's still fine to eat.",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": null,
+          "context": "友人宅で一緒に料理をしていて、相手が料理を少し焦がしました。",
+          "partner": "I'm sorry I burned the vegetables."
+        }
+      ]
+    },
+    "expected_validation": false
+  },
+  {
+    "id": "23-terra_compact",
+    "japanese": "知っていたら手伝ったのに",
+    "english": "If I’d known, I would’ve helped.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "If I’d known, I would’ve",
+      "target_forms": [
+        "If I’d known, I would’ve",
+        "If I'd known, I would've",
+        "If I had known, I would have"
+      ],
+      "explanation": "後から知ったことについて、知っていたら違う行動をしたのに、と伝える表現です。",
+      "sentence_prompt": "知っていたら手伝ったのに、と伝える。",
+      "variations": [
+        {
+          "prompt": "友人が来ていたと後で知り、知っていたら自分も来たのにと言う。",
+          "reference": "If I’d known, I would’ve come too.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "conditional",
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": "conditional"
+          }
+        },
+        {
+          "prompt": "友人が料理を作っていたと後で知り、知っていたら手伝ったのに、一人で全部作る必要はなかったのにと伝える。",
+          "reference": "If I’d known, I would’ve helped. You didn’t have to do it all yourself.",
+          "practiceMethods": [
+            "expansion",
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "conditional",
+              "modal",
+              "infinitive",
+              "past_participle"
+            ],
+            "primary_skill": "conditional"
+          }
+        },
+        {
+          "prompt": "友人が電車を逃したと後で知り、知っていたら迎えに行ったのにと言う。",
+          "reference": "If I’d known, I would’ve picked you up.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "conditional",
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": "conditional"
+          }
+        },
+        {
+          "prompt": "会議が延期されたと後で知り、知っていたらそんなに早く来なかったのにと言う。",
+          "reference": "If I’d known, I would’ve stayed home longer.",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "conditional",
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": "conditional"
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "知っていたら傘を持ってきたのに、と答える。",
+          "reference": "If I’d known, I would’ve brought an umbrella.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "conditional",
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": "conditional"
+          },
+          "context": "外に出たところで雨が降り始め、相手から予報の話を聞く。",
+          "partner": "The forecast said it would rain this afternoon."
+        },
+        {
+          "prompt": "知っていたらもっと早く予約したのに、と答える。",
+          "reference": "If I’d known, I would’ve booked earlier.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "conditional",
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": "conditional"
+          },
+          "context": "レストランに予約を入れようとして、希望の時間が埋まっていると聞く。",
+          "partner": "Sorry, we're fully booked at that time."
+        }
+      ]
+    },
+    "expected_validation": true
+  },
+  {
+    "id": "28-luna_compact",
+    "japanese": "約束を守るべきだった",
+    "english": "I should have kept my promise.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "should have + past participle",
+      "target_forms": [
+        "should have kept",
+        "should have called",
+        "should have told",
+        "should have checked",
+        "should have left"
+      ],
+      "explanation": "過去にすべきだったのにしなかったことを表します。should have の後は過去分詞です。",
+      "sentence_prompt": "約束を守らなかったことを後悔して、そう言ってください。",
+      "variations": [
+        {
+          "prompt": "友人に連絡しなかったのを後悔しています。もっと早く電話すべきだったと言ってください。",
+          "reference": "I should have called you earlier.",
+          "practiceMethods": [
+            "transformation"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": "modal"
+          }
+        },
+        {
+          "prompt": "大事なことを伝え忘れました。出発前に話しておくべきだったと言ってください。",
+          "reference": "I should have told her before I left.",
+          "practiceMethods": [
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "提出前に書類を確認しませんでした。確認すべきだったと言ってください。",
+          "reference": "I should have checked the form before submitting it.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "past_participle",
+              "gerund"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "会議に遅れました。もう少し早く家を出るべきだったと、同僚に伝えてください。",
+          "reference": "I should have left home earlier for the meeting.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": null
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "同僚に、資料を前日に用意しておくべきだったと伝えてください。",
+          "reference": "I should have prepared the slides the day before.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": null
+          },
+          "context": "発表後、準備がぎりぎりだったことを同僚と振り返っています。",
+          "partner": "We barely finished the presentation on time. What would you change next time?"
+        },
+        {
+          "prompt": "店員に、注文内容をもっと注意深く確認すべきだったと伝えてください。",
+          "reference": "I should have checked my order more carefully.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "past",
+            "aspect": "perfect",
+            "polarity": "affirmative",
+            "sentence_type": "statement",
+            "structures": [
+              "modal",
+              "past_participle"
+            ],
+            "primary_skill": null
+          },
+          "context": "注文と違う品が届き、店員に状況を説明しています。",
+          "partner": "I’m sorry, this isn’t what you ordered. Do you know what happened?"
+        }
+      ]
+    },
+    "expected_validation": false
+  },
+  {
+    "id": "30-terra_compact",
+    "japanese": "まだ決めていない",
+    "english": "I haven’t decided yet.",
+    "wire": {
+      "practiceType": "pattern",
+      "targetExpression": "haven't decided yet",
+      "target_forms": [
+        "haven't decided yet",
+        "hasn't decided yet",
+        "haven't decided",
+        "hasn't decided"
+      ],
+      "explanation": "「まだ決めていない」と、現時点で未決定であることを伝える表現です。",
+      "sentence_prompt": "週末に何をするか、まだ決めていないと伝える。",
+      "variations": [
+        {
+          "prompt": "夕食に何を作るか、まだ決めていないと伝える。",
+          "reference": "I haven't decided what to make for dinner yet.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "past_participle",
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "旅行先はまだ決めていないが、海に行きたいと伝える。",
+          "reference": "I haven't decided where to go yet, but I'd like to go to the beach.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "past_participle",
+              "infinitive",
+              "modal"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "友達はどの映画を見るかまだ決めていないと伝える。",
+          "reference": "My friend hasn't decided which movie to watch yet.",
+          "practiceMethods": [
+            "transformation",
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "past_participle",
+              "infinitive"
+            ],
+            "primary_skill": null
+          }
+        },
+        {
+          "prompt": "新しい仕事を引き受けるかまだ決めていないので、もう少し考えると伝える。",
+          "reference": "I haven't decided whether to take the new job yet. I'll think about it some more.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "past_participle",
+              "infinitive",
+              "modal"
+            ],
+            "primary_skill": null
+          }
+        }
+      ],
+      "conversations": [
+        {
+          "prompt": "何を注文するかまだ決めていないので、もう少し時間が必要だと伝える。",
+          "reference": "I haven't decided what to order yet. I need a little more time.",
+          "practiceMethods": [
+            "context",
+            "expansion"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "past_participle",
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "context": "レストランで店員が注文を取りに来た。",
+          "partner": "Are you ready to order?"
+        },
+        {
+          "prompt": "どの授業を取るかまだ決めていないと伝える。",
+          "reference": "I haven't decided which class to take yet.",
+          "practiceMethods": [
+            "context"
+          ],
+          "grammar": {
+            "tense_time": "present",
+            "aspect": "perfect",
+            "polarity": "negative",
+            "sentence_type": "statement",
+            "structures": [
+              "past_participle",
+              "infinitive"
+            ],
+            "primary_skill": null
+          },
+          "context": "学校で来学期の授業について話している。",
+          "partner": "Which class are you going to take next semester?"
+        }
+      ]
+    },
+    "expected_validation": true
+  }
+]

@@ -10,7 +10,7 @@ from typing import Literal
 
 from app.config import Settings
 from app.grammar import GrammarLabel
-from app.phrases import ConfirmedMaterials, ClassifyRequest, failure
+from app.phrases import ConfirmedMaterials, ClassifyRequest, MaterialsRequest, failure
 from app.diagnostics import PROMPT_VERSION
 
 
@@ -137,7 +137,7 @@ class SupabaseGateway:
 
     async def begin(self, user: CloudUser, job: UUID, stage: str, payload):
         model,effort=self.settings.ai_route(materials=stage!='suggest' and not isinstance(payload,ClassifyRequest))
-        digest=hashlib.sha256(json.dumps({'operation':type(payload).__name__,'payload':payload.model_dump(),'model':model,'reasoning_effort':effort,'prompt_version':PROMPT_VERSION},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        digest=hashlib.sha256(json.dumps({'operation':type(payload).__name__,'payload':payload.model_dump(),'model':model,'reasoning_effort':effort,'compact_materials':self.settings.ai_compact_materials if isinstance(payload,MaterialsRequest) else False,'prompt_version':PROMPT_VERSION},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         request_id=str(uuid4())
         result=await self.rpc('speakrecall_begin_ai',{'p_user':user.id,'p_job':str(job),'p_request':request_id,'p_stage':stage,'p_hash':digest})
         return request_id,result

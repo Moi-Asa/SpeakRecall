@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr = SecretStr('')
     openai_expression_model: str = Field(default='gpt-6-luna',min_length=1,max_length=120)
     openai_materials_model: str = Field(default='gpt-6.1-terra',min_length=1,max_length=120)
+    ai_compact_materials: bool = True
     openai_expression_reasoning_effort: Literal['none','low','medium','high','xhigh','max'] = 'none'
     openai_materials_reasoning_effort: Literal['none','low','medium','high','xhigh','max'] = 'none'
     ai_timeout_seconds: float = Field(default=20, ge=1, le=60)
