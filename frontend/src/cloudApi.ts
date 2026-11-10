@@ -1,10 +1,9 @@
-import {savedInsight} from './expressionInsight.ts'
+import {normalizeCard,cardBody as body} from '../../shared/domain/cardWire.ts'
+export {wireMaterials} from '../../shared/domain/cardWire.ts'
+import type {ApiAccess,ApiUsage} from '../../shared/apiContract.ts'
 import {sessionHeaders} from './session.ts'
-import type {PhraseSuggestion} from './api'
 import type {PhraseDraft,StoredPhrase,SavedAttempt} from './phraseStorage'
-import {normalizePracticeType} from './practiceTypes.ts'
-import type {PracticeType} from './practiceTypes.ts'
-export type Usage={month:string;limit:number;used:number;api_calls:number;input_tokens:number;output_tokens:number}
+export type Usage=ApiUsage
 const base=()=> (import.meta.env?.VITE_API_BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')
 export class CloudError extends Error{status:number;code?:string;constructor(message:string,status:number,code?:string){super(message);this.status=status;this.code=code}}
 export type RequestScope={owner?:string;signal?:AbortSignal}
@@ -15,23 +14,6 @@ async function request(path:string,method='GET',body?:object,scope:RequestScope=
  if(!response.ok)throw new CloudError(data?.detail?.code==='practice_update_required'?'履歴保存の更新が必要です。管理者に学習履歴のSQL適用をご確認ください。':response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。',response.status,code)
  return data
 }
-export function wireMaterials(material:PhraseSuggestion){
- return {...(material.exerciseVersion?{exerciseVersion:material.exerciseVersion}:{}),expressionInsight:savedInsight(material.expressionInsight,material.english),practiceType:normalizePracticeType(material.practice_type),english:material.english,explanation:material.explanation,targetExpression:material.target_structure,target_forms:material.target_forms??[],sentence_practice:material.sentence_practice,variations:material.variations??[],conversation_practice:material.conversation_practice,...(material.conversations?{conversations:material.conversations}:{})}
-}
-function learningHistory(row:Record<string,any>){
- if(!Array.isArray(row.recent_attempts)&&!Array.isArray(row.recent_reviews))return undefined
- const convert=(items:any[],field:string)=>items.slice(0,20).filter(item=>item&&typeof item.event_id==='string'&&['again','hard','good','recalled','not_yet'].includes(item[field])&&typeof item.practiced_at==='string').map(item=>({eventId:item.event_id,rating:item[field] as 'again'|'hard'|'good'|'recalled'|'not_yet',practicedAt:item.practiced_at}))
- const recent=convert(Array.isArray(row.recent_attempts)?row.recent_attempts:[],'self_rating')
- const fallbackReviews=convert(Array.isArray(row.recent_reviews)?row.recent_reviews:[],'rating')
- const count=Number(row.attempt_totals?.[0]?.count)
- return {attemptCount:Number.isSafeInteger(count)&&count>=0?count:recent.length,recent,fallbackReviews}
-}
-function normalizeCard(row:Record<string,any>):StoredPhrase{
- const raw=row.materials
- const materials:PhraseSuggestion|null=raw?{...(raw.exerciseVersion?{exerciseVersion:raw.exerciseVersion}:{}),...(savedInsight(raw.expressionInsight,raw.english)?{expressionInsight:savedInsight(raw.expressionInsight,raw.english)}:{}),english:raw.english,explanation:raw.explanation,target_structure:raw.targetExpression??raw.target_structure,target_forms:raw.target_forms,practice_type:raw.practiceType??raw.practice_type,sentence_practice:raw.sentence_practice,variations:raw.variations,conversation_practice:raw.conversation_practice,...(raw.conversations?{conversations:raw.conversations}:{})}:null
- return {materialStatus:row.material_status,materialRevision:row.material_revision,id:row.id,japanese:row.japanese,english:row.english,context:row.context,source:row.source,explanation:materials?.explanation??'',materials,createdAt:row.created_at,practiceType:row.practice_type as PracticeType|undefined,targetExpression:row.target_expression,nextReviewAt:row.next_review_at,reviewStep:row.review_step,learningHistory:learningHistory(row),mastery:{level:row.mastery_level??'learning',successDays:row.mastery_success_days??0,failureSessions:row.mastery_failure_sessions??0,lastSuccessDay:row.mastery_last_success_day??null},hasReviewed:Array.isArray(row.review_history)?Number(row.review_history[0]?.count??0)>0:undefined}
-}
-function body(draft:PhraseDraft){return {japanese:draft.japanese,english:draft.english,context:draft.context,source:draft.source??(draft.materials?'ai':'manual'),materials:draft.materials?wireMaterials(draft.materials):null}}
 export async function listCards(){
  const cards:StoredPhrase[]=[]
  for(let offset=0;;offset+=500){const page=await request(`cards?offset=${offset}`);cards.push(...page.map(normalizeCard));if(page.length<500)return cards}
@@ -45,7 +27,7 @@ export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{c
 
 export async function requestDeletion(){return request('account/deletion-request','POST',{})}
 
-export type AccessStatus={authenticated:true;private_enabled:boolean;allowed:boolean}
+export type AccessStatus=ApiAccess
 export async function bootstrap(owner:string,signal?:AbortSignal):Promise<{access:AccessStatus;cards:StoredPhrase[];usage:Usage|null}>{
  const result=await request('bootstrap','GET',undefined,{owner,signal})
  if(result?.access?.authenticated!==true||typeof result.access.allowed!=='boolean'||!Array.isArray(result.cards))throw new Error('利用権限の確認に失敗しました。')

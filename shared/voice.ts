@@ -1,0 +1,29 @@
+import { practiceReducer } from "./domain/practiceModel.ts";
+import type { PracticeState, BinaryRating } from "./domain/practiceModel.ts";
+export type VoiceAccess = {
+  enabled: boolean;
+  reason: string | null;
+  max_seconds: number;
+};
+export type VoiceAssessment = {
+  meaning: "correct" | "incorrect" | "uncertain";
+  grammar: "correct" | "needs_work" | "uncertain";
+  target: "used" | "missing" | "not_required" | "uncertain";
+  confidence: "high" | "low";
+  feedback: string;
+  label: string;
+  recommended_rating: BinaryRating | null;
+};
+// AI is an assist: only the user's confirmation enters the existing binary history.
+export function applyVoiceRating(
+  state: PracticeState,
+  value: BinaryRating,
+  practicedAt: string,
+) {
+  if (state.phase === "complete") return state;
+  return practiceReducer(practiceReducer(state, { type: "reveal" }), {
+    type: "rate",
+    value,
+    practicedAt,
+  });
+}

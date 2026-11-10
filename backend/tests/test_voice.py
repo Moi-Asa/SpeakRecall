@@ -1,0 +1,142 @@
+import asyncio
+import io
+import wave
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+
+from app.config import Settings
+from app.cloud import CloudUser
+from app.voice import Assessment,EvaluationInput,VoiceService,outcome,question,wav_seconds,canonical_audio
+
+def config():return Settings(_env_file=None,voice_enabled=True,voice_monthly_budget_microusd=1000000,openai_api_key='test')
+def wav(seconds=1,rate=16000):
+    value=io.BytesIO()
+    with wave.open(value,'wb') as audio:audio.setnchannels(1);audio.setsampwidth(2);audio.setframerate(rate);audio.writeframes(b'\0\0'*int(seconds*rate))
+    return value.getvalue()
+def assessment(**values):return Assessment(meaning='correct',grammar='correct',target='used',confidence='high',feedback='自然に言えています。',**values)
+
+@pytest.mark.parametrize('meaning,grammar,target,confidence,expected',[
+ ('correct','correct','used','high','recalled'),('correct','correct','missing','high','not_yet'),
+ ('correct','needs_work','used','high','not_yet'),('incorrect','correct','used','high','not_yet'),
+ ('correct','correct','used','low',None),('uncertain','correct','used','high',None),('correct','correct','uncertain','high',None),
+])
+def test_meaning_and_target_are_separate_and_uncertainty_never_becomes_not_yet(meaning,grammar,target,confidence,expected):
+    result=outcome(Assessment(meaning=meaning,grammar=grammar,target=target,confidence=confidence,feedback='確認してください。'))
+    assert result['recommended_rating']==expected
+    if target=='missing':assert result['meaning']=='correct' and result['label']=='もう一歩'
+
+def test_audio_is_validated_on_server_not_client_duration():
+    assert wav_seconds(wav())==1
+    for invalid in [b'not audio',wav(31),wav(1,44100),wav()[:-10]]:
+        with pytest.raises(HTTPException):wav_seconds(invalid)
+
+def test_only_validated_pcm_is_forwarded_without_metadata_or_trailing_payload():
+    original=wav();canonical,seconds=canonical_audio(original+b'private-metadata-or-other-audio')
+    assert canonical==original and seconds==1
+
+def test_questions_only_resolve_saved_card_answers():
+    card={'id':str(uuid4()),'japanese':'結局家にいた','english':'I ended up staying home.','materials':{'targetExpression':'end up + -ing','target_forms':['end up'],'variations':[{'question_id':'a1','prompt':'結局待った','reference':'I ended up waiting.'}]}}
+    assert question(card,card['id']+'-a1')['reference']=='I ended up waiting.'
+    assert question(card,card['id']+'-sentence')['reference']==card['english']
+    card['materials']['variations'][0]['question_id']=None
+    assert question(card,card['id']+'-variation-0')['reference']=='I ended up waiting.'
+    with pytest.raises(HTTPException):question(card,str(uuid4())+'-a1')
+    with pytest.raises(HTTPException):question(card,card['id']+'-not-saved')
+
+class Cloud:
+    def __init__(self,error=None):self.calls=[];self.error=error
+    async def rpc(self,name,body,**kwargs):
+        self.calls.append((name,body))
+        return {'enabled':True} if name.endswith('_access') else {'error':self.error} if self.error else {'allowed':True}
+    async def rest(self,*args,**kwargs):self.calls.append((args,kwargs))
+
+def test_duplicate_provider_calls_are_blocked_and_no_transcripts_are_logged():
+    async def run():
+        cloud=Cloud();service=VoiceService(config(),cloud);user=CloudUser(str(uuid4()),'test');id=uuid4();count=0
+        async def provider(metrics):
+            nonlocal count
+            count+=1;metrics.update(input_tokens=5,output_tokens=7);return {'transcript':'test-private-answer'}
+        one=await service.perform(user,id,'transcribe',b'payload',provider)
+        two=await service.perform(user,id,'transcribe',b'payload',provider)
+        assert one==two and count==1
+        assert 'test-private-answer' not in str(cloud.calls)
+        with pytest.raises(HTTPException):await service.perform(user,id,'transcribe',b'changed',provider)
+    asyncio.run(run())
+
+@pytest.mark.parametrize('error',['voice_pro_required','voice_budget','voice_quota','voice_rate_limit','voice_request_used'])
+def test_limits_block_before_any_provider_cost(error):
+    async def run():
+        service=VoiceService(config(),Cloud(error));user=CloudUser(str(uuid4()),'test')
+        async def forbidden(_metrics):raise AssertionError('No provider call allowed')
+        with pytest.raises(HTTPException) as caught:await service.perform(user,uuid4(),'evaluate',b'payload',forbidden)
+        assert caught.value.detail['code']==error
+    asyncio.run(run())
+
+def test_provider_timeout_is_charged_once_and_no_unbounded_retries():
+    async def run():
+        cloud=Cloud();service=VoiceService(config(),cloud);user=CloudUser(str(uuid4()),'test')
+        async def timeout(_metrics):raise TimeoutError('private provider body')
+        with pytest.raises(HTTPException) as caught:await service.perform(user,uuid4(),'evaluate',b'payload',timeout)
+        assert caught.value.detail['code']=='voice_provider_failed'
+        assert 'private' not in str(caught.value.detail)
+        assert cloud.calls[-1][1]['body']['status']=='failed'
+    asyncio.run(run())
+
+def test_exact_paraphrase_target_example_and_missing_target_claim(monkeypatch):
+    from app import voice
+    async def run():
+        service=VoiceService(config(),Cloud());user=CloudUser(str(uuid4()),'test')
+        async def saved(*args):return {'prompt':'結局家にいた','reference':'I ended up staying home.','target':'end up + -ing','forms':['end up'],'practice_type':'pattern'}
+        service.card_question=saved
+        class Client:
+            def __init__(self,**kwargs):self.responses=self;assert kwargs['max_retries']==0
+            async def __aenter__(self):return self
+            async def __aexit__(self,*args):pass
+            async def parse(self,**kwargs):
+                assert kwargs['store'] is False
+                return SimpleNamespace(status='completed',output_parsed=assessment(),usage=None)
+        monkeypatch.setattr(voice,'AsyncOpenAI',Client)
+        result=await service.evaluate(user,uuid4(),EvaluationInput(request_id=uuid4(),exercise_id='original',transcript='I stayed home in the end.'))
+        assert result['meaning']=='correct' and result['recommended_rating'] is None and result['target']=='uncertain'
+    asyncio.run(run())
+
+def test_routes_authenticate_and_check_pro_before_upload_or_provider(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    from app.cloud import SupabaseGateway
+    async def user(self,request):
+        if request.headers.get('Authorization')!='Bearer test':raise HTTPException(401)
+        return CloudUser(str(uuid4()),'test')
+    async def rpc(self,*args,**kwargs):return {'enabled':False}
+    monkeypatch.setattr(SupabaseGateway,'user',user);monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
+    client=TestClient(create_app(config()));path=f'/api/v1/cards/{uuid4()}/voice/transcriptions/{uuid4()}?exercise_id=original'
+    assert client.post(path,content=b'fake').status_code==401
+    assert client.post(path,headers={'Authorization':'Bearer test'},content=b'fake').status_code==403
+    assert client.get('/api/v1/review/voice/access',headers={'Authorization':'Bearer test'}).json()['enabled'] is False
+
+def test_empty_and_long_text_payloads_are_rejected_without_ai(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    from app.cloud import SupabaseGateway
+    async def user(self,request):return CloudUser(str(uuid4()),'test')
+    async def rpc(self,*args,**kwargs):return {'enabled':True}
+    monkeypatch.setattr(SupabaseGateway,'user',user);monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
+    client=TestClient(create_app(config()));path=f'/api/v1/cards/{uuid4()}/voice/evaluations'
+    for answer in ['', 'x'*501]:
+        assert client.post(path,json={'request_id':str(uuid4()),'exercise_id':'original','transcript':answer}).status_code==422
+    assert client.post(path,content=b'x'*4001).status_code==413
+
+def test_audio_bytes_limits_and_formats_are_checked_without_ai(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    from app.cloud import SupabaseGateway
+    async def user(self,request):return CloudUser(str(uuid4()),'test')
+    async def rpc(self,*args,**kwargs):return {'enabled':True}
+    monkeypatch.setattr(SupabaseGateway,'user',user);monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
+    client=TestClient(create_app(config()));path=f'/api/v1/cards/{uuid4()}/voice/transcriptions/{uuid4()}?exercise_id=original'
+    assert client.post(path,content=b'fake',headers={'Content-Type':'audio/mpeg'}).status_code==415
+    assert client.post(path,content=b'x'*1000001,headers={'Content-Type':'audio/wav'}).status_code==413
+    assert client.post(path,content=b'fake',headers={'Content-Type':'audio/wav'}).status_code==422

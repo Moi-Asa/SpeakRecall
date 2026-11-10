@@ -1,0 +1,37 @@
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SessionProvider } from "../lib/session";
+import { LibraryProvider } from "../lib/library";
+import { AppearanceProvider } from "../components/Appearance";
+import { colors } from "../components/ui";
+
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.background,
+    card: colors.surface,
+    text: colors.text,
+    border: colors.border,
+    primary: colors.text,
+  },
+};
+export default function RootLayout() {
+  return (
+    <SessionProvider>
+      <LibraryProvider>
+        <AppearanceProvider>
+          <ThemeProvider value={navigationTheme}>
+            <StatusBar style="light" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            />
+          </ThemeProvider>
+        </AppearanceProvider>
+      </LibraryProvider>
+    </SessionProvider>
+  );
+}

@@ -9,7 +9,7 @@ import shutil
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
-EXCLUDED={'.git','.venv','venv','env','node_modules','dist','dist-ssr','__pycache__','.pytest_cache','.mypy_cache','.ruff_cache','.vite','coverage','htmlcov','logs','backups','exports','github-upload'}
+EXCLUDED={'.git','.venv','venv','env','node_modules','dist','dist-ssr','__pycache__','.pytest_cache','.mypy_cache','.ruff_cache','.vite','coverage','htmlcov','logs','backups','exports','github-upload','.expo','.eas'}
 PATTERNS={
  'openai_key':r'\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}',
  'supabase_secret':r'\bsb_secret_[A-Za-z0-9_-]{15,}',
@@ -22,14 +22,18 @@ PATTERNS={
 
 def sensitive_path(path):
  p=Path(path);name=p.name.lower()
- return ((name.startswith('.env') and name!='.env.example') or name in {'.npmrc','.pypirc','.netrc'}
-         or p.suffix.lower() in {'.pem','.key','.p12','.pfx','.db','.sqlite','.sqlite3','.log','.jsonl'}
+ return ((name.startswith('.env') and name!='.env.example') or name in {'.npmrc','.pypirc','.netrc','credentials.json','expo-env.d.ts'}
+         or p.suffix.lower() in {'.pem','.key','.p12','.pfx','.p8','.mobileprovision','.db','.sqlite','.sqlite3','.log','.jsonl'}
          or any(part in EXCLUDED for part in p.parts))
 
 def candidate(path):
  if sensitive_path(path):return False
  p=Path(path);parts=p.parts
- if len(parts)==1:return p.suffix=='.md' or p.name in {'.gitignore','render.yaml','render-material-cron.yaml'}
+ if len(parts)==1:return p.suffix=='.md' or p.name in {'.gitignore','render.yaml','render-material-cron.yaml','.easignore'}
+ if parts[0]=='shared':return p.suffix in {'.ts','.md','.json'}
+ if parts[0]=='mobile':
+  if len(parts)==2:return p.suffix in {'.json','.ts','.cjs','.md'} or p.name in {'.gitignore','.easignore','.env.example'}
+  return len(parts)>2 and parts[1] in {'src','tests','assets'} and p.suffix in {'.ts','.tsx','.mjs','.cjs','.json','.png','.md'}
  if len(parts)>2 and parts[:2] in {('backend','app'),('backend','tests'),('frontend','src'),('frontend','public'),('frontend','tests')}:return True
  if parts[:2]==('scripts','evals') and p.suffix=='.json':return True
  if parts[0] in {'supabase','scripts'}:return p.suffix in {'.sql','.py','.md'}
@@ -39,7 +43,7 @@ def candidate(path):
 
 def known_secrets(root):
  values=[]
- for name in ('.env','.env.local','backend/.env','backend/.env.local','frontend/.env','frontend/.env.local'):
+ for name in ('.env','.env.local','backend/.env','backend/.env.local','frontend/.env','frontend/.env.local','mobile/.env','mobile/.env.local'):
   path=root/name
   if not path.is_file():continue
   for line in path.read_text(encoding='utf-8-sig').splitlines():

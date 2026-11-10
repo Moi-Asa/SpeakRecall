@@ -1,5 +1,42 @@
 # ASA-63 実装記録
 
+## 2026-11-10：iOSネイティブ版へ反映
+
+以下の旧Web版の記録は履歴です。最新のASA-63はExpo SDK 58によるApple純正Liquid Glass対応です。**コード反映・通常表示の検証と、ユーザーによるiPhone実機のLiquid Glassタブバー表示確認まで完了。実機スクリーンショット・VoiceOver等は未確認で、Issueの完了扱いにはしていません。**
+
+- iOSの3画面を `expo-router/native-tabs` へ移行。Review / Add Phrase / Phrasesだけを登録し、初期画面はReview。非iOSでは不透明の通常タブを表示。iOS 26以降のタブバー背景はOSが描画し、それ以前は標準タブバーを使用します。
+- 右上の学習記録・教材状態・アカウントに公式 `GlassView` とSF Symbolsを使用。本文・問題・入力欄は不透明。更新前のstreakは `flame`、更新済みは赤色の `flame.fill`。
+- 対応API・Liquid Glassデザインの可用性とReduce Transparencyを確認し、条件が不明／非対応／透明度を減らす設定なら不透明表示へ。設定の変更にも追従。Native Tabs自体はOSの表示・アクセシビリティ設定に従います。
+- Reduce Motionではシートのスライドをやめ、処理中表示も静止マークに変更。44pt以上の操作領域、VoiceOver用の操作名・busy・シートの閉じる操作を維持。文字の拡大を無効化していません。
+- Native Tabsの自動ScrollView補正を無効にし、`react-native-screens/experimental` のSafeAreaViewでシステムのタブバーを含む下端インセットを管理。上・左右は共通ヘッダー側が管理します。実際のiPhoneキーボードの挙動は要実機確認。
+- Reviewの日本語設問を主役にし、解答前は英文・対象構文を表示しない。既存の「まだ／言えた」、最大3問、2連続成功、習熟度別出題はそのまま。将来の音声回答用スペースだけを確保し、録音・AI評価は追加していません。
+- Addの入力はタブ切替で保持。Phrasesのメニューは練習・履歴・編集・削除を先に出し、教材の詳細は「教材を見る」から開きます。前へ／次へは追加していません。
+- 追加依存：SDK 58指定の `expo-symbols`、必須peerの `expo-font`。既存の `expo-glass-effect` を使用。秘密キー・API・DB・出題ロジックは変更していません。
+
+### 今回の検証
+
+- モバイル型チェック・15テスト成功。通常の学習14テストに加え、非対応プラットフォーム・API不足・透明度設定不明／有効時にガラスを強制しない条件を検証。
+- Expo Doctor 20/20、依存バージョン一致、npm audit 0。
+- iOS JavaScript/assetsの書き出し成功。IPAビルド・App Store審査の検証ではありません。
+- ブラウザの通常表示で320×568 / 393×852 / 768×1024を確認。小さい入力画面、タブ切替と入力保持、最下行シート、Escapeで元の行へのフォーカス復帰、Reviewの解答前非表示→模範英文＋2択を確認。本番カードの変更やAI呼び出しはしていません。
+- ブラウザにはiOSのLiquid Glassが描画されないため、ブラウザ画像を実機の証拠として扱っていません。
+- 画像・ログ：`exports/asa63-native/`。`*-web-fallback.png` は通常表示です。
+- バックアップ：`backups/asa63-native-20261110-133022/`。GitHubへのプッシュは未実施。
+
+### iPhoneで残る確認
+
+2026-11-10、ユーザーからExpo Goで下部3タブが「ガラス状に表示されている」と回答あり。iPhone実機のLiquid Glassタブバー表示を確認済みと記録します。
+
+右上の操作、Safe Area／キーボード、文字サイズ拡大、VoiceOver、透明度・動きを減らす設定の実機確認と、実機スクリーンショットの記録は残っています。ブラウザ画像で代用していません。
+
+実装の参照：[Expo Native Tabs](https://docs.expo.dev/router/advanced/native-tabs/)、[Expo GlassEffect](https://docs.expo.dev/versions/latest/sdk/glass-effect/)。
+
+### タブバー周辺が白くなる症状への修正
+
+実機でガラス表示の確認後、ユーザーから「もともとバーだった部分が白くなった」と報告。画面のViewだけをダークにし、ナビゲーションはデフォルトテーマだった点を修正しました。ルートをExpo RouterのThemeProvider＋DarkThemeで包み、3タブのcontentStyleにも背景色を指定。iOS 26以降ではタブバーのbackgroundColor指定だけでは反映されず、背後の背景が重要なためです。型チェック・15テスト成功。修正後、ユーザーから「暗い色になった」とiPhone実機での確認回答あり。
+
+---
+
 2026-11-09。ユーザーが独自部品の3画面案でReact実装することを承認。
 Apple公式素材は取り込まず、既存のReact構成へ反映。App Store向けのパッケージ化は別作業。
 

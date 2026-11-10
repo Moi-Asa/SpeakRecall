@@ -1,0 +1,367 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useSession } from "../lib/session";
+import { useLibrary } from "../lib/library";
+import { configReady, isExpoGo, supabase } from "../lib/supabase";
+import { googleLogin } from "../lib/googleLogin";
+import {
+  masteryCounts,
+  localLearningStats,
+} from "../../../shared/domain/learningStats";
+import type { LearningStats } from "../../../shared/domain/learningStats";
+import {
+  Button,
+  LinkButton,
+  Notice,
+  Sheet,
+  ui,
+  colors,
+} from "../components/ui";
+import type { ReactNode } from "react";
+import { ControlIcon } from "../components/ControlIcon";
+
+export default function NativeApp({ children }: { children: ReactNode }) {
+  const { session, ready, error: sessionError } = useSession(),
+    lib = useLibrary(),
+    [panel, setPanel] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const [remoteStats, setRemoteStats] = useState<{
+      owner: string;
+      stats: LearningStats;
+    } | null>(null),
+    [statsError, setStatsError] = useState("");
+  const locked = useRef(false),
+    counts = masteryCounts(lib.cards),
+    stats = lib.demo
+      ? localLearningStats(lib.cards)
+      : remoteStats?.owner === lib.owner
+        ? remoteStats.stats
+        : localLearningStats([]),
+    pending = lib.cards.filter((c) =>
+      ["pending", "processing"].includes(c.materialStatus ?? ""),
+    ),
+    failed = lib.cards.filter((c) => c.materialStatus === "failed");
+  const completed = lib.cards.reduce(
+    (n, c) => n + (c.completedSessions?.length ?? 0),
+    0,
+  );
+  useEffect(() => {
+    if (!lib.owner || lib.demo) return;
+    const owner = lib.owner,
+      controller = new AbortController();
+    setStatsError("");
+    void lib.api
+      .learningStats(controller.signal)
+      .then((stats) => {
+        if (!controller.signal.aborted) setRemoteStats({ owner, stats });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setStatsError(
+            "学習記録を取得できません。接続を確認して開き直してください。",
+          );
+      });
+    return () => controller.abort();
+  }, [lib.owner, lib.demo, panel, completed]);
+  async function run(task: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await task();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "操作を完了できませんでした。",
+      );
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+  const signedIn = !!session || lib.demo;
+  return (
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
+      <View style={styles.frame}>
+        <View style={styles.header}>
+          <Text style={styles.brand}>SpeakRecall</Text>
+          <View style={styles.icons}>
+            {signedIn && (
+              <>
+                <ControlIcon
+                  label="学習記録"
+                  name={stats.today_completed ? "flame.fill" : "flame"}
+                  fallback="♨"
+                  active={stats.today_completed}
+                  onPress={() => setPanel("stats")}
+                />
+                <ControlIcon
+                  label="教材の準備状況"
+                  name={
+                    failed.length
+                      ? "exclamationmark.circle"
+                      : pending.length
+                        ? "clock"
+                        : "checkmark"
+                  }
+                  fallback={failed.length ? "!" : pending.length ? "◌" : "✓"}
+                  badge={pending.length + failed.length}
+                  onPress={() => setPanel("materials")}
+                />
+              </>
+            )}
+            <ControlIcon
+              label="アカウント"
+              name="person.crop.circle"
+              fallback="◎"
+              onPress={() => setPanel("account")}
+            />
+          </View>
+        </View>
+        {!ready || (signedIn && !lib.ready) ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.text} />
+          </View>
+        ) : !signedIn ? (
+          <View style={styles.login}>
+            <Text style={ui.title}>言いたい言葉を、{"\n"}自分のものに。</Text>
+            <Text style={ui.text}>
+              フレーズを保存して、声に出して練習しましょう。
+            </Text>
+            <Button
+              label="Googleでログイン"
+              disabled={!configReady || isExpoGo || Platform.OS === "web"}
+              loading={busy}
+              onPress={() => {
+                void run(googleLogin);
+              }}
+            />
+            {(isExpoGo || Platform.OS === "web") && (
+              <Text style={ui.note}>
+                Googleログインは開発ビルドで利用します。今はデモで学習画面を試せます。
+              </Text>
+            )}
+            <Button
+              quiet
+              label="デモで試す"
+              onPress={() => {
+                lib.enterDemo();
+              }}
+            />
+            <Notice message={error || sessionError} />
+          </View>
+        ) : (
+          <>
+            {lib.demo && (
+              <Text style={styles.demo}>DEMO · この端末だけに保存</Text>
+            )}
+            {Boolean(lib.error) && (
+              <View>
+                <Notice message={lib.error} />
+                <LinkButton
+                  label="接続を再確認"
+                  onPress={() => {
+                    void lib.refresh();
+                  }}
+                />
+              </View>
+            )}
+            <View key={lib.owner} style={styles.body}>
+              {children}
+            </View>
+          </>
+        )}
+        <Sheet
+          visible={panel === "account"}
+          title="アカウント"
+          onClose={() => setPanel("")}
+        >
+          <Text style={ui.text}>
+            {session?.user.email ??
+              (lib.demo ? "デモアカウント" : "ログインしていません")}
+          </Text>
+          {lib.usage && (
+            <Text style={ui.note}>
+              {Math.max(0, lib.usage.limit - lib.usage.used)} generations left
+            </Text>
+          )}
+          <LinkButton label="使い方" onPress={() => setPanel("tutorial")} />
+          <LinkButton
+            label="接続を確認"
+            onPress={() => {
+              setPanel("");
+              router.push("/diagnostics");
+            }}
+          />
+          {signedIn && (
+            <Button
+              quiet
+              label={lib.demo ? "デモを終了" : "ログアウト"}
+              loading={busy}
+              onPress={() => {
+                void run(async () => {
+                  if (lib.demo) lib.leaveDemo();
+                  else {
+                    const result = await supabase!.auth.signOut({
+                      scope: "local",
+                    });
+                    if (result.error)
+                      throw Error("ログアウトできませんでした。");
+                  }
+                  setPanel("");
+                  router.replace("/");
+                });
+              }}
+            />
+          )}
+          <Notice message={error} />
+        </Sheet>
+        <Sheet
+          visible={panel === "tutorial"}
+          title="使い方"
+          onClose={() => setPanel("")}
+        >
+          <Text style={ui.text}>
+            Add
+            Phraseで日本語と英語を保存します。Reviewでは問題を見て声に出し、答えを確認して「まだ」「言えた」を選びます。1フレーズ最大3問です。
+          </Text>
+          <Text style={ui.text}>
+            Phrasesでは検索・個別練習・編集・削除と学習履歴の確認ができます。
+          </Text>
+          {lib.demo && (
+            <Text style={ui.note}>
+              デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。
+            </Text>
+          )}
+        </Sheet>
+        <Sheet
+          visible={panel === "materials"}
+          title="教材"
+          onClose={() => setPanel("")}
+        >
+          <Text style={ui.text}>
+            {pending.length} preparing · {failed.length} failed
+          </Text>
+          {[...pending, ...failed].map((card) => (
+            <View key={card.id} style={ui.card}>
+              <Text style={ui.text}>{card.japanese}</Text>
+              <Text style={ui.note}>
+                {card.materialStatus === "failed"
+                  ? "準備できませんでした。Phrasesから再試行できます。"
+                  : "準備中 · 元のフレーズは練習できます。"}
+              </Text>
+            </View>
+          ))}
+          {pending.length + failed.length === 0 && (
+            <Text style={ui.note}>準備中の教材はありません。</Text>
+          )}
+          <Button
+            quiet
+            label="状態を更新"
+            loading={busy}
+            onPress={() => {
+              void run(lib.refresh);
+            }}
+          />
+        </Sheet>
+        <Sheet
+          visible={panel === "stats"}
+          title="学習記録"
+          onClose={() => setPanel("")}
+        >
+          <Notice message={statsError} />
+          {!lib.demo && remoteStats?.owner !== lib.owner ? (
+            <ActivityIndicator color={colors.text} />
+          ) : (
+            <>
+              <Text style={ui.title}>{stats.current_streak} day streak</Text>
+              <Text style={ui.note}>
+                {lib.demo ? "この端末の記録" : "保存済みの学習履歴"} ·{" "}
+                {stats.today_completed
+                  ? "今日は学習済み"
+                  : "今日の学習を始めましょう"}
+              </Text>
+            </>
+          )}
+          {(Object.keys(counts) as (keyof typeof counts)[]).map(
+            (name, index) => (
+              <View key={name} style={{ gap: 6 }}>
+                <View style={ui.row}>
+                  <Text style={ui.text}>{name}</Text>
+                  <Text style={ui.note}>{counts[name]}</Text>
+                </View>
+                <View style={styles.track}>
+                  <View
+                    style={{
+                      height: 7,
+                      width: `${lib.cards.length ? (100 * counts[name]) / lib.cards.length : 0}%`,
+                      backgroundColor: [
+                        "#777780",
+                        "#f6bd60",
+                        "#85b7ef",
+                        "#85c7a1",
+                      ][index],
+                    }}
+                  />
+                </View>
+              </View>
+            ),
+          )}
+          <Text style={ui.note}>
+            最長 {stats.longest_streak} 日 · 学習した日 {stats.active_days} 日
+          </Text>
+        </Sheet>
+      </View>
+    </SafeAreaView>
+  );
+}
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  frame: { flex: 1, width: "100%", alignSelf: "center" },
+  header: {
+    minHeight: 58,
+    width: "100%",
+    maxWidth: 940,
+    alignSelf: "center",
+    paddingHorizontal: 20,
+    gap: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  brand: { fontSize: 19, flexShrink: 1, fontWeight: "700", color: colors.text },
+  icons: { flexDirection: "row", gap: 6 },
+  body: { flex: 1 },
+  login: {
+    flex: 1,
+    justifyContent: "center",
+    gap: 24,
+    padding: 24,
+    width: "100%",
+    maxWidth: 700,
+    alignSelf: "center",
+  },
+  center: { flex: 1, justifyContent: "center" },
+  demo: {
+    paddingHorizontal: 20,
+    color: colors.muted,
+    fontSize: 10,
+    letterSpacing: 1,
+    paddingVertical: 2,
+  },
+  track: {
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.border,
+    overflow: "hidden",
+  },
+});

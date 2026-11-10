@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     openai_materials_reasoning_effort: Literal['none','low','medium','high','xhigh','max'] = 'none'
     ai_timeout_seconds: float = Field(default=20, ge=1, le=60)
     ai_requests_per_hour: int = Field(default=30, ge=1, le=10000)
+    voice_enabled: bool = False
+    voice_monthly_budget_microusd: int = Field(default=0,ge=0,le=1000000000)
+    openai_transcription_model: Literal['gpt-transcribe'] = 'gpt-transcribe'
+    openai_voice_evaluation_model: Literal['gpt-6-luna'] = 'gpt-6-luna'
 
     def ai_route(self, *, materials: bool) -> tuple[str,str]:
         if materials:return self.openai_materials_model,self.openai_materials_reasoning_effort

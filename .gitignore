@@ -39,3 +39,11 @@
 /frontend/*.jpg
 /frontend/*.webp
 /backend/*.png
+
+**/.expo/
+**/.eas/
+**/*.p8
+**/*.mobileprovision
+**/credentials.json
+/mobile/ios/
+/mobile/android/

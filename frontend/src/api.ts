@@ -1,19 +1,7 @@
-import type {ExpressionInsight, SavedExpressionInsight} from './expressionInsight'
-import type {QuestionMetadata} from './grammar'
+export * from '../../shared/domain/apiTypes.ts'
+import type {HealthResponse,PhraseSuggestion,LearningChoice,ClassificationProposal,ExpressionSuggestions,PracticeType} from '../../shared/domain/apiTypes.ts'
 import {sessionHeaders} from './session.ts'
-import type { PracticeType, LegacyPracticeType } from './practiceTypes'
-export type { PracticeType } from './practiceTypes'
-import { distinctVariations, hasValidLearningReferences } from './variationValidation.ts'
-export type HealthResponse = { status: 'healthy'; service: 'speakrecall-api' }
-export type SentencePractice = { prompt: string; reference: string }
-export type VariationPractice = SentencePractice & QuestionMetadata & { structure: string;category?:'application'|null }
-export type ConversationPractice = SentencePractice & QuestionMetadata & { context: string; partner: string;category?:'conversation'|null }
-
-export type PhraseSuggestion = { exerciseVersion?:2|null; expressionInsight?: SavedExpressionInsight; english: string; explanation: string; target_structure: string; sentence_practice: SentencePractice; conversation_practice: ConversationPractice; variations?: VariationPractice[]; conversations?: ConversationPractice[]; practice_type?: LegacyPracticeType; target_forms?: string[] }
-export type LearningChoice={practiceType:PracticeType;targetExpression:string;replaceablePart:string}
-export type ClassificationProposal=LearningChoice&{explanation:string;example:string}
-export type ExpressionOption = { insight?: ExpressionInsight|null; english: string; explanation: string }
-export type ExpressionSuggestions = { main: ExpressionOption; alternatives: ExpressionOption[] }
+import {distinctVariations,hasValidLearningReferences} from './variationValidation.ts'
 const errors: Record<string, string> = {
   monthly_quota: '今月のAIカード枠を使い切りました。Manual登録と復習は利用できます。',
   cloud_not_configured: 'Supabaseの設定が必要です。手動登録はローカルモードで利用できます。',

@@ -38,6 +38,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,
         allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Accept','Content-Type','Authorization','X-Generation-Id'])
     cloud=SupabaseGateway(settings)
+    from app.voice import register_voice_routes
+    register_voice_routes(app,settings,cloud)
     app.add_middleware(GZipMiddleware,minimum_size=1000)
     limiter=UsageLimiter(settings.ai_requests_per_hour)
 
