@@ -27,3 +27,7 @@ export function applyVoiceRating(
     practicedAt,
   });
 }
+
+export function voiceGradeColor(label: string): string | undefined {
+  return ({ Perfect: '#4ade80', Good: '#facc15', Bad: '#f87171' } as Record<string, string>)[label];
+}

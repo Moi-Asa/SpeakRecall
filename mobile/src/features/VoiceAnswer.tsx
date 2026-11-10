@@ -16,6 +16,7 @@ import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
 import { ControlIcon } from "../components/ControlIcon";
 import type { BinaryRating } from "../../../shared/domain/practiceModel";
 import type { VoiceAccess, VoiceAssessment } from "../../../shared/voice";
+import { voiceGradeColor } from "../../../shared/voice";
 
 const recording = {
   ...RecordingPresets.HIGH_QUALITY,
@@ -335,7 +336,7 @@ export default function VoiceAnswer({
             )}
             {result && (
               <>
-                <Text style={ui.section}>AI: {result.label}</Text>
+                <Text style={[ui.section, { color: voiceGradeColor(result.label) }]}>AI: {result.label}</Text>
                 <Text style={ui.note}>
                   意味:{" "}
                   {result.meaning === "correct"
