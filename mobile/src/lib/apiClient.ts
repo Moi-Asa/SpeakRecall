@@ -92,7 +92,7 @@ export function createNativeApi(
           voice_provider_failed:
             "音声・AI評価を完了できません。再試行するか通常の復習へ戻れます。",
           invalid_audio:
-            "録音を確認できません。30秒以内で録音し直してください。",
+            "録音を確認できません。15秒以内で録音し直してください。",
           monthly_quota:
             "今月のAI枠を使い切りました。手動登録と復習は利用できます。",
           regeneration_limit: "この教材の再試行上限に達しました。",

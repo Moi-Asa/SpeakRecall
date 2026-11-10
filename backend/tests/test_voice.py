@@ -14,7 +14,7 @@ from app.voice import Assessment,EvaluationInput,VoiceService,CompactAssessment,
 def config():return Settings(_env_file=None,voice_enabled=True,voice_monthly_budget_microusd=1000000,openai_api_key='test')
 def wav(seconds=1,rate=16000):
     value=io.BytesIO()
-    with wave.open(value,'wb') as audio:audio.setnchannels(1);audio.setsampwidth(2);audio.setframerate(rate);audio.writeframes(b'\0\0'*int(seconds*rate))
+    with wave.open(value,'wb') as audio:audio.setnchannels(1);audio.setsampwidth(2);audio.setframerate(rate);audio.writeframes(b'\xe8\x03'*int(seconds*rate))
     return value.getvalue()
 def assessment(**values):return Assessment(meaning='correct',grammar='correct',target='used',confidence='high',feedback='自然に言えています。',**values)
 
@@ -177,3 +177,17 @@ def test_target_reconciliation_never_overrides_meaning_or_grammar(answer,form,ki
     q={'target':form,'forms':[form],'practice_type':kind}
     value=CompactAssessment(m=codes[0],g=codes[1],t=codes[2]).expand()
     assert outcome(reconcile_target(value,q,answer))['label']==label
+
+def test_fifteen_second_cap_and_silent_edges_are_not_sent():
+    assert wav_seconds(wav(15))==15
+    with pytest.raises(HTTPException):wav_seconds(wav(15.01))
+    source=io.BytesIO()
+    with wave.open(source,'wb') as audio:
+        audio.setnchannels(1);audio.setsampwidth(2);audio.setframerate(16000)
+        audio.writeframes(b'\0\0'*16000+b'\xe8\x03'*16000+b'\0\0'*16000)
+    trimmed,seconds=canonical_audio(source.getvalue())
+    assert 1.2<seconds<1.4 and len(trimmed)<len(source.getvalue())
+    silent=io.BytesIO()
+    with wave.open(silent,'wb') as audio:
+        audio.setnchannels(1);audio.setsampwidth(2);audio.setframerate(16000);audio.writeframes(b'\0\0'*16000)
+    with pytest.raises(HTTPException):canonical_audio(silent.getvalue())

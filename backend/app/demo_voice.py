@@ -63,7 +63,7 @@ def register_demo_voice(app, settings, cloud):
     @app.get('/api/v1/demo/voice/access')
     async def access(request: Request):
         actor(request)
-        return {'enabled':True,'reason':None,'max_seconds':30,'daily_operations':6}
+        return {'enabled':True,'reason':None,'max_seconds':15,'daily_operations':6}
 
     @app.post('/api/v1/demo/voice/transcriptions/{request_id}')
     async def transcribe(request_id: UUID, request: Request):

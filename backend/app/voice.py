@@ -1,5 +1,7 @@
 """Bounded Review voice assistance. No audio or transcript is persisted."""
 import asyncio
+import array
+import math
 import hashlib
 import io
 import json
@@ -16,8 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.phrases import failure
 from app.target_matching import matches_target
 
-MAX_AUDIO_SECONDS=30
-MAX_AUDIO_BYTES=1000000
+MAX_AUDIO_SECONDS=15
+MAX_AUDIO_BYTES=500000
 RESERVE_MICROUSD=10000  # Conservative $0.01 ceiling per bounded provider operation.
 
 class EvaluationInput(BaseModel):
@@ -80,12 +82,22 @@ def wav_seconds(data:bytes)->float:
             if not .3<=seconds<=MAX_AUDIO_SECONDS:raise ValueError()
             return seconds
     except (wave.Error,EOFError,ValueError,ZeroDivisionError):
-        raise failure(422,'invalid_audio','30秒以内の音声を録音し直してください。') from None
+        raise failure(422,'invalid_audio','15秒以内の音声を録音し直してください。') from None
 
 def canonical_audio(data:bytes):
     seconds=wav_seconds(data)
     # Strip metadata and trailing payloads: the provider only receives validated PCM frames.
     with wave.open(io.BytesIO(data),'rb') as source:frames=source.readframes(source.getnframes())
+    # Trim quiet edges with a 150ms safety margin; do not alter internal pauses.
+    samples=array.array('h');samples.frombytes(frames)
+    if __import__('sys').byteorder!='little':samples.byteswap()
+    step=320
+    voiced=[offset for offset in range(0,len(samples),step)
+            if math.sqrt(sum(value*value for value in samples[offset:offset+step])/len(samples[offset:offset+step]))>=160]
+    if not voiced:raise failure(422,'invalid_audio','音声が聞き取れません。もう一度録音してください。')
+    first=max(0,voiced[0]-2400);last=min(len(samples),voiced[-1]+step+2400)
+    if last-first<4800:last=min(len(samples),first+4800);first=max(0,last-4800)
+    frames=frames[first*2:last*2];seconds=len(frames)/32000
     output=io.BytesIO()
     with wave.open(output,'wb') as target:
         target.setnchannels(1);target.setsampwidth(2);target.setframerate(16000);target.writeframes(frames)

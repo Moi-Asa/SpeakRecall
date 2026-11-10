@@ -1,0 +1,53 @@
+import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
+export class DeviceSpeechCapture {
+  private subscriptions: {remove:()=>void}[] = [];
+  private limit?: ReturnType<typeof setTimeout>;
+  private grace?: ReturnType<typeof setTimeout>;
+  private cancelled = false;
+  private done = false;
+  private stopping = false;
+  private text = '';
+  private lastVoice = 0;
+  private module:ExpoSpeechRecognitionModuleType;
+  private completed:(text:string)=>void;
+  private failed:(message:string)=>void;
+  constructor(module:ExpoSpeechRecognitionModuleType,completed:(text:string)=>void,failed:(message:string)=>void){this.module=module;this.completed=completed;this.failed=failed;}
+  async start() {
+    const permission = await this.module.requestPermissionsAsync();
+    if (this.cancelled) return;
+    if (!permission.granted) throw Error('音声認識の許可が必要です。設定を確認してください。');
+    this.subscriptions = [
+      this.module.addListener('result', event => {this.text = event.results[0]?.transcript ?? this.text;}),
+      this.module.addListener('end', () => this.complete()),
+      this.module.addListener('error', () => {
+        if (this.cancelled || this.done) return;
+        this.done = true; this.cleanup(); this.module.abort();
+        this.failed('端末内で認識できませんでした。録音し直すか、クラウド認識を選んでください。');
+      }),
+      this.module.addListener('volumechange', event => {
+        if (event.value > 0) this.lastVoice = Date.now();
+        else if (this.lastVoice && Date.now()-this.lastVoice >= 2000) this.stop();
+      }),
+    ];
+    this.module.start({lang:'en-US',requiresOnDeviceRecognition:true,interimResults:true,
+      continuous:true,recordingOptions:{persist:false},volumeChangeEventOptions:{enabled:true,intervalMillis:100}});
+    this.limit = setTimeout(()=>this.stop(),14500);
+  }
+  stop() {
+    if (this.stopping || this.cancelled || this.done) return;
+    this.stopping=true; clearTimeout(this.limit); this.module.stop();
+    if(this.done)return;
+    this.grace=setTimeout(()=>{this.complete();this.module.abort();},2000);
+  }
+  private complete() {
+    if (this.cancelled || this.done) return;
+    this.done=true;this.cleanup();
+    const text=this.text.trim().slice(0,500);this.text='';
+    if(text)this.completed(text);else this.failed('英語を認識できませんでした。もう一度お試しください。');
+  }
+  private cleanup() {
+    clearTimeout(this.limit);clearTimeout(this.grace);
+    this.subscriptions.forEach(sub=>sub.remove());this.subscriptions=[];
+  }
+  cancel() {this.cancelled=true;this.cleanup();this.text='';this.module.abort();}
+}

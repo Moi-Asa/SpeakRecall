@@ -1,5 +1,5 @@
 export function pcmWave(samples:Float32Array):ArrayBuffer{
- if(samples.length<4800||samples.length>480000)throw Error('録音は0.3〜30秒にしてください。')
+ if(samples.length<4800||samples.length>240000)throw Error('録音は0.3〜15秒にしてください。')
  const buffer=new ArrayBuffer(44+samples.length*2),view=new DataView(buffer)
  const ascii=(offset:number,text:string)=>{for(let i=0;i<text.length;i++)view.setUint8(offset+i,text.charCodeAt(i))}
  ascii(0,'RIFF');view.setUint32(4,buffer.byteLength-8,true);ascii(8,'WAVE');ascii(12,'fmt ')
@@ -15,7 +15,7 @@ export async function recordingWave(blob:Blob):Promise<ArrayBuffer>{
  const context=new AudioContext()
  try{
   const decoded=await context.decodeAudioData(await blob.arrayBuffer())
-  if(decoded.duration<.3||decoded.duration>30)throw Error('録音は0.3〜30秒にしてください。')
+  if(decoded.duration<.3||decoded.duration>15)throw Error('録音は0.3〜15秒にしてください。')
   const offline=new OfflineAudioContext(1,Math.round(decoded.duration*16000),16000)
   const source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start()
   return pcmWave((await offline.startRendering()).getChannelData(0))
@@ -37,6 +37,8 @@ export class BrowserCapture{
  private bytes=0
  private cancelled=false
  private timer:ReturnType<typeof setTimeout>|undefined
+ private meter:ReturnType<typeof setInterval>|undefined
+ private context:AudioContext|null=null
  private resolve!:(blob:Blob)=>void
  private reject!:(cause:Error)=>void
  private complete:Promise<Blob>
@@ -65,12 +67,22 @@ export class BrowserCapture{
     if(this.cancelled)return
     this.resolve(new Blob(this.chunks,{type:recorder.mimeType}));this.chunks=[];this.stopped()
    }
-   recorder.start(100);this.timer=setTimeout(()=>this.stop(),29500)
+   recorder.start(100);
+   if(typeof AudioContext!=='undefined'){
+    try{
+     const context=new AudioContext();this.context=context;void context.resume().catch(()=>{});
+     const analyser=context.createAnalyser();analyser.fftSize=1024;context.createMediaStreamSource(stream).connect(analyser);
+     const samples=new Float32Array(analyser.fftSize);let lastSound=0;
+     this.meter=setInterval(()=>{analyser.getFloatTimeDomainData(samples);let power=0;for(const sample of samples)power+=sample*sample;
+      if(Math.sqrt(power/samples.length)>.01)lastSound=Date.now();else if(lastSound&&Date.now()-lastSound>=2000)this.stop();},100);
+    }catch{/* The hard recording cap still applies if metering is unavailable. */}
+   }
+   this.timer=setTimeout(()=>this.stop(),14500)
   }catch(cause){this.cancel();throw cause}
  }
  stop(){if(this.recorder?.state==='recording'||this.recorder?.state==='paused')this.recorder.stop()}
  finish(){this.stop();return this.complete}
- private releaseTracks(){this.stream?.getTracks().forEach(track=>track.stop());this.stream=null}
+ private releaseTracks(){clearInterval(this.meter);void this.context?.close().catch(()=>{});this.context=null;this.stream?.getTracks().forEach(track=>track.stop());this.stream=null}
  private fail(cause:Error){this.cancel();this.failed(cause)}
  cancel(){
   this.cancelled=true;clearTimeout(this.timer)

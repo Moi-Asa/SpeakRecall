@@ -32,7 +32,14 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "英語の回答を音声認識するためマイクを使用します。",
+          "speechRecognitionPermission": "英語の回答を端末内で文字起こしします。"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

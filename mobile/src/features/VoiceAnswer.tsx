@@ -7,6 +7,7 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
+  useAudioRecorderState,
 } from "expo-audio";
 import { File } from "expo-file-system";
 import * as Crypto from "expo-crypto";
@@ -18,8 +19,11 @@ import type { BinaryRating } from "../../../shared/domain/practiceModel";
 import type { VoiceAccess, VoiceAssessment, DemoVoiceQuestion } from "../../../shared/voice";
 import { voiceGradeColor } from "../../../shared/voice";
 
+import {deviceSpeechModule,DeviceSpeechCapture} from '../lib/onDeviceSpeech';
+
 const recording = {
   ...RecordingPresets.HIGH_QUALITY,
+  isMeteringEnabled: true,
   extension: ".wav",
   sampleRate: 16000,
   numberOfChannels: 1,
@@ -50,6 +54,13 @@ export default function VoiceAnswer({
   const lib = useLibrary(),
     focused = useIsFocused(),
     recorder = useAudioRecorder(recording);
+  const recorderState=useAudioRecorderState(recorder,100);
+  const lastSound=useRef(0);
+  useEffect(()=>{
+    if(!capture.current||deviceCapture.current||!recorderState.isRecording)return;
+    if((recorderState.metering??-160)>-40)lastSound.current=Date.now();
+    else if(lastSound.current&&Date.now()-lastSound.current>=2000)void finish();
+  },[recorderState.metering,recorderState.isRecording,recorderState.durationMillis]);
   const [access, setAccess] = useState<VoiceAccess | null>(null),
     [open, setOpen] = useState(false),
     [phase, setPhase] = useState("idle"),
@@ -61,6 +72,7 @@ export default function VoiceAnswer({
     active = useRef(true),
     locked = useRef(false),
     capture = useRef(false),
+    deviceCapture=useRef<DeviceSpeechCapture|null>(null),
     timer = useRef<ReturnType<typeof setTimeout> | null>(null),
     request = useRef<AbortController | null>(null),
     file = useRef<string | null>(null),
@@ -79,6 +91,7 @@ export default function VoiceAnswer({
   async function cancel() {
     epoch.current++;
     capture.current = false;
+    deviceCapture.current?.cancel();deviceCapture.current=null;
     request.current?.abort();
     if (timer.current) clearTimeout(timer.current);
     try {
@@ -120,6 +133,7 @@ export default function VoiceAnswer({
       await task();
     } catch (cause) {
       capture.current = false;
+      deviceCapture.current?.cancel();deviceCapture.current=null;
       try {
         if (callbacks.current.recorder.isRecording)
           await callbacks.current.recorder.stop();
@@ -152,6 +166,7 @@ export default function VoiceAnswer({
     });
   }
   async function finish() {
+    if(deviceCapture.current){deviceCapture.current.stop();return;}
     if (!capture.current || locked.current) return;
     capture.current = false;
     if (timer.current) clearTimeout(timer.current);
@@ -182,7 +197,7 @@ export default function VoiceAnswer({
       }
     });
   }
-  async function start() {
+  async function start(cloud=false) {
     await run(async () => {
       const generation = epoch.current;
       setText("");
@@ -192,6 +207,20 @@ export default function VoiceAnswer({
         throw Error("音声回答はiPhoneで利用してください。");
       if (!access?.enabled || !lib.canWrite)
         throw Error("音声の利用権限と接続を確認してください。");
+      const module=cloud?null:deviceSpeechModule();
+      if(module){
+        const finishLocal=(value:string)=>{
+          if(!active.current||generation!==epoch.current)return;
+          deviceCapture.current=null;capture.current=false;setText(value);setPhase('idle');id.current=Crypto.randomUUID();
+        };
+        const local=new DeviceSpeechCapture(module,finishLocal,message=>{
+          if(!active.current||generation!==epoch.current)return;
+          deviceCapture.current=null;capture.current=false;setError(message);setPhase('idle');
+        });
+        deviceCapture.current=local;await local.start();
+        if(!active.current||generation!==epoch.current){local.cancel();return;}
+        capture.current=true;return;
+      }
       const permission = await requestRecordingPermissionsAsync();
       if (!active.current || generation !== epoch.current) return;
       if (!permission.granted) {
@@ -211,12 +240,13 @@ export default function VoiceAnswer({
         return;
       }
       id.current = Crypto.randomUUID();
-      recorder.record({ forDuration: 29.5 });
+      lastSound.current=0;
+      recorder.record({ forDuration: 14.5 });
       capture.current = true;
       setPhase("recording");
       timer.current = setTimeout(() => {
         void finish();
-      }, 30000);
+      }, 15000);
     });
     if (capture.current) setPhase("recording");
   }
@@ -262,7 +292,7 @@ export default function VoiceAnswer({
         }}
       >
         <Text style={ui.note}>
-          音声はOpenAIへ送信します。端末の録音は処理後に削除。転写・評価は再送対策でサーバーのメモリに最大15分保持し、永続保存しません。OpenAI側の保持は同社の方針に従います。履歴には自己評価だけを保存します。
+          対応する開発ビルドでは端末内で英語を認識し、録音を送信しません。Expo Goやクラウド認識では音声をOpenAIへ送信し、録音は処理後に削除。転写・評価は再送対策でサーバーのメモリに最大15分保持し、永続保存しません。OpenAI側の保持は同社の方針に従います。履歴には自己評価だけを保存します。
         </Text>
         <LinkButton
           label="データの取り扱い（OpenAI）"
@@ -284,10 +314,11 @@ export default function VoiceAnswer({
                 }}
               />
             )}
+            {!busy && phase!=="recording" && deviceSpeechModule() && <LinkButton label="クラウド認識で録音（利用枠を使用）" disabled={disabled} onPress={()=>{void start(true);}}/>}
             {phase === "recording" && (
               <>
                 <Text accessibilityLiveRegion="polite" style={ui.text}>
-                  録音中 · 最大30秒
+                  録音中 · 最大15秒
                 </Text>
                 <Button
                   label="録音を終了して文字起こし"
