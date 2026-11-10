@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Linking, Platform, Text, View } from "react-native";
 import {
@@ -51,6 +52,7 @@ export default function VoiceAnswer({
   disabled: boolean;
   onRate: (rating: BinaryRating) => void;
 }) {
+ useUiLanguage();
   const lib = useLibrary(),
     focused = useIsFocused(),
     recorder = useAudioRecorder(recording);
@@ -278,7 +280,7 @@ export default function VoiceAnswer({
           disabled={disabled}
           name="mic"
           fallback="♩"
-          label={lib.demo ? "音声で回答 · デモ" : "音声で回答 · Pro"}
+          label={lib.demo ? t("音声で回答 · デモ") : t("音声で回答 · Pro")}
           onPress={() => {
             if (!disabled) void show();
           }}
@@ -286,16 +288,15 @@ export default function VoiceAnswer({
       </View>
       <Sheet
         visible={open}
-        title="音声で回答"
+        title={t("音声で回答")}
         onClose={() => {
           void cancel();
         }}
       >
         <Text style={ui.note}>
-          対応するiOSアプリ版では端末内で英語を認識し、録音を送信しません。Expo Goやクラウド認識では音声をOpenAIへ送信し、録音は処理後に削除。転写・評価は再送対策でサーバーのメモリに最大15分保持し、永続保存しません。OpenAI側の保持は同社の方針に従います。履歴には自己評価だけを保存します。
-        </Text>
+          {t("対応するiOSアプリ版では端末内で英語を認識し、録音を送信しません。Expo Goやクラウド認識では音声をOpenAIへ送信し、録音は処理後に削除。転写・評価は再送対策でサーバーのメモリに最大15分保持し、永続保存しません。OpenAI側の保持は同社の方針に従います。履歴には自己評価だけを保存します。")}</Text>
         <LinkButton
-          label="データの取り扱い（OpenAI）"
+          label={t("データの取り扱い（OpenAI）")}
           onPress={() => {
             void Linking.openURL(
               "https://developers.openai.com/api/docs/guides/your-data",
@@ -306,7 +307,7 @@ export default function VoiceAnswer({
           <>
             {!text && phase !== "recording" && (
               <Button
-                label="録音を開始"
+                label={t("録音を開始")}
                 loading={busy}
                 disabled={disabled || busy}
                 onPress={() => {
@@ -314,14 +315,13 @@ export default function VoiceAnswer({
                 }}
               />
             )}
-            {!busy && phase!=="recording" && deviceSpeechModule() && <LinkButton label="クラウド認識で録音（利用枠を使用）" disabled={disabled} onPress={()=>{void start(true);}}/>}
+            {!busy && phase!=="recording" && deviceSpeechModule() && <LinkButton label={t("クラウド認識で録音（利用枠を使用）")} disabled={disabled} onPress={()=>{void start(true);}}/>}
             {phase === "recording" && (
               <>
                 <Text accessibilityLiveRegion="polite" style={ui.text}>
-                  録音中 · 最大15秒
-                </Text>
+                  {t("録音中 · 最大15秒")}</Text>
                 <Button
-                  label="録音を終了して文字起こし"
+                  label={t("録音を終了して文字起こし")}
                   onPress={() => {
                     void finish();
                   }}
@@ -330,13 +330,12 @@ export default function VoiceAnswer({
             )}
             {phase === "transcribing" && (
               <Text accessibilityLiveRegion="polite" style={ui.note}>
-                送信・文字起こし中…
-              </Text>
+                {t("送信・文字起こし中…")}</Text>
             )}
             {text && (
               <>
                 <Field
-                  label="認識した英文 · 誤認識があれば修正"
+                  label={t("認識した英文 · 誤認識があれば修正")}
                   maxLength={500}
                   value={text}
                   editable={!busy}
@@ -347,7 +346,7 @@ export default function VoiceAnswer({
                   }}
                 />
                 <Button
-                  label="この英文を評価"
+                  label={t("この英文を評価")}
                   loading={phase === "evaluating"}
                   disabled={busy || !text.trim()}
                   onPress={() => {
@@ -355,7 +354,7 @@ export default function VoiceAnswer({
                   }}
                 />
                 <LinkButton
-                  label="録音し直す"
+                  label={t("録音し直す")}
                   disabled={busy}
                   onPress={() => {
                     void start();
@@ -363,41 +362,41 @@ export default function VoiceAnswer({
                 />
               </>
             )}
-            {lib.demo && <Text style={ui.note}>デモは同じ接続元で1日6処理まで（文字起こし＋評価で2処理）。回数制限に匿名化した接続元識別子を使います。</Text>}
+            {lib.demo && <Text style={ui.note}>{t("デモは同じ接続元で1日6処理まで（文字起こし＋評価で2処理）。回数制限に匿名化した接続元識別子を使います。")}</Text>}
             {result && (
               <>
-                <Text style={[ui.section, { color: voiceGradeColor(result.label) }]}>AI: {result.label}</Text>
+                <Text style={[ui.section, { color: voiceGradeColor(result.label) }]}>AI: {t(result.label)}</Text>
                 <Text style={ui.note}>
-                  意味:{" "}
+                  {t("意味:")}{" "}
                   {result.meaning === "correct"
                     ? "OK"
                     : result.meaning === "incorrect"
-                      ? "要確認"
-                      : "判断不能"}{" "}
-                  · 文法:{" "}
+                      ? t("要確認")
+                      : t("判断不能")}{" "}
+                  {t("· 文法:")}{" "}
                   {result.grammar === "correct"
                     ? "OK"
                     : result.grammar === "needs_work"
-                      ? "もう一歩"
-                      : "判断不能"}{" "}
-                  · 対象表現:{" "}
+                      ? t("もう一歩")
+                      : t("判断不能")}{" "}
+                  {t("· 対象表現:")}{" "}
                   {result.target === "used"
-                    ? "使えている"
+                    ? t("使えている")
                     : result.target === "missing"
-                      ? "未使用"
+                      ? t("未使用")
                       : result.target === "not_required"
-                        ? "指定なし"
-                        : "判断不能"}
+                        ? t("指定なし")
+                        : t("判断不能")}
                 </Text>
-                <Text style={ui.text}>{result.feedback}</Text>
+                <Text style={ui.text}>{t(result.feedback)}</Text>
                 <Text style={ui.note}>
                   {result.recommended_rating === null
-                    ? "AIでは確定しません。自分で選ぶか、通常の復習へ戻れます。"
-                    : "提案は変更できます。結果を選ぶと履歴を保存します。"}
+                    ? t("AIでは確定しません。自分で選ぶか、通常の復習へ戻れます。")
+                    : t("提案は変更できます。結果を選ぶと履歴を保存します。")}
                 </Text>
                 <Button
                   quiet={result.recommended_rating !== "recalled"}
-                  label="言えたとして保存"
+                  label={t("言えたとして保存")}
                   disabled={disabled || busy}
                   onPress={() => {
                     onRate("recalled");
@@ -406,7 +405,7 @@ export default function VoiceAnswer({
                 />
                 <Button
                   quiet={result.recommended_rating !== "not_yet"}
-                  label="まだとして保存"
+                  label={t("まだとして保存")}
                   disabled={disabled || busy}
                   onPress={() => {
                     onRate("not_yet");
@@ -417,12 +416,12 @@ export default function VoiceAnswer({
             )}
           </>
         ) : (
-          <Text style={ui.text}>{busy ? "利用権限を確認中…" : reason}</Text>
+          <Text style={ui.text}>{busy ? t("利用権限を確認中…") : reason}</Text>
         )}
-        <Notice message={error} />
+        <Notice message={t(error)} />
         {denied && (
           <LinkButton
-            label="マイクの設定を開く"
+            label={t("マイクの設定を開く")}
             onPress={() => {
               void Linking.openSettings();
             }}
@@ -430,7 +429,7 @@ export default function VoiceAnswer({
         )}
         <Button
           quiet
-          label="通常の復習へ戻る"
+          label={t("通常の復習へ戻る")}
           onPress={() => {
             void cancel();
           }}

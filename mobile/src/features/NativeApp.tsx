@@ -1,3 +1,5 @@
+import LanguagePicker from '../components/LanguagePicker';
+import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -30,6 +32,7 @@ import type { ReactNode } from "react";
 import { ControlIcon } from "../components/ControlIcon";
 
 export default function NativeApp({ children }: { children: ReactNode }) {
+ useUiLanguage();
   const { session, ready, error: sessionError } = useSession(),
     lib = useLibrary(),
     [panel, setPanel] = useState(""),
@@ -101,14 +104,14 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             {signedIn && (
               <>
                 <ControlIcon
-                  label="学習記録"
+                  label={t("学習記録")}
                   name={stats.today_completed ? "flame.fill" : "flame"}
                   fallback="♨"
                   active={stats.today_completed}
                   onPress={() => setPanel("stats")}
                 />
                 <ControlIcon
-                  label="教材の準備状況"
+                  label={t("教材の準備状況")}
                   name={
                     failed.length
                       ? "exclamationmark.circle"
@@ -123,7 +126,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
               </>
             )}
             <ControlIcon
-              label="アカウント"
+              label={t("アカウント")}
               name="person.crop.circle"
               fallback="◎"
               onPress={() => setPanel("account")}
@@ -136,12 +139,11 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           </View>
         ) : !signedIn ? (
           <View style={styles.login}>
-            <Text style={ui.title}>言いたい言葉を、{"\n"}自分のものに。</Text>
+            <Text style={ui.title}>{t("言いたい言葉を、")}{"\n"}{t("自分のものに。")}</Text>
             <Text style={ui.text}>
-              フレーズを保存して、声に出して練習しましょう。
-            </Text>
+              {t("フレーズを保存して、声に出して練習しましょう。")}</Text>
             <Button
-              label="Googleでログイン"
+              label={t("Googleでログイン")}
               disabled={!configReady || isExpoGo || Platform.OS === "web"}
               loading={busy}
               onPress={() => {
@@ -150,12 +152,11 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             />
             {(isExpoGo || Platform.OS === "web") && (
               <Text style={ui.note}>
-                Googleログインは開発ビルドまたはTestFlight配布版で利用します。今はデモで学習画面を試せます。
-              </Text>
+                {t("Googleログインは開発ビルドまたはTestFlight配布版で利用します。今はデモで学習画面を試せます。")}</Text>
             )}
             <Button
               quiet
-              label="デモで試す"
+              label={t("デモで試す")}
               onPress={() => {
                 lib.enterDemo();
               }}
@@ -165,13 +166,13 @@ export default function NativeApp({ children }: { children: ReactNode }) {
         ) : (
           <>
             {lib.demo && (
-              <Text style={styles.demo}>DEMO · この端末だけに保存</Text>
+              <Text style={styles.demo}>{t("DEMO · この端末だけに保存")}</Text>
             )}
             {Boolean(lib.error) && (
               <View>
-                <Notice message={lib.error} />
+                <Notice message={t(lib.error)} />
                 <LinkButton
-                  label="接続を再確認"
+                  label={t("接続を再確認")}
                   onPress={() => {
                     void lib.refresh();
                   }}
@@ -185,22 +186,23 @@ export default function NativeApp({ children }: { children: ReactNode }) {
         )}
         <Sheet
           visible={panel === "account"}
-          title="アカウント"
+          title={t("アカウント")}
           onClose={() => setPanel("")}
         >
           <Text style={ui.text}>
             {session?.user.email ??
-              (lib.demo ? "デモアカウント" : "ログインしていません")}
+              (lib.demo ? t("デモアカウント") : t("ログインしていません"))}
           </Text>
+          <LanguagePicker/>
           {lib.usage && (
             <Text style={ui.note}>
               {Math.max(0, lib.usage.limit - lib.usage.used)} generations left
             </Text>
           )}
-          <LinkButton label="プライバシー・アカウント削除" onPress={()=>{setDeleteConfirm(false);setDeleteMessage('');setPanel('privacy');}}/>
-          <LinkButton label="使い方" onPress={() => setPanel("tutorial")} />
+          <LinkButton label={t("プライバシー・アカウント削除")} onPress={()=>{setDeleteConfirm(false);setDeleteMessage('');setPanel('privacy');}}/>
+          <LinkButton label={t("使い方")} onPress={() => setPanel("tutorial")} />
           <LinkButton
-            label="接続を確認"
+            label={t("接続を確認")}
             onPress={() => {
               setPanel("");
               router.push("/diagnostics");
@@ -209,7 +211,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           {signedIn && (
             <Button
               quiet
-              label={lib.demo ? "デモを終了" : "ログアウト"}
+              label={lib.demo ? t("デモを終了") : t("ログアウト")}
               loading={busy}
               onPress={() => {
                 void run(async () => {
@@ -219,7 +221,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
                       scope: "local",
                     });
                     if (result.error)
-                      throw Error("ログアウトできませんでした。");
+                      throw Error(t("ログアウトできませんでした。"));
                   }
                   setPanel("");
                   router.replace("/");
@@ -227,45 +229,41 @@ export default function NativeApp({ children }: { children: ReactNode }) {
               }}
             />
           )}
-          <Notice message={error} />
+          <Notice message={t(error)} />
         </Sheet>
-        <Sheet visible={panel==='privacy'} title="プライバシー" onClose={()=>setPanel('')}>
-          <Text style={ui.text}>認証と学習データはSupabase、サーバーはRender、教材生成とAI評価はOpenAIを利用します。登録フレーズ・教材・自己評価・日時・利用量を保存します。</Text>
-          <Text style={ui.note}>通常の自己評価は録音しません。対応するiOS配布ビルドでは端末内で音声を文字起こしし、確認した英文と問題をLunaへ送信します。クラウド認識を選ぶ場合やExpo Goでは最大15秒の音声もOpenAIへ送信します。録音は処理後に削除し、サーバーに永続保存しません。転写・評価は再送対策で最大15分保持する場合があります。外部サービスの保持は各社の方針に従います。</Text>
-          <Text style={ui.note}>デモの学習履歴は端末内に保存します。匿名音声デモの回数管理には、匿名化した接続元識別子・日時・処理種別・利用量を保存します。機密情報や個人情報を教材や音声に含めないでください。</Text>
-          <LinkButton label="OpenAIのデータ取り扱い" onPress={()=>{void Linking.openURL('https://developers.openai.com/api/docs/guides/your-data');}}/>
+        <Sheet visible={panel==='privacy'} title={t("プライバシー")} onClose={()=>setPanel('')}>
+          <Text style={ui.text}>{t("認証と学習データはSupabase、サーバーはRender、教材生成とAI評価はOpenAIを利用します。登録フレーズ・教材・自己評価・日時・利用量を保存します。")}</Text>
+          <Text style={ui.note}>{t("通常の自己評価は録音しません。対応するiOS配布ビルドでは端末内で音声を文字起こしし、確認した英文と問題をLunaへ送信します。クラウド認識を選ぶ場合やExpo Goでは最大15秒の音声もOpenAIへ送信します。録音は処理後に削除し、サーバーに永続保存しません。転写・評価は再送対策で最大15分保持する場合があります。外部サービスの保持は各社の方針に従います。")}</Text>
+          <Text style={ui.note}>{t("デモの学習履歴は端末内に保存します。匿名音声デモの回数管理には、匿名化した接続元識別子・日時・処理種別・利用量を保存します。機密情報や個人情報を教材や音声に含めないでください。")}</Text>
+          <LinkButton label={t("OpenAIのデータ取り扱い")} onPress={()=>{void Linking.openURL('https://developers.openai.com/api/docs/guides/your-data');}}/>
           {session&&!lib.demo&&<>
-            <Text style={ui.note}>削除依頼後、管理者がアカウントと関連するクラウド学習データを削除します。外部サービスの運用ログ・バックアップは各社の保持方針に従います。</Text>
-            {!deleteConfirm?<LinkButton label="アカウントとデータの削除を依頼" onPress={()=>setDeleteConfirm(true)}/>:<>
-              <Text style={ui.text}>アカウントと保存済みの学習データの削除を依頼しますか？</Text>
-              <Button label="削除を依頼する" loading={busy} disabled={busy||!!deleteMessage} onPress={()=>{void run(async()=>{await lib.api.requestDeletion();setDeleteMessage('削除依頼を受け付けました。管理者が対応します。');setDeleteConfirm(false);});}}/>
-              <LinkButton label="キャンセル" disabled={busy} onPress={()=>setDeleteConfirm(false)}/>
+            <Text style={ui.note}>{t("削除依頼後、管理者がアカウントと関連するクラウド学習データを削除します。外部サービスの運用ログ・バックアップは各社の保持方針に従います。")}</Text>
+            {!deleteConfirm?<LinkButton label={t("アカウントとデータの削除を依頼")} onPress={()=>setDeleteConfirm(true)}/>:<>
+              <Text style={ui.text}>{t("アカウントと保存済みの学習データの削除を依頼しますか？")}</Text>
+              <Button label={t("削除を依頼する")} loading={busy} disabled={busy||!!deleteMessage} onPress={()=>{void run(async()=>{await lib.api.requestDeletion();setDeleteMessage(t("削除依頼を受け付けました。管理者が対応します。"));setDeleteConfirm(false);});}}/>
+              <LinkButton label={t("キャンセル")} disabled={busy} onPress={()=>setDeleteConfirm(false)}/>
             </>}
           </>}
-          {!!deleteMessage&&<Text accessibilityRole="alert" style={ui.note}>{deleteMessage}</Text>}
-          <Notice message={error}/>
+          {!!deleteMessage&&<Text accessibilityRole="alert" style={ui.note}>{t(deleteMessage)}</Text>}
+          <Notice message={t(error)}/>
         </Sheet>
         <Sheet
           visible={panel === "tutorial"}
-          title="使い方"
+          title={t("使い方")}
           onClose={() => setPanel("")}
         >
           <Text style={ui.text}>
-            Add
-            Phraseで日本語と英語を保存します。Reviewでは問題を見て声に出し、答えを確認して「まだ」「言えた」を選びます。1フレーズ最大3問です。
-          </Text>
+            {t("Add Phraseで日本語と英語を保存します。Reviewでは問題を見て声に出し、答えを確認して「まだ」「言えた」を選びます。1フレーズ最大3問です。")}</Text>
           <Text style={ui.text}>
-            Phrasesでは検索・個別練習・編集・削除と学習履歴の確認ができます。
-          </Text>
+            {t("Phrasesでは検索・個別練習・編集・削除と学習履歴の確認ができます。")}</Text>
           {lib.demo && (
             <Text style={ui.note}>
-              デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。
-            </Text>
+              {t("デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。")}</Text>
           )}
         </Sheet>
         <Sheet
           visible={panel === "materials"}
-          title="教材"
+          title={t("教材")}
           onClose={() => setPanel("")}
         >
           <Text style={ui.text}>
@@ -276,17 +274,17 @@ export default function NativeApp({ children }: { children: ReactNode }) {
               <Text style={ui.text}>{card.japanese}</Text>
               <Text style={ui.note}>
                 {card.materialStatus === "failed"
-                  ? "準備できませんでした。Phrasesから再試行できます。"
-                  : "準備中 · 元のフレーズは練習できます。"}
+                  ? t("準備できませんでした。Phrasesから再試行できます。")
+                  : t("準備中 · 元のフレーズは練習できます。")}
               </Text>
             </View>
           ))}
           {pending.length + failed.length === 0 && (
-            <Text style={ui.note}>準備中の教材はありません。</Text>
+            <Text style={ui.note}>{t("準備中の教材はありません。")}</Text>
           )}
           <Button
             quiet
-            label="状態を更新"
+            label={t("状態を更新")}
             loading={busy}
             onPress={() => {
               void run(lib.refresh);
@@ -295,20 +293,20 @@ export default function NativeApp({ children }: { children: ReactNode }) {
         </Sheet>
         <Sheet
           visible={panel === "stats"}
-          title="学習記録"
+          title={t("学習記録")}
           onClose={() => setPanel("")}
         >
-          <Notice message={statsError} />
+          <Notice message={t(statsError)} />
           {!lib.demo && remoteStats?.owner !== lib.owner ? (
             <ActivityIndicator color={colors.text} />
           ) : (
             <>
               <Text style={ui.title}>{stats.current_streak} day streak</Text>
               <Text style={ui.note}>
-                {lib.demo ? "この端末の記録" : "保存済みの学習履歴"} ·{" "}
+                {lib.demo ? t("この端末の記録") : t("保存済みの学習履歴")} ·{" "}
                 {stats.today_completed
-                  ? "今日は学習済み"
-                  : "今日の学習を始めましょう"}
+                  ? t("今日は学習済み")
+                  : t("今日の学習を始めましょう")}
               </Text>
             </>
           )}
@@ -337,8 +335,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             ),
           )}
           <Text style={ui.note}>
-            最長 {stats.longest_streak} 日 · 学習した日 {stats.active_days} 日
-          </Text>
+            {t("最長")}{stats.longest_streak} {t("日 · 学習した日")}{stats.active_days} {t("日")}</Text>
         </Sheet>
       </View>
     </SafeAreaView>

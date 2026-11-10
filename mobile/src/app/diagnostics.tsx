@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -31,6 +32,7 @@ function Action({
   disabled?: boolean;
   busy?: boolean;
 }) {
+ useUiLanguage();
   return (
     <Pressable
       accessibilityRole="button"
@@ -46,6 +48,7 @@ function Action({
 }
 
 function Surface({ children, glass }: { children: ReactNode; glass: boolean }) {
+ useUiLanguage();
   return glass ? (
     <GlassView style={styles.panel} glassEffectStyle="regular">
       {children}
@@ -55,6 +58,7 @@ function Surface({ children, glass }: { children: ReactNode; glass: boolean }) {
   );
 }
 export default function Home() {
+ useUiLanguage();
   const { session, ready, error: sessionError } = useSession(),
     [error, setError] = useState(""),
     [operation, setOperation] = useState(""),
@@ -111,23 +115,23 @@ export default function Home() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Action title="学習画面に戻る" onPress={() => router.back()} />
+        <Action title={t("学習画面に戻る")} onPress={() => router.back()} />
         <Text style={styles.brand}>SpeakRecall</Text>
-        <Text style={styles.heading}>iOS 接続確認</Text>
+        <Text style={styles.heading}>{t("iOS 接続確認")}</Text>
         <Surface glass={glass}>
-          <Text style={styles.section}>実行環境</Text>
+          <Text style={styles.section}>{t("実行環境")}</Text>
           <Text style={styles.text}>
             {Platform.OS} {String(Platform.Version)} · Expo SDK 58
           </Text>
           <Text style={styles.text}>
             {Platform.OS === "web"
-              ? "ブラウザ確認（実機ではありません）"
+              ? t("ブラウザ確認（実機ではありません）")
               : isExpoGo
                 ? "Expo Go"
-                : "開発ビルド／アプリ"}
+                : t("開発ビルド／アプリ")}
           </Text>
           <Text style={styles.note}>
-            Liquid Glass: {glass ? "利用可能" : "標準パネルで表示"}
+            Liquid Glass: {glass ? t("利用可能") : t("標準パネルで表示")}
           </Text>
           <Text style={styles.note}>
             {Constants.expoConfig?.ios?.bundleIdentifier ??
@@ -136,41 +140,39 @@ export default function Home() {
         </Surface>
         {!configReady && (
           <Text accessibilityRole="alert" style={styles.error}>
-            接続設定が未完了です。mobile/.env.localに公開用の設定3項目を入力してください。秘密キーは入力しません。
-          </Text>
+            {t("接続設定が未完了です。mobile/.env.localに公開用の設定3項目を入力してください。秘密キーは入力しません。")}</Text>
         )}
         <Surface glass={glass}>
           <Text style={styles.section}>API</Text>
-          <Text style={styles.text}>接続: {health}</Text>
-          <Text style={styles.note}>{apiUrl || "URL未設定"}</Text>
+          <Text style={styles.text}>{t("接続:")}{t(health)}</Text>
+          <Text style={styles.note}>{apiUrl || t("URL未設定")}</Text>
           <Action
-            title="接続を確認"
+            title={t("接続を確認")}
             disabled={!configReady || !!operation}
             busy={operation === "health"}
             onPress={() => {
               void perform("health", async () => {
                 const result = await api.health();
                 setHealth(
-                  result.status === "healthy" ? "OK" : "応答を確認してください",
+                  result.status === "healthy" ? "OK" : t("応答を確認してください"),
                 );
               });
             }}
           />
         </Surface>
         <Surface glass={glass}>
-          <Text style={styles.section}>アカウント</Text>
+          <Text style={styles.section}>{t("アカウント")}</Text>
           {!ready ? (
             <ActivityIndicator color="#f5f5f7" />
           ) : session ? (
             <>
               <Text style={styles.text}>
-                {session.user.email ?? "ログイン中"}
+                {session.user.email ?? t("ログイン中")}
               </Text>
               <Text style={styles.note}>
-                セッションは端末の安全な保存領域で復元します。
-              </Text>
+                {t("セッションは端末の安全な保存領域で復元します。")}</Text>
               <Action
-                title="学習データを取得"
+                title={t("学習データを取得")}
                 disabled={!!operation}
                 busy={operation === "bootstrap"}
                 onPress={() => {
@@ -180,7 +182,7 @@ export default function Home() {
                 }}
               />
               <Action
-                title="ログアウト"
+                title={t("ログアウト")}
                 disabled={!!operation}
                 busy={operation === "logout"}
                 onPress={() => {
@@ -188,7 +190,7 @@ export default function Home() {
                     const { error } = await supabase!.auth.signOut({
                       scope: "local",
                     });
-                    if (error) throw new Error("ログアウトできませんでした。");
+                    if (error) throw new Error(t("ログアウトできませんでした。"));
                     setData(null);
                   });
                 }}
@@ -198,11 +200,11 @@ export default function Home() {
             <>
               <Text style={styles.note}>
                 {isExpoGo || Platform.OS === "web"
-                  ? "GoogleログインはiOS開発ビルドで確認します。"
-                  : "招待されたGoogleアカウントでログインしてください。"}
+                  ? t("GoogleログインはiOS開発ビルドで確認します。")
+                  : t("招待されたGoogleアカウントでログインしてください。")}
               </Text>
               <Action
-                title="Googleでログイン"
+                title={t("Googleでログイン")}
                 disabled={
                   !configReady ||
                   isExpoGo ||
@@ -219,21 +221,19 @@ export default function Home() {
           {data &&
             (data.access.allowed ? (
               <>
-                <Text style={styles.text}>API認証: OK</Text>
+                <Text style={styles.text}>{t("API認証: OK")}</Text>
                 <Text style={styles.text}>
-                  保存フレーズ: {data.cards.length}件
-                </Text>
+                  {t("保存フレーズ:")}{data.cards.length}{t("件")}</Text>
                 <Text style={styles.note}>
-                  今月のAI枠:{" "}
+                  {t("今月のAI枠:")}{" "}
                   {data.usage
                     ? `${data.usage.used} / ${data.usage.limit}`
-                    : "未取得"}
+                    : t("未取得")}
                 </Text>
               </>
             ) : (
               <Text style={styles.error}>
-                このアカウントの招待を確認してください。
-              </Text>
+                {t("このアカウントの招待を確認してください。")}</Text>
             ))}
         </Surface>
         {Boolean(error || sessionError) && (

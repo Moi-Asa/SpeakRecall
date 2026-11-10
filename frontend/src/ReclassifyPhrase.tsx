@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "./uiLanguage";
 import LoadingLabel from './LoadingLabel'
 import {useEffect,useRef,useState} from 'react'
 import LearningChoiceEditor from './LearningChoiceEditor'
@@ -8,6 +9,7 @@ import {newId} from './ids'
 import {normalizePracticeType} from './practiceTypes'
 type Props={card:StoredPhrase;onSave:(materials:PhraseSuggestion)=>Promise<unknown>;onDone:()=>void}
 export default function ReclassifyPhrase({card,onSave,onDone}:Props){
+ useUiLanguage();
  const [choice,setChoice]=useState<LearningChoice>({practiceType:normalizePracticeType(card.materials?.practice_type??'reaction'),targetExpression:card.materials?.target_structure??card.english,replaceablePart:''})
  const [proposal,setProposal]=useState<ClassificationProposal>(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[job]=useState(newId),[operation,setOperation]=useState<'propose'|'save'>('save')
  const pending=useRef<AbortController|null>(null)
@@ -26,5 +28,5 @@ export default function ReclassifyPhrase({card,onSave,onDone}:Props){
   setOperation('save')
   void perform(async signal=>{const materials=await generateMaterials(card.japanese,card.context,card.english,signal,job,confirmed);if(signal.aborted)return;await onSave(materials);onDone()})
  }
- return <section><button className="back-button" onClick={onDone}>← Details</button><h1 className="small-heading">学び方を変更</h1><div className="phrase-form"><div className="phrase-source"><p>{card.japanese}</p><p lang="en">{card.english}</p></div><p className="form-note">確認した分類で教材を再生成します。元のカード・復習予定・履歴は保持します。生成開始でAIカード枠を1枚分使用します。</p><button className="button button-secondary" disabled={busy} onClick={propose} aria-busy={busy&&operation==='propose'}><LoadingLabel busy={busy&&operation==='propose'}>AIの分類提案を見る</LoadingLabel></button><LearningChoiceEditor value={choice} onChange={setChoice} proposal={proposal} disabled={busy}/>{error&&<p role="alert" className="form-error">{error}</p>}<button className="button button-primary" disabled={busy} onClick={save} aria-busy={busy&&operation==='save'}><LoadingLabel busy={busy&&operation==='save'}>{busy&&operation==='save'?'生成中…':'この学び方で教材を再生成'}</LoadingLabel></button></div></section>
+ return <section><button className="back-button" onClick={onDone}>← Details</button><h1 className="small-heading">{t("学び方を変更")}</h1><div className="phrase-form"><div className="phrase-source"><p>{card.japanese}</p><p lang="en">{card.english}</p></div><p className="form-note">{t("確認した分類で教材を再生成します。元のカード・復習予定・履歴は保持します。生成開始でAIカード枠を1枚分使用します。")}</p><button className="button button-secondary" disabled={busy} onClick={propose} aria-busy={busy&&operation==='propose'}><LoadingLabel busy={busy&&operation==='propose'}>{t("AIの分類提案を見る")}</LoadingLabel></button><LearningChoiceEditor value={choice} onChange={setChoice} proposal={proposal} disabled={busy}/>{error&&<p role="alert" className="form-error">{t(error)}</p>}<button className="button button-primary" disabled={busy} onClick={save} aria-busy={busy&&operation==='save'}><LoadingLabel busy={busy&&operation==='save'}>{busy&&operation==='save'?t("生成中…"):t("この学び方で教材を再生成")}</LoadingLabel></button></div></section>
 }

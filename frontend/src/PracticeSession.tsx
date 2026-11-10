@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {reviewSaveFailure} from './reviewSaveFailure'
 import LoadingLabel from './LoadingLabel'
 import {newId} from './ids'
@@ -17,6 +18,7 @@ import type { StoredPhrase, SavedAttempt } from './phraseStorage'
 
 
 export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, onReview, onComplete, onAttempts, aiAllowed=true,compact=false,sessionOwner,sessionKind='individual',scheduledSession=false }: { onHome: () => void; phrase?: StoredPhrase; onMaterialsUpdated?: (id: string, materials: PhraseSuggestion) => StoredPhrase|Promise<StoredPhrase>; onReview?: (attempt:Attempt,eventId:string)=>Promise<void>; aiAllowed?:boolean;compact?:boolean;sessionOwner?:string;sessionKind?:SessionKind;scheduledSession?:boolean; onComplete?:()=>void;onAttempts?:(attempts:SavedAttempt[],complete:boolean)=>Promise<void> }) {
+ useUiLanguage();
   const [restored]=useState(()=>phrase&&sessionOwner?restoreSession(browserCheckpointStorage,sessionOwner,sessionKind,phrase,scheduledSession):null)
   const [state, dispatch] = useReducer(practiceReducer, phrase, (saved) => restored?.state??createInitialState('flashcard', saved,sessionKind==='review'&&scheduledSession))
   const [checkpointError,setCheckpointError]=useState(false)
@@ -113,41 +115,41 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   return (
     <section className={compact?"practice review-practice":"practice"}>
       {!compact&&<button className="back-button" onClick={onHome}>← Review</button>}
-      <p className="form-note">{state.lesson.phraseId ? '登録フレーズ' : 'サンプル練習'} · {state.phase === 'complete' ? '完了' : `${state.attempts.length + 1}問目 / 最大${state.lesson.manual?1:MAX_ATTEMPTS}問`}</p>
+      <p className="form-note">{state.lesson.phraseId ? t("登録フレーズ") : t("サンプル練習")} · {state.phase === 'complete' ? t("完了") : t('{current}問目 / 最大{max}問',{current:state.attempts.length+1,max:state.lesson.manual?1:MAX_ATTEMPTS})}</p>
       {!compact&&<h1 ref={heading} tabIndex={-1}>{state.phase === 'complete' ? 'Practice complete.' : exercise.title}</h1>}
-      {state.phase === 'complete' && compact ? <p className="form-note">練習を保存しています…</p> : state.phase === 'complete' ? (
+      {state.phase === 'complete' && compact ? <p className="form-note">{t("練習を保存しています…")}</p> : state.phase === 'complete' ? (
         <div className="phrase-form">
-          <p className="form-note">{state.lesson.manual ? 'カードの復習が完了しました。' : state.attempts.length >= MAX_ATTEMPTS ? '今日はここまで。難しかった表現は、また練習しましょう。' : '新しい場面での練習まで完了しました。'}</p>
+          <p className="form-note">{state.lesson.manual ? t("カードの復習が完了しました。") : state.attempts.length >= MAX_ATTEMPTS ? t("今日はここまで。難しかった表現は、また練習しましょう。") : t("新しい場面での練習まで完了しました。")}</p>
           {state.attempts.map((item, index) => (
             <article className="phrase-source" key={`${index}-${item.exerciseId}`}>
-              <h2>{index + 1}問目</h2>
+              <h2>{index + 1}{t("問目")}</h2>
               <p lang="en">{item.structure}</p>
               <p>{ratings.find((rating) => rating.value === item.rating)?.label} · {ratings.find((rating) => rating.value === item.rating)?.description}</p>
             </article>
           ))}
-          <p className="form-note">{onAttempts?'練習履歴を保存します。':onReview?'自己評価を復習履歴に記録します。':'個別練習のため、復習予定は変更しません。'}</p>
-          {!onComplete&&<div className="actions"><button className="button button-primary" onClick={onHome}>Reviewに戻る</button><button className="button button-secondary" disabled={reviewPending>0||reviewError} onClick={() => {completionRun.current=false;sessionId.current=newId();dispatch({ type: 'restart' })}}>もう一度練習する</button></div>}
+          <p className="form-note">{onAttempts?t("練習履歴を保存します。"):onReview?t("自己評価を復習履歴に記録します。"):t("個別練習のため、復習予定は変更しません。")}</p>
+          {!onComplete&&<div className="actions"><button className="button button-primary" onClick={onHome}>{t("Reviewに戻る")}</button><button className="button button-secondary" disabled={reviewPending>0||reviewError} onClick={() => {completionRun.current=false;sessionId.current=newId();dispatch({ type: 'restart' })}}>{t("もう一度練習する")}</button></div>}
         </div>
       ) : (
         <div className="phrase-form">
           {!compact && (state.lesson.needsRegeneration || state.lesson.variations.length === 0) && <div className="missing-materials">
-            <p className="form-note">{state.lesson.needsRegeneration ? '保存教材が学習条件を満たしていません（解答の不一致・場面説明の長さなど）。元フレーズのみ復習できます。応用問題は教材を再生成してください。' : phrase?.source==='ai'&&!phrase.materials ? '練習問題の準備が終わるまでは、元のフレーズを復習できます。' : state.lesson.manual ? '手動カードは登録した日本語と英文だけで練習できます。' : 'このフレーズには異なる応用問題が保存されていません。'}</p>
-            {onMaterialsUpdated && !(phrase?.materialStatus&&phrase.source==='ai'&&!phrase.materials) && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations} aria-busy={generating}><LoadingLabel busy={generating}>{generating ? '生成中…' : choice?'この学び方で教材を生成':state.lesson.needsRegeneration ? '教材を再生成して練習し直す' : state.lesson.manual ? 'Generate practice with AI' : '応用5問・会話2問を追加して練習し直す'}</LoadingLabel></button>}
+            <p className="form-note">{state.lesson.needsRegeneration ? t("保存教材が学習条件を満たしていません（解答の不一致・場面説明の長さなど）。元フレーズのみ復習できます。応用問題は教材を再生成してください。") : phrase?.source==='ai'&&!phrase.materials ? t("練習問題の準備が終わるまでは、元のフレーズを復習できます。") : state.lesson.manual ? t("手動カードは登録した日本語と英文だけで練習できます。") : t("このフレーズには異なる応用問題が保存されていません。")}</p>
+            {onMaterialsUpdated && !(phrase?.materialStatus&&phrase.source==='ai'&&!phrase.materials) && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations} aria-busy={generating}><LoadingLabel busy={generating}>{generating ? t("生成中…") : choice?t("この学び方で教材を生成"):state.lesson.needsRegeneration ? t("教材を再生成して練習し直す") : state.lesson.manual ? 'Generate practice with AI' : t("応用5問・会話2問を追加して練習し直す")}</LoadingLabel></button>}
             {choice&&<LearningChoiceEditor value={choice} onChange={setChoice} proposal={proposal} disabled={generating}/>}
-            {state.lesson.manual&&phrase?.source!=='ai'&&<p className="form-note">AI教材を追加した場合のみ、月間AIカード枠を1枚分使用します。</p>}
-            {!aiAllowed&&!generationStarted&&<p className="form-note">AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。</p>}
-            {generationError && <p className="form-error" role="alert">{generationError}</p>}
+            {state.lesson.manual&&phrase?.source!=='ai'&&<p className="form-note">{t("AI教材を追加した場合のみ、月間AIカード枠を1枚分使用します。")}</p>}
+            {!aiAllowed&&!generationStarted&&<p className="form-note">{t("AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。")}</p>}
+            {generationError && <p className="form-error" role="alert">{t(generationError)}</p>}
           </div>}
-          {<>{compact?<div className="review-question"><p className="question-label">問題</p>{exercise.partner&&<><p className="form-note">{exercise.context}</p><p lang="en">“{exercise.partner}”</p></>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><h2>会話の場面</h2><p>{exercise.context}</p>{exercise.partner && <><h2>相手の言葉</h2><p lang="en">“{exercise.partner}”</p></>}<h2>あなたの番</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>ヒント</h2><p>{exercise.hint}</p></>}</div>}
-          {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewPending > 0} onClick={() => dispatch({type:'change-question'})}>別の問題に切り替える</button>}
+          {<>{compact?<div className="review-question"><p className="question-label">{t("問題")}</p>{exercise.partner&&<><p className="form-note">{exercise.context}</p><p lang="en">“{exercise.partner}”</p></>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><h2>{t("会話の場面")}</h2><p>{exercise.context}</p>{exercise.partner && <><h2>{t("相手の言葉")}</h2><p lang="en">“{exercise.partner}”</p></>}<h2>{t("あなたの番")}</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>{t("ヒント")}</h2><p>{exercise.hint}</p></>}</div>}
+          {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewPending > 0} onClick={() => dispatch({type:'change-question'})}>{t("別の問題に切り替える")}</button>}
           {sessionKind==='review'&&phrase&&sessionOwner&&state.phase==='prompt'&&<WebVoiceAnswer key={`voice-${state.attempts.length}-${exercise.id}`} demoQuestion={sessionOwner==='local'?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:phrase.materials?.target_forms??[],practice_type:phrase.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined} owner={sessionOwner} card={phrase.id} exercise={exercise.id} disabled={generating||reviewPending>0||reviewError} onRate={value=>{dispatch({type:'reveal'});dispatch({type:'rate',value,practicedAt:new Date().toISOString()})}}/>}
           <fieldset className="practice-controls" disabled={generating || reviewPending>0 || reviewError}><SpeakingAnswer compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
 </fieldset></>}
         </div>
       )}
-      {checkpointError&&<p role="alert" className="form-error">中断位置をこの端末に保存できません。この画面を閉じると途中から再開できない可能性があります。</p>}
-      {reviewPending>0&&<p className="form-note" role="status">履歴を保存中…</p>}
-      {reviewError&&<div><p className="form-error" role="alert">復習履歴を保存できませんでした。{reviewFailure&&<><br/>{reviewFailure.message}{reviewFailure.detail&&<><br/><small>{reviewFailure.detail}</small></>}</>}</p><button className="button button-secondary" onClick={()=>{for(const [index,status] of reviewStatus.current)if(status==='failed')reviewStatus.current.delete(index);setReviewError(false);setReviewRetry(value=>value+1)}}>履歴の保存を再試行</button></div>}    </section>
+      {checkpointError&&<p role="alert" className="form-error">{t("中断位置をこの端末に保存できません。この画面を閉じると途中から再開できない可能性があります。")}</p>}
+      {reviewPending>0&&<p className="form-note" role="status">{t("履歴を保存中…")}</p>}
+      {reviewError&&<div><p className="form-error" role="alert">{t("復習履歴を保存できませんでした。")}{reviewFailure&&<><br/>{t(reviewFailure.message)}{reviewFailure.detail&&<><br/><small>{reviewFailure.detail}</small></>}</>}</p><button className="button button-secondary" onClick={()=>{for(const [index,status] of reviewStatus.current)if(status==='failed')reviewStatus.current.delete(index);setReviewError(false);setReviewRetry(value=>value+1)}}>{t("履歴の保存を再試行")}</button></div>}    </section>
   )
 }
 

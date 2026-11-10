@@ -1,9 +1,11 @@
+import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {useId,useLayoutEffect,useRef} from 'react'
 import type {ReactNode} from 'react'
 import {createPortal} from 'react-dom'
 
 type Props={label:string;open:boolean;onOpenChange:(open:boolean)=>void;contentKey:string;children:ReactNode}
 export default function RowActions({label,open,onOpenChange,contentKey,children}:Props){
+ useUiLanguage();
  const trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDialogElement>(null),id=useId()
  useLayoutEffect(()=>{
   if(!open||!panel.current)return
@@ -29,5 +31,5 @@ export default function RowActions({label,open,onOpenChange,contentKey,children}
  const index=buttons.indexOf(document.activeElement as HTMLButtonElement)
  const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length
  buttons[next].focus()
- }}><div className="sheet-handle" aria-hidden="true"/>{children}<button className="sheet-close" onClick={()=>onOpenChange(false)}>閉じる</button></dialog>,document.body)}</>
+ }}><div className="sheet-handle" aria-hidden="true"/>{children}<button className="sheet-close" onClick={()=>onOpenChange(false)}>{t("閉じる")}</button></dialog>,document.body)}</>
 }

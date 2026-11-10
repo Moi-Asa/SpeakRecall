@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useRef, useState } from "react";
 import {
   FlatList,
@@ -23,6 +24,7 @@ import {
 } from "../components/ui";
 
 export default function Phrases() {
+ useUiLanguage();
   const lib = useLibrary(),
     [query, setQuery] = useState(""),
     [selected, setSelected] = useState<string | null>(null),
@@ -90,7 +92,7 @@ export default function Phrases() {
         <Text style={ui.note}>{lib.cards.length}</Text>
       </View>
       <TextInput
-        accessibilityLabel="フレーズを検索"
+        accessibilityLabel={t("フレーズを検索")}
         placeholder="Search"
         placeholderTextColor={colors.muted}
         value={query}
@@ -102,7 +104,7 @@ export default function Phrases() {
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          <Text style={ui.note}>該当するフレーズがありません。</Text>
+          <Text style={ui.note}>{t("該当するフレーズがありません。")}</Text>
         }
         renderItem={({ item }) => (
           <View style={styles.row}>
@@ -121,7 +123,7 @@ export default function Phrases() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${item.japanese} の操作`}
+              accessibilityLabel={t('{phrase}の操作',{phrase:item.japanese})}
               style={styles.menu}
               onPress={() => open(item)}
             >
@@ -141,14 +143,14 @@ export default function Phrases() {
         visible={!!card}
         title={
           mode === "practice"
-            ? "声に出す練習"
+            ? t("声に出す練習")
             : mode === "edit"
-              ? "編集"
+              ? t("編集")
               : mode === "delete"
-                ? "削除の確認"
+                ? t("削除の確認")
                 : mode === "history"
-                  ? "学習履歴"
-                  : "フレーズ"
+                  ? t("学習履歴")
+                  : t("フレーズ")
         }
         onClose={() => {
           if (!busy) {
@@ -171,7 +173,7 @@ export default function Phrases() {
             ) : mode === "edit" ? (
               <>
                 <Field
-                  label="日本語"
+                  label={t("日本語")}
                   value={jp}
                   maxLength={1000}
                   onChangeText={setJp}
@@ -183,16 +185,15 @@ export default function Phrases() {
                   onChangeText={setEn}
                 />
                 <Field
-                  label="場面"
+                  label={t("場面")}
                   value={context}
                   maxLength={2000}
                   onChangeText={setContext}
                 />
                 <Text style={ui.note}>
-                  編集すると手動フレーズになります。生成済み教材は外れ、学習履歴は残ります。
-                </Text>
+                  {t("編集すると手動フレーズになります。生成済み教材は外れ、学習履歴は残ります。")}</Text>
                 <Button
-                  label="変更を保存"
+                  label={t("変更を保存")}
                   loading={busy}
                   disabled={!lib.canWrite || !jp.trim() || !en.trim()}
                   onPress={() => {
@@ -213,10 +214,9 @@ export default function Phrases() {
             ) : mode === "delete" ? (
               <>
                 <Text style={ui.text}>
-                  「{card.japanese}」と学習履歴を削除します。
-                </Text>
+                  「{card.japanese}{t("」と学習履歴を削除します。")}</Text>
                 <Button
-                  label="削除する"
+                  label={t("削除する")}
                   loading={busy}
                   disabled={!lib.canWrite}
                   onPress={() => {
@@ -230,16 +230,16 @@ export default function Phrases() {
             ) : mode === "history" ? (
               <>
                 {historyPage.items.length === 0 && (
-                  <Text style={ui.note}>まだ学習履歴はありません。</Text>
+                  <Text style={ui.note}>{t("まだ学習履歴はありません。")}</Text>
                 )}
                 {historyPage.items.map((item) => (
                   <View key={item.event_id} style={styles.history}>
                     <Text style={ui.note}>
                       {new Date(item.practiced_at).toLocaleString()} ·{" "}
                       {item.is_recalled === true
-                        ? "言えた"
+                        ? t("言えた")
                         : item.is_recalled === false
-                          ? "まだ"
+                          ? t("まだ")
                           : item.self_rating}
                     </Text>
                     <Text style={ui.text}>{item.prompt}</Text>
@@ -249,7 +249,7 @@ export default function Phrases() {
                 {historyPage.hasMore && (
                   <Button
                     quiet
-                    label="さらに読み込む"
+                    label={t("さらに読み込む")}
                     loading={busy}
                     onPress={() => {
                       void loadHistory(true);
@@ -257,7 +257,7 @@ export default function Phrases() {
                   />
                 )}
                 <LinkButton
-                  label="フレーズの詳細"
+                  label={t("フレーズの詳細")}
                   onPress={() => setMode("detail")}
                 />
               </>
@@ -270,7 +270,7 @@ export default function Phrases() {
                   {card.context ? ` · ${card.context}` : ""}
                 </Text>
                 <Button
-                  label="このフレーズを練習"
+                  label={t("このフレーズを練習")}
                   disabled={!lib.canWrite}
                   onPress={() => setMode("practice")}
                 />
@@ -278,14 +278,13 @@ export default function Phrases() {
                   card.materialStatus ?? "",
                 ) && (
                   <Text style={ui.note}>
-                    教材を準備しています。元のフレーズは練習できます。
-                  </Text>
+                    {t("教材を準備しています。元のフレーズは練習できます。")}</Text>
                 )}
                 {card.materialStatus === "failed" && (
                   <>
-                    <Text style={ui.note}>教材を準備できませんでした。</Text>
+                    <Text style={ui.note}>{t("教材を準備できませんでした。")}</Text>
                     <Button
-                      label="教材の準備を再試行"
+                      label={t("教材の準備を再試行")}
                       loading={busy}
                       disabled={!lib.canWrite}
                       onPress={() => {
@@ -296,14 +295,14 @@ export default function Phrases() {
                 )}
                 <Button
                   quiet
-                  label="学習履歴"
+                  label={t("学習履歴")}
                   loading={busy}
                   onPress={() => {
                     void loadHistory();
                   }}
                 />
                 <LinkButton
-                  label="編集"
+                  label={t("編集")}
                   disabled={!lib.canWrite || busy}
                   onPress={() => {
                     setJp(card.japanese);
@@ -313,13 +312,13 @@ export default function Phrases() {
                   }}
                 />
                 <LinkButton
-                  label="削除"
+                  label={t("削除")}
                   disabled={!lib.canWrite || busy}
                   onPress={() => setMode("delete")}
                 />
                 {card.materials && (
                   <LinkButton
-                    label={showMaterials ? "教材を閉じる" : "教材を見る"}
+                    label={showMaterials ? t("教材を閉じる") : t("教材を見る")}
                     onPress={() => setShowMaterials(!showMaterials)}
                   />
                 )}
@@ -328,13 +327,13 @@ export default function Phrases() {
                 )}
                 {showMaterials && card.materials && (
                   <>
-                    <Text style={ui.section}>学習する表現</Text>
+                    <Text style={ui.section}>{t("学習する表現")}</Text>
                     <Text style={ui.text}>
                       {card.materials.target_structure}
                     </Text>
                     {card.materials.variations?.map((item, i) => (
                       <View key={`a${i}`} style={styles.history}>
-                        <Text style={ui.note}>応用 {i + 1}</Text>
+                        <Text style={ui.note}>{t("応用")}{i + 1}</Text>
                         <Text style={ui.text}>{item.prompt}</Text>
                         <Text style={ui.text}>{item.reference}</Text>
                       </View>
@@ -346,7 +345,7 @@ export default function Phrases() {
                     ).map((item, i) => (
                       <View key={`c${i}`} style={styles.history}>
                         <Text style={ui.note}>
-                          会話 {i + 1} · {item.context}
+                          {t("会話")}{i + 1} · {item.context}
                         </Text>
                         <Text style={ui.text}>{item.partner}</Text>
                         <Text style={ui.text}>{item.prompt}</Text>
@@ -357,7 +356,7 @@ export default function Phrases() {
                 )}
               </>
             )}
-            <Notice message={error} />
+            <Notice message={t(error)} />
           </>
         )}
       </Sheet>

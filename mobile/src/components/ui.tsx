@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -33,11 +34,12 @@ export function Button({
   loading?: boolean;
   quiet?: boolean;
 }) {
+ useUiLanguage();
   const { reduceMotion } = useAppearance();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={loading ? `${label}、処理中` : label}
+      accessibilityLabel={loading ? t("{label}、処理中",{label:t(label)}) : t(label)}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
@@ -61,7 +63,7 @@ export function Button({
           { color: quiet ? colors.text : colors.background },
         ]}
       >
-        {label}
+        {t(label)}
       </Text>
     </Pressable>
   );
@@ -75,6 +77,7 @@ export function LinkButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+ useUiLanguage();
   return (
     <Pressable
       accessibilityRole="button"
@@ -82,7 +85,7 @@ export function LinkButton({
       onPress={onPress}
       style={[ui.link, disabled && ui.disabled]}
     >
-      <Text style={ui.note}>{label}</Text>
+      <Text style={ui.note}>{t(label)}</Text>
     </Pressable>
   );
 }
@@ -91,12 +94,13 @@ export function Field({
   style,
   ...props
 }: TextInputProps & { label: string }) {
+ useUiLanguage();
   const { width, height } = useWindowDimensions();
   return (
     <View style={ui.field}>
-      <Text style={ui.label}>{label}</Text>
+      <Text style={ui.label}>{t(label)}</Text>
       <TextInput
-        accessibilityLabel={label}
+        accessibilityLabel={t(label)}
         multiline
         textAlignVertical="top"
         autoCapitalize="none"
@@ -112,9 +116,10 @@ export function Field({
   );
 }
 export function Notice({ message }: { message: string }) {
+ useUiLanguage();
   return message ? (
     <Text accessibilityRole="alert" style={ui.error}>
-      {message}
+      {t(message)}
     </Text>
   ) : null;
 }
@@ -129,6 +134,7 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+ useUiLanguage();
   const { reduceMotion } = useAppearance();
   return (
     <Modal
@@ -140,7 +146,7 @@ export function Sheet({
       <View style={ui.overlay}>
         <Pressable
           style={StyleSheet.absoluteFill}
-          accessibilityLabel="閉じる"
+          accessibilityLabel={t("閉じる")}
           onPress={onClose}
         />
         <SafeAreaView
@@ -151,9 +157,9 @@ export function Sheet({
         >
           <View style={ui.sheetHeader}>
             <Text accessibilityRole="header" style={ui.section}>
-              {title}
+              {t(title)}
             </Text>
-            <LinkButton label="閉じる" onPress={onClose} />
+            <LinkButton label={t("閉じる")} onPress={onClose} />
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"

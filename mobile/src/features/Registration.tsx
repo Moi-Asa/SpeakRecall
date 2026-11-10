@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useRef, useState } from "react";
 import { Keyboard, ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
@@ -9,6 +10,7 @@ import { useLibrary } from "../lib/library";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
 
 export default function Registration() {
+ useUiLanguage();
   const lib = useLibrary(),
     [language, setLanguage] = useState<InputLanguage>("auto"),
     [input, setInput] = useState(""),
@@ -155,19 +157,19 @@ export default function Registration() {
       <Text style={ui.title}>Add Phrase</Text>
       {stage === "saved" ? (
         <>
-          <Text style={ui.text}>保存しました</Text>
+          <Text style={ui.text}>{t("保存しました")}</Text>
           <Text style={ui.text}>{jp}</Text>
           <Text style={ui.text}>{en}</Text>
           <Text style={ui.note}>
             {manual
-              ? "Reviewから声に出して練習できます。"
+              ? t("Reviewから声に出して練習できます。")
               : savedStatus === "failed"
-                ? "フレーズは保存済みですが、教材を準備できませんでした。Phrasesから再試行できます。"
+                ? t("フレーズは保存済みですが、教材を準備できませんでした。Phrasesから再試行できます。")
                 : savedStatus === "ready"
-                  ? "教材の準備ができています。Reviewから練習できます。"
-                  : "教材はバックグラウンドで準備します。元のフレーズはすぐに練習できます。"}
+                  ? t("教材の準備ができています。Reviewから練習できます。")
+                  : t("教材はバックグラウンドで準備します。元のフレーズはすぐに練習できます。")}
           </Text>
-          <Button label="別のフレーズを追加" onPress={reset} />
+          <Button label={t("別のフレーズを追加")} onPress={reset} />
         </>
       ) : (
         <>
@@ -179,13 +181,13 @@ export default function Registration() {
             {manual && (
               <Text style={ui.note}>
                 {lib.demo
-                  ? "デモは手動登録です。日本語と英語の両方を入力してください。AI英訳はログイン後に利用できます。"
-                  : "手動登録 · 日本語と英語の両方を入力してください。"}
+                  ? t("デモは手動登録です。日本語と英語の両方を入力してください。AI英訳はログイン後に利用できます。")
+                  : t("手動登録 · 日本語と英語の両方を入力してください。")}
               </Text>
             )}
             {stage === "input" && !manual ? (
               <Field
-                label="覚えたいフレーズ · 日本語 / English"
+                label={t("覚えたいフレーズ · 日本語 / English")}
                 placeholder="結局行かなかった"
                 value={input}
                 maxLength={2000}
@@ -198,7 +200,7 @@ export default function Registration() {
             ) : (
               <>
                 <Field
-                  label="日本語"
+                  label={t("日本語")}
                   value={jp}
                   maxLength={1000}
                   editable={!busy}
@@ -208,7 +210,7 @@ export default function Registration() {
                   }}
                 />
                 <Field
-                  label={manual ? "English · 英文を入力" : "English"}
+                  label={manual ? t("English · 英文を入力") : "English"}
                   value={en}
                   maxLength={2000}
                   editable={!busy}
@@ -219,8 +221,7 @@ export default function Registration() {
                 />
                 {manual && jp.trim() && !en.trim() ? (
                   <Text accessibilityLiveRegion="polite" style={ui.note}>
-                    English欄の入力が必要です。
-                  </Text>
+                    {t("English欄の入力が必要です。")}</Text>
                 ) : null}
               </>
             )}
@@ -231,21 +232,21 @@ export default function Registration() {
                 <LinkButton
                   label={
                     reviewed
-                      ? "✓ 日本語との対応を確認済み"
-                      : "日本語と英語の意味が対応していることを確認"
+                      ? t("✓ 日本語との対応を確認済み")
+                      : t("日本語と英語の意味が対応していることを確認")
                   }
                   onPress={() => setReviewed(!reviewed)}
                 />
               )}
             {stage === "confirm" && selected && (
               <View style={ui.card}>
-                <Text style={ui.note}>表現のポイント</Text>
+                <Text style={ui.note}>{t("表現のポイント")}</Text>
                 <Text style={ui.text}>{selected.explanation}</Text>
                 {selectedInsight(selected, en.trim()) && (
                   <>
-                    <Text style={ui.note}>コアイメージ</Text>
+                    <Text style={ui.note}>{t("コアイメージ")}</Text>
                     <Text style={ui.text}>{selected.insight?.coreImage}</Text>
-                    <Text style={ui.note}>学習する表現</Text>
+                    <Text style={ui.note}>{t("学習する表現")}</Text>
                     <Text style={ui.text}>
                       {selected.insight?.keyExpression}
                     </Text>
@@ -254,16 +255,16 @@ export default function Registration() {
               </View>
             )}
           </ScrollView>
-          <Notice message={error} />
+          <Notice message={t(error)} />
           <Button
             label={
               stage === "input"
                 ? manual
-                  ? "日英ペアを確認"
-                  : "内容を確認"
+                  ? t("日英ペアを確認")
+                  : t("内容を確認")
                 : manual
-                  ? "保存する"
-                  : "保存して教材を準備"
+                  ? t("保存する")
+                  : t("保存して教材を準備")
             }
             loading={!!busy}
             disabled={
@@ -279,15 +280,15 @@ export default function Registration() {
             <LinkButton
               label={
                 stage === "confirm" && options.length > 1
-                  ? "別の表現・登録設定"
-                  : "登録方法・場面"
+                  ? t("別の表現・登録設定")
+                  : t("登録方法・場面")
               }
               disabled={!!busy}
               onPress={() => setDetails(true)}
             />
             {stage === "confirm" && (
               <LinkButton
-                label="入力を編集"
+                label={t("入力を編集")}
                 disabled={!!busy}
                 onPress={() => setStage("input")}
               />
@@ -297,18 +298,18 @@ export default function Registration() {
       )}
       <Sheet
         visible={details}
-        title="登録設定"
+        title={t("登録設定")}
         onClose={() => setDetails(false)}
       >
         {!manual && (
           <>
-            <Text style={ui.note}>入力の言語</Text>
+            <Text style={ui.note}>{t("入力の言語")}</Text>
             {(["auto", "ja", "en"] as const).map((value) => (
               <Button
                 key={value}
                 quiet
                 label={
-                  { auto: "自動判定", ja: "日本語", en: "English" }[value] +
+                  { auto: t("自動判定"), ja: t("日本語"), en: "English" }[value] +
                   (language === value ? " ✓" : "")
                 }
                 disabled={!!busy}
@@ -323,14 +324,14 @@ export default function Registration() {
         )}
         <Text style={ui.note}>
           {lib.demo
-            ? "デモはこの端末だけに保存されます。AI生成はログイン後に利用できます。"
+            ? t("デモはこの端末だけに保存されます。AI生成はログイン後に利用できます。")
             : quota === null
-              ? "AI利用枠を確認中"
+              ? t("AI利用枠を確認中")
               : `${quota} generations left`}
         </Text>
         <Button
           quiet
-          label={manual ? "手動登録 ✓" : "手動登録にする"}
+          label={manual ? t("手動登録 ✓") : t("手動登録にする")}
           disabled={!!busy}
           onPress={() => {
             setManual(true);
@@ -342,7 +343,7 @@ export default function Registration() {
         {!lib.demo && (
           <Button
             quiet
-            label={!manual ? "AIで教材を作る ✓" : "AIで教材を作る"}
+            label={!manual ? t("AIで教材を作る ✓") : t("AIで教材を作る")}
             disabled={!!busy}
             onPress={() => {
               setManual(false);
@@ -353,7 +354,7 @@ export default function Registration() {
           />
         )}
         <Field
-          label="使う場面（任意）"
+          label={t("使う場面（任意）")}
           value={context}
           maxLength={2000}
           editable={!busy}

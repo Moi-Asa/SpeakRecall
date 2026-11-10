@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -41,6 +42,7 @@ export function Practice({
   scheduled: boolean;
   onDone: () => void;
 }) {
+ useUiLanguage();
   const library = useLibrary(),
     owner = library.owner!,
     kind = scheduled ? "review" : "individual";
@@ -176,10 +178,10 @@ export function Practice({
     return (
       <View style={ui.page}>
         {busy && <ActivityIndicator color={colors.text} />}
-        <Notice message={error} />
+        <Notice message={t(error)} />
         {Boolean(error) && (
           <Button
-            label="再読み込み"
+            label={t("再読み込み")}
             onPress={() => {
               void retry();
             }}
@@ -193,13 +195,13 @@ export function Practice({
       <Text style={ui.note}>
         {Math.min(state.attempts.length + 1, MAX_ATTEMPTS)} /{" "}
         {state.lesson.manual ? 1 : MAX_ATTEMPTS}
-        {scheduled ? "" : " · 個別練習"}
+        {scheduled ? "" : t(" · 個別練習")}
       </Text>
       <ScrollView
         contentContainerStyle={styles.question}
         automaticallyAdjustKeyboardInsets
       >
-        <Text style={ui.note}>問題</Text>
+        <Text style={ui.note}>{t("問題")}</Text>
         {Boolean(exercise.partner) && (
           <>
             <Text style={ui.note}>{exercise.context}</Text>
@@ -225,14 +227,14 @@ export function Practice({
       )}
       {state.phase === "revealed" && (
         <View style={ui.card}>
-          <Text style={ui.note}>模範英文</Text>
+          <Text style={ui.note}>{t("模範英文")}</Text>
           <Text style={ui.text}>{exercise.reference}</Text>
         </View>
       )}
-      <Notice message={error} />
+      <Notice message={t(error)} />
       {pending.current && Boolean(error) ? (
         <Button
-          label="履歴の保存を再試行"
+          label={t("履歴の保存を再試行")}
           loading={busy}
           disabled={!library.canWrite}
           onPress={() => {
@@ -254,7 +256,7 @@ export function Practice({
               sid.current,
               next,
             ).catch(() => {
-              if (active.current) setError("中断位置を端末に保存できません。");
+              if (active.current) setError(t("中断位置を端末に保存できません。"));
             });
           }}
         />
@@ -262,7 +264,7 @@ export function Practice({
         <View style={ui.row}>
           <View style={ui.fill}>
             <Button
-              label="まだ"
+              label={t("まだ")}
               quiet
               loading={busy}
               disabled={busy || !library.canWrite}
@@ -273,7 +275,7 @@ export function Practice({
           </View>
           <View style={ui.fill}>
             <Button
-              label="言えた"
+              label={t("言えた")}
               loading={busy}
               disabled={busy || !library.canWrite}
               onPress={() => {
@@ -283,11 +285,11 @@ export function Practice({
           </View>
         </View>
       ) : (
-        <Text style={ui.text}>保存済み</Text>
+        <Text style={ui.text}>{t("保存済み")}</Text>
       )}
       {state.kind !== "original" && (
         <LinkButton
-          label="別の問題に切り替える"
+          label={t("別の問題に切り替える")}
           disabled={busy || !!pending.current}
           onPress={() => {
             const next = practiceReducer(state, { type: "change-question" });
@@ -300,7 +302,7 @@ export function Practice({
               sid.current,
               next,
             ).catch(() => {
-              if (active.current) setError("中断位置を保存できません。");
+              if (active.current) setError(t("中断位置を保存できません。"));
             });
           }}
         />
@@ -309,6 +311,7 @@ export function Practice({
   );
 }
 export default function Review({ onAdd }: { onAdd: () => void }) {
+ useUiLanguage();
   const library = useLibrary(),
     [ids, setIds] = useState<string[] | null>(null),
     [index, setIndex] = useState(0),
@@ -358,9 +361,9 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   if (error)
     return (
       <View style={ui.page}>
-        <Notice message={error} />
+        <Notice message={t(error)} />
         <Button
-          label="中断位置を再読み込み"
+          label={t("中断位置を再読み込み")}
           onPress={() => {
             setError("");
             setReload((n) => n + 1);
@@ -377,12 +380,12 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     return (
       <View style={ui.page}>
         <Text style={ui.title}>
-          {library.cards.length ? "All done!" : "最初のフレーズを追加"}
+          {library.cards.length ? "All done!" : t("最初のフレーズを追加")}
         </Text>
         <Text style={ui.note}>
           {library.cards.length
-            ? "今日の復習は完了です。"
-            : "日本語と英語を保存して、声に出す練習を始めましょう。"}
+            ? t("今日の復習は完了です。")
+            : t("日本語と英語を保存して、声に出す練習を始めましょう。")}
         </Text>
         <Button label="＋ Add Phrase" onPress={onAdd} />
       </View>

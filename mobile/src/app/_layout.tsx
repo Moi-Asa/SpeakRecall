@@ -1,3 +1,5 @@
+import {useEffect} from 'react';
+import {loadUiLanguage} from '../lib/uiLanguage';
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SessionProvider } from "../lib/session";
@@ -17,6 +19,7 @@ const navigationTheme = {
   },
 };
 export default function RootLayout() {
+  useEffect(()=>{void loadUiLanguage();},[]);
   return (
     <SessionProvider>
       <LibraryProvider>
