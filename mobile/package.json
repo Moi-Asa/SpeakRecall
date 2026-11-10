@@ -43,7 +43,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "check": "expo install --check",
-    "build:development": "npx eas-cli@latest build --platform ios --profile development"
+    "build:development": "npx eas-cli@latest build --platform ios --profile development",
+    "build:testflight": "npx eas-cli@27.7.1 build --platform ios --profile production",
+    "submit:testflight": "npx eas-cli@27.7.1 submit --platform ios --profile production"
   },
   "private": true,
   "type": "module",

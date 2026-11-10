@@ -146,3 +146,8 @@ Expo実行中に`npm ci`を実行すると、Metroの子プロセス（dotslash.
 4. `npx.cmd expo login`でExpo Goと同じアカウントへログインし、`npm.cmd start`を実行します。
 
 2026-11-10の復旧では、こちらで起動したMetroの子dotslashが対象ファイルを使用していたことを確認し、関連プロセスの停止後に依存を復旧しました。Expoは自動再起動せず、本人のログイン後に起動する手順にしています。
+
+
+## ASA-72 TestFlight配布
+
+最新の配布手順・登録待ちの項目・実機テスト表は [ASA72-TestFlight.md](../ASA72-TestFlight.md) を参照してください。TestFlightではproduction（distribution=store）を使います。development/previewのinternal配布とは異なります。production環境の公開設定3項目は登録済みで、build numberはEASで管理します。Apple Developer Programは2026-11-10時点で未登録のためIPA作成とTestFlight配布は未実施です。

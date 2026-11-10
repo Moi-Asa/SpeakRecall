@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -32,6 +33,8 @@ export default function NativeApp({ children }: { children: ReactNode }) {
   const { session, ready, error: sessionError } = useSession(),
     lib = useLibrary(),
     [panel, setPanel] = useState(""),
+    [deleteConfirm,setDeleteConfirm]=useState(false),
+    [deleteMessage,setDeleteMessage]=useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [remoteStats, setRemoteStats] = useState<{
@@ -147,7 +150,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             />
             {(isExpoGo || Platform.OS === "web") && (
               <Text style={ui.note}>
-                Googleログインは開発ビルドで利用します。今はデモで学習画面を試せます。
+                Googleログインは開発ビルドまたはTestFlight配布版で利用します。今はデモで学習画面を試せます。
               </Text>
             )}
             <Button
@@ -194,6 +197,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
               {Math.max(0, lib.usage.limit - lib.usage.used)} generations left
             </Text>
           )}
+          <LinkButton label="プライバシー・アカウント削除" onPress={()=>{setDeleteConfirm(false);setDeleteMessage('');setPanel('privacy');}}/>
           <LinkButton label="使い方" onPress={() => setPanel("tutorial")} />
           <LinkButton
             label="接続を確認"
@@ -224,6 +228,22 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             />
           )}
           <Notice message={error} />
+        </Sheet>
+        <Sheet visible={panel==='privacy'} title="プライバシー" onClose={()=>setPanel('')}>
+          <Text style={ui.text}>認証と学習データはSupabase、サーバーはRender、教材生成とAI評価はOpenAIを利用します。登録フレーズ・教材・自己評価・日時・利用量を保存します。</Text>
+          <Text style={ui.note}>通常の自己評価は録音しません。対応するiOS配布ビルドでは端末内で音声を文字起こしし、確認した英文と問題をLunaへ送信します。クラウド認識を選ぶ場合やExpo Goでは最大15秒の音声もOpenAIへ送信します。録音は処理後に削除し、サーバーに永続保存しません。転写・評価は再送対策で最大15分保持する場合があります。外部サービスの保持は各社の方針に従います。</Text>
+          <Text style={ui.note}>デモの学習履歴は端末内に保存します。匿名音声デモの回数管理には、匿名化した接続元識別子・日時・処理種別・利用量を保存します。機密情報や個人情報を教材や音声に含めないでください。</Text>
+          <LinkButton label="OpenAIのデータ取り扱い" onPress={()=>{void Linking.openURL('https://developers.openai.com/api/docs/guides/your-data');}}/>
+          {session&&!lib.demo&&<>
+            <Text style={ui.note}>削除依頼後、管理者がアカウントと関連するクラウド学習データを削除します。外部サービスの運用ログ・バックアップは各社の保持方針に従います。</Text>
+            {!deleteConfirm?<LinkButton label="アカウントとデータの削除を依頼" onPress={()=>setDeleteConfirm(true)}/>:<>
+              <Text style={ui.text}>アカウントと保存済みの学習データの削除を依頼しますか？</Text>
+              <Button label="削除を依頼する" loading={busy} disabled={busy||!!deleteMessage} onPress={()=>{void run(async()=>{await lib.api.requestDeletion();setDeleteMessage('削除依頼を受け付けました。管理者が対応します。');setDeleteConfirm(false);});}}/>
+              <LinkButton label="キャンセル" disabled={busy} onPress={()=>setDeleteConfirm(false)}/>
+            </>}
+          </>}
+          {!!deleteMessage&&<Text accessibilityRole="alert" style={ui.note}>{deleteMessage}</Text>}
+          <Notice message={error}/>
         </Sheet>
         <Sheet
           visible={panel === "tutorial"}

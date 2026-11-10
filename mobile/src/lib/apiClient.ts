@@ -160,6 +160,7 @@ export function createNativeApi(
         "POST",
         { request_id: id, exercise_id: exerciseId, transcript },
       ),
+    requestDeletion: (signal?: AbortSignal) => request<{status:string}>('account/deletion-request',true,signal,'POST',{}),
     health: (signal?: AbortSignal) =>
       request<{ status: string }>("health", false, signal),
     bootstrap: (signal?: AbortSignal) =>
