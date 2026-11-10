@@ -216,6 +216,7 @@ export function Practice({
           key={state.exercise.id}
           cardId={card.id}
           exerciseId={state.exercise.id}
+          demoQuestion={library.demo?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:card.materials?.target_forms??[],practice_type:card.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined}
           disabled={busy || !!pending.current || !library.canWrite}
           onRate={(value) => {
             void rate(value, true);

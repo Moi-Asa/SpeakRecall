@@ -5,28 +5,28 @@ import {BrowserCapture,recordingWave} from './webAudio'
 import {createVoiceApi,VoiceError} from './voiceApi'
 import type {WebVoiceApi} from './voiceApi'
 import type {BinaryRating} from './practiceModel'
-import type {VoiceAccess,VoiceAssessment} from '../../shared/voice'
+import type {VoiceAccess,VoiceAssessment,DemoVoiceQuestion} from '../../shared/voice'
 import {voiceGradeColor} from '../../shared/voice'
 
-type Props={owner:string;card:string;exercise:string;disabled:boolean;onRate:(value:BinaryRating)=>void}
+type Props={owner:string;card:string;exercise:string;disabled:boolean;demoQuestion?:DemoVoiceQuestion;onRate:(value:BinaryRating)=>void}
 export default function WebVoiceAnswer(props:Props){
- return <div className="web-voice"><Disclosure title="音声で回答 · Pro" triggerClassName="voice-trigger" triggerContent={<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>}>
+ return <div className="web-voice"><Disclosure title={props.owner==='local'?"音声で回答 · デモ":"音声で回答 · Pro"} triggerClassName="voice-trigger" triggerContent={<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>}>
  {close=><WebVoiceBody {...props} onReturn={close} onRate={value=>{props.onRate(value);close()}}/>}
  </Disclosure></div>
 }
 // Dependency injection lets browser fixtures exercise the real UI without recording a person.
 type Capture=Pick<BrowserCapture,'start'|'finish'|'cancel'>
-export function WebVoiceBody({owner,card,exercise,disabled,onRate,onReturn,api:injected,captureFactory,wave=recordingWave}:{owner:string;card:string;exercise:string;disabled:boolean;onRate:(value:BinaryRating)=>void;onReturn:()=>void;api?:WebVoiceApi;captureFactory?:(stopped:()=>void,failed:(cause:Error)=>void)=>Capture;wave?:(blob:Blob)=>Promise<ArrayBuffer>}){
- const api=useMemo(()=>injected??createVoiceApi(owner),[injected,owner])
- const [access,setAccess]=useState<VoiceAccess|null>(()=>owner==='local'?{enabled:false,reason:'sign_in_required',max_seconds:30}:null),[phase,setPhase]=useState(owner==='local'?'idle':'access'),[text,setText]=useState(''),[result,setResult]=useState<VoiceAssessment|null>(null),[error,setError]=useState('')
+export function WebVoiceBody({owner,card,exercise,disabled,demoQuestion,onRate,onReturn,api:injected,captureFactory,wave=recordingWave}:{owner:string;card:string;exercise:string;disabled:boolean;demoQuestion?:DemoVoiceQuestion;onRate:(value:BinaryRating)=>void;onReturn:()=>void;api?:WebVoiceApi;captureFactory?:(stopped:()=>void,failed:(cause:Error)=>void)=>Capture;wave?:(blob:Blob)=>Promise<ArrayBuffer>}){
+ const api=useMemo(()=>injected??createVoiceApi(owner,undefined,undefined,undefined,demoQuestion),[injected,owner,demoQuestion])
+ const [access,setAccess]=useState<VoiceAccess|null>(()=>owner==='local'&&!demoQuestion?{enabled:false,reason:'sign_in_required',max_seconds:30}:null),[phase,setPhase]=useState(owner==='local'&&!demoQuestion?'idle':'access'),[text,setText]=useState(''),[result,setResult]=useState<VoiceAssessment|null>(null),[error,setError]=useState('')
  const generation=useRef(0),active=useRef(true),locked=useRef(false),capture=useRef<Capture|null>(null),request=useRef<AbortController|null>(null),id=useRef(''),converting=useRef(false)
  function cancel(){generation.current++;request.current?.abort();capture.current?.cancel();capture.current=null}
  useEffect(()=>{
   active.current=true;const version=generation.current,controller=new AbortController();request.current=controller
-  if(owner==='local')return()=>{active.current=false;cancel()}
+  if(owner==='local'&&!demoQuestion)return()=>{active.current=false;cancel()}
   void api.access(controller.signal).then(value=>{if(active.current&&generation.current===version){setAccess(value);setPhase('idle')}}).catch(()=>{if(active.current&&generation.current===version){setError('音声の利用権限を確認できません。通常の復習は続けられます。');setPhase('idle')}})
   return()=>{active.current=false;cancel()}
- },[api,owner])
+ },[api,owner,demoQuestion])
  useEffect(()=>{
   const stop=()=>{if(document.hidden){cancel();if(active.current){setText('');setResult(null);setPhase('idle');setError('音声を中断しました。通常の復習を利用するか、録音し直してください。')}}}
   const leave=()=>cancel();document.addEventListener('visibilitychange',stop);window.addEventListener('pagehide',leave)
@@ -65,7 +65,7 @@ export function WebVoiceBody({owner,card,exercise,disabled,onRate,onReturn,api:i
  }
  async function evaluate(){await run('evaluating',async version=>{const value=await api.evaluate(card,exercise,id.current,text.trim(),controller().signal);if(active.current&&version===generation.current){setResult(value);setPhase('idle')}})}
  const busy=['access','starting','transcribing','evaluating'].includes(phase)
- return <div className="voice-form"><p className="form-note">音声はOpenAIへ送信します。端末の録音はメモリ上だけで扱い、処理後・中断時に破棄します。転写・評価は再送対策でサーバーのメモリに最大15分保持し、永続保存しません。評価モデルはLunaです。</p><a className="form-note" href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noreferrer">OpenAI側のデータの取り扱い</a>
+ return <div className="voice-form">{demoQuestion&&owner==='local'&&<p className="form-note">デモは同じ接続元で1日6処理まで（文字起こし＋評価で2処理）。回数制限に匿名化した接続元識別子を使います。</p>}<p className="form-note">音声はOpenAIへ送信します。端末の録音はメモリ上だけで扱い、処理後・中断時に破棄します。転写・評価は再送対策でサーバーのメモリに最大15分保持し、永続保存しません。評価モデルはLunaです。</p><a className="form-note" href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noreferrer">OpenAI側のデータの取り扱い</a>
  {access?.enabled?<>
  {!text&&phase!=='recording'&&<button type="button" className="button button-primary" disabled={busy||disabled} aria-busy={busy} onClick={()=>{void start()}}><LoadingLabel busy={busy}>録音を開始</LoadingLabel></button>}
  {phase==='recording'&&<><p className="form-note" role="status">録音中 · 最大30秒</p><button type="button" className="button button-primary" onClick={()=>{void transcribe()}}>録音を終了して文字起こし</button></>}

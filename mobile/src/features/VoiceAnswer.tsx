@@ -15,7 +15,7 @@ import { useLibrary } from "../lib/library";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
 import { ControlIcon } from "../components/ControlIcon";
 import type { BinaryRating } from "../../../shared/domain/practiceModel";
-import type { VoiceAccess, VoiceAssessment } from "../../../shared/voice";
+import type { VoiceAccess, VoiceAssessment, DemoVoiceQuestion } from "../../../shared/voice";
 import { voiceGradeColor } from "../../../shared/voice";
 
 const recording = {
@@ -37,11 +37,13 @@ const recording = {
 export default function VoiceAnswer({
   cardId,
   exerciseId,
+  demoQuestion,
   disabled,
   onRate,
 }: {
   cardId: string;
   exerciseId: string;
+  demoQuestion?: DemoVoiceQuestion;
   disabled: boolean;
   onRate: (rating: BinaryRating) => void;
 }) {
@@ -144,13 +146,9 @@ export default function VoiceAnswer({
     setOpen(true);
     setResult(null);
     setError("");
-    if (lib.demo) {
-      setAccess({ enabled: false, reason: "demo", max_seconds: 30 });
-      return;
-    }
     await run(async () => {
       setPhase("access");
-      setAccess(await lib.api.voiceAccess(controller().signal));
+      setAccess(await (lib.demo ? lib.api.demoVoiceAccess(controller().signal) : lib.api.voiceAccess(controller().signal)));
     });
   }
   async function finish() {
@@ -167,13 +165,13 @@ export default function VoiceAnswer({
         throw Error("録音が見つかりません。録音し直してください。");
       try {
         const audio = await new File(file.current).arrayBuffer();
-        const value = await lib.api.transcribe(
+        const value = await (lib.demo ? lib.api.demoTranscribe(id.current,audio,controller().signal) : lib.api.transcribe(
           cardId,
           exerciseId,
           id.current,
           audio,
           controller().signal,
-        );
+        ));
         if (active.current && generation === epoch.current) {
           setText(value.transcript);
           setResult(null);
@@ -226,13 +224,13 @@ export default function VoiceAnswer({
     const generation = epoch.current;
     await run(async () => {
       setPhase("evaluating");
-      const value = await lib.api.evaluateVoice(
+      const value = await (lib.demo && demoQuestion ? lib.api.demoEvaluateVoice(id.current,text.trim(),demoQuestion,controller().signal) : lib.api.evaluateVoice(
         cardId,
         exerciseId,
         id.current,
         text.trim(),
         controller().signal,
-      );
+      ));
       if (active.current && generation === epoch.current) setResult(value);
     });
   }
@@ -240,7 +238,7 @@ export default function VoiceAnswer({
       phase === "access" || phase === "transcribing" || phase === "evaluating",
     reason =
       access?.reason === "demo"
-        ? "デモでは音声・AI評価を利用できません。ログイン後の有料機能です。"
+        ? "デモの利用枠を確認してください。"
         : "音声・AI評価は準備中、または有料の利用権限がありません。通常の復習は続けられます。";
   return (
     <>
@@ -250,7 +248,7 @@ export default function VoiceAnswer({
           disabled={disabled}
           name="mic"
           fallback="♩"
-          label="音声で回答 · Pro"
+          label={lib.demo ? "音声で回答 · デモ" : "音声で回答 · Pro"}
           onPress={() => {
             if (!disabled) void show();
           }}
@@ -334,6 +332,7 @@ export default function VoiceAnswer({
                 />
               </>
             )}
+            {lib.demo && <Text style={ui.note}>デモは同じ接続元で1日6処理まで（文字起こし＋評価で2処理）。回数制限に匿名化した接続元識別子を使います。</Text>}
             {result && (
               <>
                 <Text style={[ui.section, { color: voiceGradeColor(result.label) }]}>AI: {result.label}</Text>

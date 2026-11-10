@@ -31,3 +31,8 @@ export function applyVoiceRating(
 export function voiceGradeColor(label: string): string | undefined {
   return ({ Perfect: '#4ade80', Good: '#facc15', Bad: '#f87171' } as Record<string, string>)[label];
 }
+
+export type DemoVoiceQuestion = {
+  prompt: string; reference: string; target: string; forms: string[];
+  practice_type: string; context: string; partner: string;
+};

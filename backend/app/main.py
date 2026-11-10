@@ -40,6 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     cloud=SupabaseGateway(settings)
     from app.voice import register_voice_routes
     register_voice_routes(app,settings,cloud)
+    from app.demo_voice import register_demo_voice
+    register_demo_voice(app,settings,cloud)
     app.add_middleware(GZipMiddleware,minimum_size=1000)
     limiter=UsageLimiter(settings.ai_requests_per_hour)
 

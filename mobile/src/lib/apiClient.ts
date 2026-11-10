@@ -7,7 +7,7 @@ import type {
 import type { ExpressionSuggestions } from "../../../shared/domain/apiTypes.ts";
 import { normalizeCard, cardBody } from "../../../shared/domain/cardWire.ts";
 import type { LearningStats } from "../../../shared/domain/learningStats.ts";
-import type { VoiceAccess, VoiceAssessment } from "../../../shared/voice.ts";
+import type { VoiceAccess, VoiceAssessment, DemoVoiceQuestion } from "../../../shared/voice.ts";
 export type NativeSession = { accessToken: string; owner: string };
 export type Bootstrap = ApiBootstrap<Record<string, any>>;
 export class NativeApiError extends Error {
@@ -125,6 +125,9 @@ export function createNativeApi(
   }
   const encoded = (id: string) => encodeURIComponent(id);
   return {
+    demoVoiceAccess: (signal?: AbortSignal) => request<VoiceAccess>('demo/voice/access', false, signal),
+    demoTranscribe: (id:string,audio:ArrayBuffer,signal?:AbortSignal) => request<{transcript:string;requires_confirmation:true}>(`demo/voice/transcriptions/${encoded(id)}`,false,signal,'POST',undefined,undefined,audio),
+    demoEvaluateVoice: (id:string,transcript:string,question:DemoVoiceQuestion,signal?:AbortSignal) => request<VoiceAssessment>('demo/voice/evaluations',false,signal,'POST',{request_id:id,exercise_id:'demo',transcript,question}),
     voiceAccess: (signal?: AbortSignal) =>
       request<VoiceAccess>("review/voice/access", true, signal),
     transcribe: (

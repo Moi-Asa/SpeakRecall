@@ -132,6 +132,9 @@ class VoiceService:
         if not rows:raise failure(404,'card_not_found','フレーズが見つかりません。')
         return question(rows[0],exercise_id)
 
+    async def reserve(self,user,request_id,operation,digest):
+        return await self.cloud.rpc('speakrecall_begin_voice',{'p_user':user.id,'p_id':str(request_id),'p_operation':operation,'p_hash':digest,'p_reserve':RESERVE_MICROUSD,'p_budget':self.settings.voice_monthly_budget_microusd})
+
     async def perform(self,user,request_id,operation,payload,provider):
         digest=hashlib.sha256(payload).hexdigest();key=(user.id,str(request_id))
         now=time.monotonic()
@@ -144,7 +147,7 @@ class VoiceService:
         if key in self.pending:raise failure(409,'voice_busy','送信中です。しばらくしてから再試行してください。')
         self.pending.add(key);started=time.monotonic();reserved=False;metrics={}
         try:
-            reservation=await self.cloud.rpc('speakrecall_begin_voice',{'p_user':user.id,'p_id':str(request_id),'p_operation':operation,'p_hash':digest,'p_reserve':RESERVE_MICROUSD,'p_budget':self.settings.voice_monthly_budget_microusd})
+            reservation=await self.reserve(user,request_id,operation,digest)
             if reservation.get('allowed') is not True:
                 code=reservation.get('error','voice_budget')
                 if code not in ('voice_pro_required','voice_request_used','voice_quota','voice_rate_limit','voice_budget'):code='voice_budget'

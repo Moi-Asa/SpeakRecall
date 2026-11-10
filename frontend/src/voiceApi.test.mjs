@@ -23,3 +23,13 @@ test('malformed successful assessments are not presented as an AI recommendation
  const api=createVoiceApi('owner',async()=>({Authorization:'Bearer user-token'}),async()=>new Response(JSON.stringify({recommended_rating:'recalled'}),{status:200}))
  await assert.rejects(api.evaluate('card','exercise','id','answer',new AbortController().signal),/評価の形式/)
 })
+
+test('demo explicitly uses anonymous limited routes and includes only its local question',async()=>{
+ const calls=[],q={prompt:'挨拶して',reference:'Hello',target:'',forms:[],practice_type:'expression',context:'',partner:''}
+ const api=createVoiceApi('local',async()=>{throw Error('No session access')},async(url,request)=>{calls.push({url,request});return new Response(JSON.stringify(url.endsWith('/access')?{enabled:true}:url.includes('transcriptions')?{transcript:'Hello'}:{meaning:'correct',grammar:'correct',target:'not_required',confidence:'high',feedback:'OK',label:'Perfect',recommended_rating:'recalled'}))},'https://example.test',q)
+ const signal=new AbortController().signal
+ await api.access(signal);await api.transcribe('local','local','id',new ArrayBuffer(8),signal);await api.evaluate('local','local','id2','Hello',signal)
+ assert.ok(calls.every(c=>c.url.includes('/demo/voice/')))
+ assert.ok(calls.every(c=>!c.request.headers.Authorization))
+ assert.deepEqual(JSON.parse(calls[2].request.body).question,q)
+})
