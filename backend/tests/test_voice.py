@@ -156,3 +156,24 @@ def test_compact_codes_produce_three_grades_without_guessing(codes,label,rating)
     assert result['label']==label
     assert result['recommended_rating']==rating
     assert result['feedback']
+
+def test_negative_used_to_keeps_valid_target_without_accepting_be_used_to():
+    from app.target_matching import matches_target
+    assert matches_target("I didn't use to work.",['used to'],flexible=True)
+    assert matches_target('Did you use to work?', ['used to'],flexible=True)
+    assert not matches_target("I didn't work.",['used to'],flexible=True)
+    assert not matches_target("I didn't use to work.",['used to'],flexible=False)
+
+@pytest.mark.parametrize('answer,form,kind,codes,label',[
+ ("I didn't use to work.",'used to','pattern',('c','c','n'),'Perfect'),
+ ('No way!','no way','expression',('c','c','u'),'Perfect'),
+ ('No way!','no way','expression',('u','c','u'),'判定不能'),
+ ('I use to worked.','used to','pattern',('c','n','n'),'Good'),
+ ('I used to work.','used to','pattern',('i','c','y'),'Bad'),
+ ('I worked before.','used to','pattern',('c','c','n'),'Good'),
+])
+def test_target_reconciliation_never_overrides_meaning_or_grammar(answer,form,kind,codes,label):
+    from app.voice import reconcile_target
+    q={'target':form,'forms':[form],'practice_type':kind}
+    value=CompactAssessment(m=codes[0],g=codes[1],t=codes[2]).expand()
+    assert outcome(reconcile_target(value,q,answer))['label']==label

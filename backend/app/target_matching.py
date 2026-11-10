@@ -2,7 +2,7 @@
 import re,unicodedata
 PRONOUNS={'i','you','he','she','it','we','they','me','him','her','us','them'}
 MODALS={'can','could','will','would','shall','should','may','might','must','<d>'}
-FAMILIES=[['be','am','is','are','was','were','been','being'],['have','has','had','having'],['do','does','did','done','doing'],['take','takes','took','taken','taking'],['get','gets','got','gotten','getting'],['go','goes','went','gone','going'],['keep','keeps','kept','keeping'],['know','knows','knew','known','knowing'],['buy','buys','bought','buying'],['catch','catches','caught','catching'],['tell','tells','told','telling'],['leave','leaves','left','leaving'],['find','finds','found','finding'],['make','makes','made','making']]
+FAMILIES=[['use','uses','used','using'],['be','am','is','are','was','were','been','being'],['have','has','had','having'],['do','does','did','done','doing'],['take','takes','took','taken','taking'],['get','gets','got','gotten','getting'],['go','goes','went','gone','going'],['keep','keeps','kept','keeping'],['know','knows','knew','known','knowing'],['buy','buys','bought','buying'],['catch','catches','caught','catching'],['tell','tells','told','telling'],['leave','leaves','left','leaving'],['find','finds','found','finding'],['make','makes','made','making']]
 ROOTS={word:group[0] for group in FAMILIES for word in group}
 def normalize_form(value):
  return ' '.join(re.findall(r"[a-z0-9]+(?:'[a-z]+)?",unicodedata.normalize('NFKC',value).casefold().replace('’',"'")))
