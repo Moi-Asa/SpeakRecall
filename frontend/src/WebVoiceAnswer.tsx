@@ -1,0 +1,76 @@
+import {useEffect,useMemo,useRef,useState} from 'react'
+import Disclosure from './Disclosure'
+import LoadingLabel from './LoadingLabel'
+import {BrowserCapture,recordingWave} from './webAudio'
+import {createVoiceApi,VoiceError} from './voiceApi'
+import type {WebVoiceApi} from './voiceApi'
+import type {BinaryRating} from './practiceModel'
+import type {VoiceAccess,VoiceAssessment} from '../../shared/voice'
+
+type Props={owner:string;card:string;exercise:string;disabled:boolean;onRate:(value:BinaryRating)=>void}
+export default function WebVoiceAnswer(props:Props){
+ return <div className="web-voice"><Disclosure title="音声で回答 · Pro" triggerClassName="voice-trigger" triggerContent={<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>}>
+ {close=><WebVoiceBody {...props} onReturn={close} onRate={value=>{props.onRate(value);close()}}/>}
+ </Disclosure></div>
+}
+// Dependency injection lets browser fixtures exercise the real UI without recording a person.
+type Capture=Pick<BrowserCapture,'start'|'finish'|'cancel'>
+export function WebVoiceBody({owner,card,exercise,disabled,onRate,onReturn,api:injected,captureFactory,wave=recordingWave}:{owner:string;card:string;exercise:string;disabled:boolean;onRate:(value:BinaryRating)=>void;onReturn:()=>void;api?:WebVoiceApi;captureFactory?:(stopped:()=>void,failed:(cause:Error)=>void)=>Capture;wave?:(blob:Blob)=>Promise<ArrayBuffer>}){
+ const api=useMemo(()=>injected??createVoiceApi(owner),[injected,owner])
+ const [access,setAccess]=useState<VoiceAccess|null>(()=>owner==='local'?{enabled:false,reason:'sign_in_required',max_seconds:30}:null),[phase,setPhase]=useState(owner==='local'?'idle':'access'),[text,setText]=useState(''),[result,setResult]=useState<VoiceAssessment|null>(null),[error,setError]=useState('')
+ const generation=useRef(0),active=useRef(true),locked=useRef(false),capture=useRef<Capture|null>(null),request=useRef<AbortController|null>(null),id=useRef(''),converting=useRef(false)
+ function cancel(){generation.current++;request.current?.abort();capture.current?.cancel();capture.current=null}
+ useEffect(()=>{
+  active.current=true;const version=generation.current,controller=new AbortController();request.current=controller
+  if(owner==='local')return()=>{active.current=false;cancel()}
+  void api.access(controller.signal).then(value=>{if(active.current&&generation.current===version){setAccess(value);setPhase('idle')}}).catch(()=>{if(active.current&&generation.current===version){setError('音声の利用権限を確認できません。通常の復習は続けられます。');setPhase('idle')}})
+  return()=>{active.current=false;cancel()}
+ },[api,owner])
+ useEffect(()=>{
+  const stop=()=>{if(document.hidden){cancel();if(active.current){setText('');setResult(null);setPhase('idle');setError('音声を中断しました。通常の復習を利用するか、録音し直してください。')}}}
+  const leave=()=>cancel();document.addEventListener('visibilitychange',stop);window.addEventListener('pagehide',leave)
+  return()=>{document.removeEventListener('visibilitychange',stop);window.removeEventListener('pagehide',leave)}
+ },[])
+ function controller(){request.current?.abort();const value=new AbortController();request.current=value;return value}
+ async function run(label:string,task:(version:number)=>Promise<void>){
+  if(locked.current)return;locked.current=true;setPhase(label);setError('');const version=generation.current
+  try{await task(version)}catch(cause){
+   if(active.current&&generation.current===version){
+    capture.current?.cancel();capture.current=null
+    if(cause instanceof VoiceError&&['voice_provider_failed','voice_request_used'].includes(cause.code??''))id.current=crypto.randomUUID()
+    setError(cause instanceof Error&&/[\u3040-\u30ff\u3400-\u9fff]/u.test(cause.message)?cause.message:'録音・音声処理を完了できません。マイクの許可・接続を確認するか通常の復習へ戻れます。');setPhase('idle')
+   }
+  }finally{locked.current=false}
+ }
+ async function transcribe(){
+  if(converting.current||!capture.current)return;converting.current=true;const recorder=capture.current
+  try{await run('transcribing',async version=>{
+   const blob=await recorder.finish(),audio=await wave(blob)
+   if(!active.current||version!==generation.current)return
+   const value=await api.transcribe(card,exercise,id.current,audio,controller().signal)
+   if(active.current&&version===generation.current){setText(value.transcript);setResult(null);id.current=crypto.randomUUID();setPhase('idle')}
+  })}finally{converting.current=false;if(capture.current===recorder){recorder.cancel();capture.current=null}}
+ }
+ async function start(){
+  if(!access?.enabled||disabled)return
+  if(!captureFactory&&(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'||typeof AudioContext==='undefined'||typeof OfflineAudioContext==='undefined')){setError('このブラウザでは録音を利用できません。通常の復習は続けられます。');return}
+  await run('starting',async version=>{
+   setText('');setResult(null);capture.current?.cancel();id.current=crypto.randomUUID()
+   const stopped=()=>{void transcribe()},failed=(cause:Error)=>{if(active.current&&version===generation.current){setError(cause.message);setPhase('idle')}}
+   const recorder=captureFactory?captureFactory(stopped,failed):new BrowserCapture(stopped,failed);capture.current=recorder
+   await recorder.start()
+   if(!active.current||version!==generation.current){recorder.cancel();return}setPhase('recording')
+  })
+ }
+ async function evaluate(){await run('evaluating',async version=>{const value=await api.evaluate(card,exercise,id.current,text.trim(),controller().signal);if(active.current&&version===generation.current){setResult(value);setPhase('idle')}})}
+ const busy=['access','starting','transcribing','evaluating'].includes(phase)
+ return <div className="voice-form"><p className="form-note">音声はOpenAIへ送信します。端末の録音はメモリ上だけで扱い、処理後・中断時に破棄します。転写・評価は再送対策でサーバーのメモリに最大15分保持し、永続保存しません。評価モデルはLunaです。</p><a className="form-note" href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noreferrer">OpenAI側のデータの取り扱い</a>
+ {access?.enabled?<>
+ {!text&&phase!=='recording'&&<button type="button" className="button button-primary" disabled={busy||disabled} aria-busy={busy} onClick={()=>{void start()}}><LoadingLabel busy={busy}>録音を開始</LoadingLabel></button>}
+ {phase==='recording'&&<><p className="form-note" role="status">録音中 · 最大30秒</p><button type="button" className="button button-primary" onClick={()=>{void transcribe()}}>録音を終了して文字起こし</button></>}
+ {phase==='transcribing'&&<p className="form-note" role="status">送信・文字起こし中…</p>}
+ {text&&<><div className="field"><label htmlFor="voice-transcript">認識した英文 · 誤認識があれば修正</label><textarea id="voice-transcript" lang="en" value={text} maxLength={500} disabled={busy} onChange={event=>{setText(event.target.value);setResult(null);id.current=crypto.randomUUID()}}/></div><button type="button" className="button button-primary" aria-busy={phase==='evaluating'} disabled={busy||disabled||!text.trim()} onClick={()=>{void evaluate()}}><LoadingLabel busy={phase==='evaluating'}>この英文を評価</LoadingLabel></button><button type="button" className="text-button" disabled={busy||disabled} onClick={()=>{void start()}}>録音し直す</button></>}
+ {result&&<div className="phrase-source" role="status"><h3>AI: {result.label}</h3><p className="form-note">意味: {result.meaning==='correct'?'OK':result.meaning==='incorrect'?'要確認':'判断不能'} · 文法: {result.grammar==='correct'?'OK':result.grammar==='needs_work'?'もう一歩':'判断不能'} · 対象表現: {result.target==='used'?'使えている':result.target==='missing'?'未使用':result.target==='not_required'?'指定なし':'判断不能'}</p><p>{result.feedback}</p><p className="form-note">{result.recommended_rating===null?'AIでは確定しません。自分で選ぶか通常の復習へ戻れます。':'提案は変更できます。自分で選ぶと履歴を保存します。'}</p><div className="voice-ratings"><button type="button" disabled={busy||disabled} className={`button ${result.recommended_rating==='recalled'?'button-primary':'button-secondary'}`} onClick={()=>onRate('recalled')}>言えたとして保存</button><button type="button" disabled={busy||disabled} className={`button ${result.recommended_rating==='not_yet'?'button-primary':'button-secondary'}`} onClick={()=>onRate('not_yet')}>まだとして保存</button></div></div>}
+ </>:<p className="form-note" role="status">{busy?'利用権限を確認中…':owner==='local'?'音声・AI評価にはログインが必要です。':'音声・AI評価は有料ユーザー向けです。利用権限と上限はサーバーで確認します。'}</p>}
+ {error&&<p className="form-error" role="alert">{error}</p>}<button type="button" className="button button-secondary" onClick={onReturn}>通常の復習へ戻る</button></div>
+}

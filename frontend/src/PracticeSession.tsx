@@ -9,6 +9,7 @@ import { generateMaterials, classifyExpression } from './api'
 import LearningChoiceEditor from './LearningChoiceEditor'
 import type { PhraseSuggestion,LearningChoice,ClassificationProposal } from './api'
 import SpeakingAnswer from './SpeakingAnswer'
+import WebVoiceAnswer from './WebVoiceAnswer'
 import { ratings, createInitialState, practiceReducer, MAX_ATTEMPTS } from './practiceModel'
 
 import type { StoredPhrase, SavedAttempt } from './phraseStorage'
@@ -139,6 +140,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
           </div>}
           {<>{compact?<div className="review-question"><p className="question-label">問題</p>{exercise.partner&&<><p className="form-note">{exercise.context}</p><p lang="en">“{exercise.partner}”</p></>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><h2>会話の場面</h2><p>{exercise.context}</p>{exercise.partner && <><h2>相手の言葉</h2><p lang="en">“{exercise.partner}”</p></>}<h2>あなたの番</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>ヒント</h2><p>{exercise.hint}</p></>}</div>}
           {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewPending > 0} onClick={() => dispatch({type:'change-question'})}>別の問題に切り替える</button>}
+          {sessionKind==='review'&&phrase&&sessionOwner&&state.phase==='prompt'&&<WebVoiceAnswer key={`voice-${state.attempts.length}-${exercise.id}`} owner={sessionOwner} card={phrase.id} exercise={exercise.id} disabled={generating||reviewPending>0||reviewError} onRate={value=>{dispatch({type:'reveal'});dispatch({type:'rate',value,practicedAt:new Date().toISOString()})}}/>}
           <fieldset className="practice-controls" disabled={generating || reviewPending>0 || reviewError}><SpeakingAnswer compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
 </fieldset></>}
         </div>

@@ -1,0 +1,25 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createVoiceApi} from './voiceApi.ts'
+test('web voice sends WAV and corrected English to the authenticated backend, without supplying reference text',async()=>{
+ const calls=[],api=createVoiceApi('owner',async owner=>{assert.equal(owner,'owner');return {Authorization:'Bearer user-token'}},async(url,request)=>{calls.push({url,request});return new Response(JSON.stringify(url.endsWith('/evaluations')?{meaning:'correct',grammar:'correct',target:'missing',confidence:'high',feedback:'意味は合っています。',label:'もう一歩',recommended_rating:'not_yet'}:{transcript:'I stayed home in the end.'}),{status:200})},'https://api.example')
+ const signal=new AbortController().signal,audio=new ArrayBuffer(8);await api.transcribe('card','card-a1','request',audio,signal)
+ assert.equal(calls[0].request.body,audio);assert.equal(calls[0].request.headers['Content-Type'],'audio/wav')
+ await api.evaluate('card','card-a1','evaluation','I stayed home in the end.',signal)
+ const payload=JSON.parse(calls[1].request.body);assert.equal(payload.transcript,'I stayed home in the end.');assert.equal('reference' in payload,false);assert.equal(calls[1].request.headers.Authorization,'Bearer user-token')
+})
+test('anonymous access and account changes during response decoding never expose voice data',async()=>{
+ let calls=0;const anonymous=createVoiceApi('owner',async()=>({}),async()=>{calls++;throw Error('No request')})
+ await assert.rejects(anonymous.access(new AbortController().signal),/ログイン/);assert.equal(calls,0)
+ let changed=false
+ const api=createVoiceApi('owner',async()=>{if(changed)throw Error('Owner changed');return {Authorization:'Bearer user-token'}},async()=>({ok:true,json:async()=>{changed=true;return {transcript:'private'}}}))
+ await assert.rejects(api.transcribe('card','question','id',new ArrayBuffer(1),new AbortController().signal),/Owner changed/)
+})
+test('provider details remain private and Pro/budget failures permit normal practice',async()=>{
+ const api=createVoiceApi('owner',async()=>({Authorization:'Bearer user-token'}),async()=>new Response(JSON.stringify({detail:{code:'voice_budget',message:'private provider diagnostics'}}),{status:429}))
+ await assert.rejects(api.access(new AbortController().signal),error=>error.code==='voice_budget'&&!error.message.includes('private')&&error.message.includes('通常の復習'))
+})
+test('malformed successful assessments are not presented as an AI recommendation',async()=>{
+ const api=createVoiceApi('owner',async()=>({Authorization:'Bearer user-token'}),async()=>new Response(JSON.stringify({recommended_rating:'recalled'}),{status:200}))
+ await assert.rejects(api.evaluate('card','exercise','id','answer',new AbortController().signal),/評価の形式/)
+})
