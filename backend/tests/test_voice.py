@@ -9,7 +9,7 @@ from fastapi import HTTPException
 
 from app.config import Settings
 from app.cloud import CloudUser
-from app.voice import Assessment,EvaluationInput,VoiceService,outcome,question,wav_seconds,canonical_audio
+from app.voice import Assessment,EvaluationInput,VoiceService,CompactAssessment,outcome,question,wav_seconds,canonical_audio
 
 def config():return Settings(_env_file=None,voice_enabled=True,voice_monthly_budget_microusd=1000000,openai_api_key='test')
 def wav(seconds=1,rate=16000):
@@ -26,7 +26,7 @@ def assessment(**values):return Assessment(meaning='correct',grammar='correct',t
 def test_meaning_and_target_are_separate_and_uncertainty_never_becomes_not_yet(meaning,grammar,target,confidence,expected):
     result=outcome(Assessment(meaning=meaning,grammar=grammar,target=target,confidence=confidence,feedback='確認してください。'))
     assert result['recommended_rating']==expected
-    if target=='missing':assert result['meaning']=='correct' and result['label']=='もう一歩'
+    if target=='missing':assert result['meaning']=='correct' and result['label']=='Good'
 
 def test_audio_is_validated_on_server_not_client_duration():
     assert wav_seconds(wav())==1
@@ -97,7 +97,9 @@ def test_exact_paraphrase_target_example_and_missing_target_claim(monkeypatch):
             async def __aexit__(self,*args):pass
             async def parse(self,**kwargs):
                 assert kwargs['store'] is False
-                return SimpleNamespace(status='completed',output_parsed=assessment(),usage=None)
+                assert kwargs['max_output_tokens']==64
+                assert kwargs['text_format'] is CompactAssessment
+                return SimpleNamespace(status='completed',output_parsed=CompactAssessment(m='c',g='c',t='y'),usage=None)
         monkeypatch.setattr(voice,'AsyncOpenAI',Client)
         result=await service.evaluate(user,uuid4(),EvaluationInput(request_id=uuid4(),exercise_id='original',transcript='I stayed home in the end.'))
         assert result['meaning']=='correct' and result['recommended_rating'] is None and result['target']=='uncertain'
@@ -140,3 +142,17 @@ def test_audio_bytes_limits_and_formats_are_checked_without_ai(monkeypatch):
     assert client.post(path,content=b'fake',headers={'Content-Type':'audio/mpeg'}).status_code==415
     assert client.post(path,content=b'x'*1000001,headers={'Content-Type':'audio/wav'}).status_code==413
     assert client.post(path,content=b'fake',headers={'Content-Type':'audio/wav'}).status_code==422
+
+@pytest.mark.parametrize('codes,label,rating',[
+ (('c','c','y'),'Perfect','recalled'),
+ (('c','c','n'),'Good','not_yet'),
+ (('c','n','y'),'Good','not_yet'),
+ (('i','c','y'),'Bad','not_yet'),
+ (('u','n','n'),'判定不能',None),
+ (('c','c','a'),'Perfect','recalled'),
+])
+def test_compact_codes_produce_three_grades_without_guessing(codes,label,rating):
+    result=outcome(CompactAssessment(m=codes[0],g=codes[1],t=codes[2]).expand())
+    assert result['label']==label
+    assert result['recommended_rating']==rating
+    assert result['feedback']

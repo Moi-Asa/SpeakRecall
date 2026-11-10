@@ -7,3 +7,5 @@ Browser recordings are limited to 30 seconds, converted to mono 16 kHz PCM WAV, 
 Production API requires VOICE_ENABLED=true, VOICE_MONTHLY_BUDGET_MICROUSD=1000000 and OPENAI_VOICE_EVALUATION_MODEL=gpt-6-luna. Existing per-user Pro entitlement and monthly limits apply. No new migration or browser dependencies.
 
 Validation: Web/DB 306 tests, backend 320 tests, TypeScript/Vite build and ESLint passed. Synthetic browser fixture verified transcription, editable text, separate assessment dimensions, manual override and uncertain-result confirmation. Real iPhone microphone verification remains a user-device check.
+
+Luna uses compact m/g/t enum codes with a 64-token output cap. Server expands codes into Perfect (all correct), Good (meaning correct, grammar/target needs work), Bad (wrong meaning). Uncertain input stays ungraded and requires manual confirmation. Feedback is deterministic, avoiding generated explanations. Five synthetic live cases averaged 258 input + 21 output tokens versus 385 + 51 previously (about 36% fewer tokens). Backend 326 tests passed.
