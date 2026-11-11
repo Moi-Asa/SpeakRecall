@@ -5,9 +5,9 @@ import type {ReactNode} from 'react'
 import {createPortal} from 'react-dom'
 
 // Keep optional content out of the main screen without discarding field state.
-export default function Disclosure({title,children,triggerContent,triggerClassName,onOpen}:{title:string;children:ReactNode|((close:()=>void)=>ReactNode);triggerContent?:ReactNode;triggerClassName?:string;onOpen?:()=>void}){
+export default function Disclosure({title,children,triggerContent,triggerClassName,onOpen,initialOpen=false}:{title:string;children:ReactNode|((close:()=>void)=>ReactNode);triggerContent?:ReactNode;triggerClassName?:string;onOpen?:()=>void;initialOpen?:boolean}){
  useUiLanguage();
- const [open,setOpen]=useState(false),dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),id=useId()
+ const [open,setOpen]=useState(initialOpen),dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),id=useId()
  useLayoutEffect(()=>{
   if(!open||!dialog.current)return
   const element=dialog.current,button=trigger.current

@@ -65,7 +65,7 @@ export default function VoiceAnswer({
   },[recorderState.metering,recorderState.isRecording,recorderState.durationMillis]);
   const [access, setAccess] = useState<VoiceAccess | null>(null),
     [open, setOpen] = useState(false),
-    [phase, setPhase] = useState("idle"),
+    [phase, setPhase] = useState("access"),
     [text, setText] = useState(""),
     [result, setResult] = useState<VoiceAssessment | null>(null),
     [error, setError] = useState(""),
@@ -157,16 +157,13 @@ export default function VoiceAnswer({
     request.current = value;
     return value;
   }
-  async function show() {
-    setText("");
-    setOpen(true);
-    setResult(null);
-    setError("");
-    await run(async () => {
-      setPhase("access");
-      setAccess(await (lib.demo ? lib.api.demoVoiceAccess(controller().signal) : lib.api.voiceAccess(controller().signal)));
-    });
-  }
+  useEffect(()=>{
+    const value=new AbortController();let alive=true;setPhase('access');
+    void (lib.demo?lib.api.demoVoiceAccess(value.signal):lib.api.voiceAccess(value.signal)).then(result=>{
+      if(alive){setAccess(result);setPhase('idle');}
+    }).catch(()=>{if(alive){setAccess(null);setPhase('idle');setError('音声の利用権限を確認できません。通常の復習は続けられます。');}});
+    return()=>{alive=false;value.abort();};
+  },[lib.api,lib.demo,cardId,exerciseId]);
   async function finish() {
     if(deviceCapture.current){deviceCapture.current.stop();return;}
     if (!capture.current || locked.current) return;
@@ -191,6 +188,7 @@ export default function VoiceAnswer({
         ));
         if (active.current && generation === epoch.current) {
           setText(value.transcript);
+          setOpen(true);
           setResult(null);
           id.current = Crypto.randomUUID();
         }
@@ -202,6 +200,8 @@ export default function VoiceAnswer({
   async function start(cloud=false) {
     await run(async () => {
       const generation = epoch.current;
+      setPhase("starting");
+      setOpen(false);
       setText("");
       setResult(null);
       setDenied(false);
@@ -213,7 +213,7 @@ export default function VoiceAnswer({
       if(module){
         const finishLocal=(value:string)=>{
           if(!active.current||generation!==epoch.current)return;
-          deviceCapture.current=null;capture.current=false;setText(value);setPhase('idle');id.current=Crypto.randomUUID();
+          deviceCapture.current=null;capture.current=false;setText(value);setOpen(true);setPhase('idle');id.current=Crypto.randomUUID();
         };
         const local=new DeviceSpeechCapture(module,finishLocal,message=>{
           if(!active.current||generation!==epoch.current)return;
@@ -267,28 +267,34 @@ export default function VoiceAnswer({
     });
   }
   const busy =
-      phase === "access" || phase === "transcribing" || phase === "evaluating",
+      phase === "access" || phase === "starting" || phase === "transcribing" || phase === "evaluating",
     reason =
       access?.reason === "demo"
         ? "デモの利用枠を確認してください。"
         : "音声・AI評価は準備中、または有料の利用権限がありません。通常の復習は続けられます。";
   return (
     <>
-      <View style={{ alignItems: "center" }}>
+      <View style={{ alignItems: "center", gap:4 }}>
         <ControlIcon
           size={72}
-          disabled={disabled}
-          name="mic"
-          fallback="♩"
-          label={lib.demo ? t("音声で回答 · デモ") : t("音声で回答 · Pro")}
+          disabled={disabled||busy||!access?.enabled}
+          active={phase==='recording'}
+          name={phase==='recording'?'stop.fill':'mic'}
+          fallback={phase==='recording'?'■':'♩'}
+          label={t(phase==='recording'?'録音を停止':'録音を開始')}
           onPress={() => {
-            if (!disabled) void show();
+            if(disabled||busy)return;
+            if(phase==='recording')void finish();else void start();
           }}
         />
+        <Text style={ui.note} accessibilityLiveRegion="polite">{t(phase==='recording'?'録音中 · 最大15秒':phase==='transcribing'?'送信・文字起こし中…':phase==='access'?'利用権限を確認中…':deviceSpeechModule()?'最大15秒 · 端末内認識':'最大15秒 · 音声はOpenAIへ送信')}</Text>
+        {!busy&&!access?.enabled&&<Text style={ui.note}>{t(reason)}</Text>}
+        {!open&&<Notice message={error}/>}
+        {!open&&denied&&<LinkButton label={t('マイクの設定を開く')} onPress={()=>{void Linking.openSettings();}}/>}
       </View>
       <Sheet
         visible={open}
-        title={t("音声で回答")}
+        title={t("回答を確認")}
         onClose={() => {
           void cancel();
         }}
@@ -305,16 +311,6 @@ export default function VoiceAnswer({
         />
         {access?.enabled ? (
           <>
-            {!text && phase !== "recording" && (
-              <Button
-                label={t("録音を開始")}
-                loading={busy}
-                disabled={disabled || busy}
-                onPress={() => {
-                  void start();
-                }}
-              />
-            )}
             {!busy && phase!=="recording" && deviceSpeechModule() && <LinkButton label={t("クラウド認識で録音（利用枠を使用）")} disabled={disabled} onPress={()=>{void start(true);}}/>}
             {phase === "recording" && (
               <>

@@ -500,6 +500,10 @@ const english: Record<string,string> = {
   "自分で言えた": "Recalled independently",
   "言えなかった": "Could not say it",
   "言えたが詰まった": "Recalled with hesitation",
-  "スムーズに言えた": "Recalled fluently"
+  "スムーズに言えた": "Recalled fluently",
+  "録音を停止": "Stop recording",
+  "回答を確認": "Check your answer",
+  "最大15秒 · 音声はOpenAIへ送信": "Up to 15 seconds · Audio sent to OpenAI",
+  "最大15秒 · 端末内認識": "Up to 15 seconds · On-device recognition"
 };
 export default english;
