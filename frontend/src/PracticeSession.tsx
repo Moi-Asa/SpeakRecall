@@ -1,3 +1,6 @@
+import {historySaveQueue} from '../../shared/historySaveQueue'
+import type {PracticeState} from './practiceModel'
+import {voiceGradeColor,type VoiceAssessment} from '../../shared/voice'
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {reviewSaveFailure} from './reviewSaveFailure'
 import LoadingLabel from './LoadingLabel'
@@ -21,6 +24,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
  useUiLanguage();
   const [restored]=useState(()=>phrase&&sessionOwner?restoreSession(browserCheckpointStorage,sessionOwner,sessionKind,phrase,scheduledSession):null)
   const [state, dispatch] = useReducer(practiceReducer, phrase, (saved) => restored?.state??createInitialState('flashcard', saved,sessionKind==='review'&&scheduledSession))
+  const [voiceResult,setVoiceResult]=useState<{key:string;result:VoiceAssessment;text:string}|null>(null)
   const [checkpointError,setCheckpointError]=useState(false)
   const [generationId]=useState(newId)
   const [generationStarted,setGenerationStarted]=useState(false)
@@ -29,10 +33,9 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   const [reviewError,setReviewError]=useState(false)
   const [reviewFailure,setReviewFailure]=useState<{message:string;detail:string}|null>(null)
   const [reviewPending,setReviewPending]=useState(0)
-  const [reviewRetry,setReviewRetry]=useState(0)
   const sessionId=useRef(restored?.sessionId??newId())
-  const reviewStatus=useRef(new Map<string,'pending'|'done'|'failed'>())
-  const completionRun=useRef(false)
+  type Snapshot={state:PracticeState;sessionId:string}
+  const saves=useRef<ReturnType<typeof historySaveQueue<Snapshot>>|null>(null)
   const callbacks=useRef({onReview,onComplete,onAttempts})
   useEffect(()=>{callbacks.current={onReview,onComplete,onAttempts}},[onReview,onComplete,onAttempts])
   useLayoutEffect(()=>{
@@ -45,35 +48,38 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
     return()=>{active=false}
   },[state,sessionOwner,sessionKind,phrase,scheduledSession])
   useEffect(()=>{
-    if(state.attempts.length===0||completionRun.current)return
-    completionRun.current=true
-    const {onReview,onComplete,onAttempts}=callbacks.current
-    let active=true
-    async function finish(){
-      setReviewPending(1)
-      try{
-        if(onAttempts){
-          const records=state.attempts.map((attempt,index)=>{
-            const eventId=attemptEventId(sessionId.current,index)
-            return {recall_context:attempt.recall_context,...(attempt.practiceMethods?.length?{practiceMethods:attempt.practiceMethods}:{}),...(attempt.question_id?{question_id:attempt.question_id,category:attempt.category,grammar:attempt.grammar??null}:{}),event_id:eventId,exercise_id:attempt.exerciseId,input_mode:'flashcard' as const,answer:null,ai_result:null,self_rating:attempt.rating,...(['recalled','not_yet'].includes(attempt.rating)?{is_recalled:attempt.rating==='recalled',session_id:sessionId.current}:{}),prompt:attempt.prompt??'',reference:attempt.reference??'',practiced_at:attempt.practicedAt??new Date().toISOString()}
-          })
-          await onAttempts(records,state.phase==='complete')
-        }
-        else if(onReview&&state.phase==='complete')for(const [index,attempt] of state.attempts.slice(-1).entries()){
-          const key=sessionId.current+':'+index
-          if(!attempt.phraseId||reviewStatus.current.get(key)==='done')continue
-          const eventId=attemptEventId(sessionId.current,index)
-          await onReview(attempt,eventId)
-          reviewStatus.current.set(key,'done')
-        }
-        if(active)setReviewError(false)
-        if(active&&state.phase==='complete'){if(sessionOwner)clearSession(browserCheckpointStorage,sessionOwner,sessionKind);onComplete?.()}
-      }catch(cause){if(active){setReviewError(true);setReviewFailure(reviewSaveFailure(cause));completionRun.current=false}}
-      finally{if(active){setReviewPending(0);if(state.phase!=='complete')completionRun.current=false}}
-    }
-    void finish()
-    return()=>{active=false;completionRun.current=false}
-  },[state.phase,state.attempts,reviewRetry,sessionOwner,sessionKind])
+    const completedReviews=new Set<string>()
+    const queue=historySaveQueue<Snapshot>(async snapshot=>{
+      const {state:saved,sessionId}=snapshot
+      const {onReview,onAttempts}=callbacks.current
+      if(onAttempts){
+        const records=saved.attempts.map((attempt,index)=>({
+          recall_context:attempt.recall_context,...(attempt.practiceMethods?.length?{practiceMethods:attempt.practiceMethods}:{}),
+          ...(attempt.question_id?{question_id:attempt.question_id,category:attempt.category,grammar:attempt.grammar??null}:{}),
+          event_id:attemptEventId(sessionId,index),exercise_id:attempt.exerciseId,input_mode:'flashcard' as const,answer:null,ai_result:null,self_rating:attempt.rating,
+          ...(['recalled','not_yet'].includes(attempt.rating)?{is_recalled:attempt.rating==='recalled',session_id:sessionId}:{}),
+          prompt:attempt.prompt??'',reference:attempt.reference??'',practiced_at:attempt.practicedAt!
+        }))
+        await onAttempts(records,saved.phase==='complete')
+      }else if(onReview&&saved.phase==='complete'){
+        const index=saved.attempts.length-1,attempt=saved.attempts[index],eventId=attemptEventId(sessionId,index)
+        if(attempt?.phraseId&&!completedReviews.has(eventId)){await onReview(attempt,eventId);completedReviews.add(eventId)}
+      }
+    },(status,snapshot,cause)=>{
+      setReviewPending(status==='saving'?1:0)
+      setReviewError(status==='error')
+      setReviewFailure(status==='error'?reviewSaveFailure(cause):null)
+      if(status==='saved'&&snapshot.state.phase==='complete'){
+        if(sessionOwner)clearSession(browserCheckpointStorage,sessionOwner,sessionKind)
+        callbacks.current.onComplete?.()
+      }
+    })
+    saves.current=queue
+    return()=>{queue.dispose();if(saves.current===queue)saves.current=null}
+  },[sessionOwner,sessionKind])
+  useEffect(()=>{
+    if(state.attempts.length)saves.current?.enqueue(`${sessionId.current}:${state.attempts.length}`,{state,sessionId:sessionId.current})
+  },[state,sessionOwner,sessionKind])
   const [generating, setGenerating] = useState(false)
   const [generationError, setGenerationError] = useState('')
   const pending = useRef<AbortController | null>(null)
@@ -128,7 +134,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
             </article>
           ))}
           <p className="form-note">{onAttempts?t("練習履歴を保存します。"):onReview?t("自己評価を復習履歴に記録します。"):t("個別練習のため、復習予定は変更しません。")}</p>
-          {!onComplete&&<div className="actions"><button className="button button-primary" onClick={onHome}>{t("Reviewに戻る")}</button><button className="button button-secondary" disabled={reviewPending>0||reviewError} onClick={() => {completionRun.current=false;sessionId.current=newId();dispatch({ type: 'restart' })}}>{t("もう一度練習する")}</button></div>}
+          {!onComplete&&<div className="actions"><button className="button button-primary" onClick={onHome}>{t("Reviewに戻る")}</button><button className="button button-secondary" disabled={reviewPending>0||reviewError} onClick={() => {sessionId.current=newId();dispatch({ type: 'restart' })}}>{t("もう一度練習する")}</button></div>}
         </div>
       ) : (
         <div className="phrase-form">
@@ -141,15 +147,16 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
             {generationError && <p className="form-error" role="alert">{t(generationError)}</p>}
           </div>}
           {<>{compact?<div className="review-question"><p className="question-label">{t("問題")}</p>{exercise.partner&&<><p className="form-note">{exercise.context}</p><p lang="en">“{exercise.partner}”</p></>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><h2>{t("会話の場面")}</h2><p>{exercise.context}</p>{exercise.partner && <><h2>{t("相手の言葉")}</h2><p lang="en">“{exercise.partner}”</p></>}<h2>{t("あなたの番")}</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>{t("ヒント")}</h2><p>{exercise.hint}</p></>}</div>}
-          {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewPending > 0} onClick={() => dispatch({type:'change-question'})}>{t("別の問題に切り替える")}</button>}
-          {sessionKind==='review'&&phrase&&sessionOwner&&state.phase==='prompt'&&<WebVoiceAnswer key={`voice-${state.attempts.length}-${exercise.id}`} demoQuestion={sessionOwner==='local'?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:phrase.materials?.target_forms??[],practice_type:phrase.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined} owner={sessionOwner} card={phrase.id} exercise={exercise.id} disabled={generating||reviewPending>0||reviewError} onRate={value=>{dispatch({type:'reveal'});dispatch({type:'rate',value,practicedAt:new Date().toISOString()})}}/>}
-          <fieldset className="practice-controls" disabled={generating || reviewPending>0 || reviewError}><SpeakingAnswer compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
+          {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewError} onClick={() => dispatch({type:'change-question'})}>{t("別の問題に切り替える")}</button>}
+          {sessionKind==='review'&&phrase&&sessionOwner&&state.phase==='prompt'&&<WebVoiceAnswer key={`voice-${state.attempts.length}-${exercise.id}`} demoQuestion={sessionOwner==='local'?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:phrase.materials?.target_forms??[],practice_type:phrase.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined} onAssessment={(result,text)=>{setVoiceResult({key:`${state.attempts.length}-${exercise.id}`,result,text});dispatch({type:'reveal'})}} owner={sessionOwner} card={phrase.id} exercise={exercise.id} disabled={generating||reviewError} onRate={value=>{dispatch({type:'reveal'});dispatch({type:'rate',value,practicedAt:new Date().toISOString()})}}/>}
+          {state.phase==='revealed'&&voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<div role="status" className="voice-result"><strong style={{color:voiceGradeColor(voiceResult.result.label)}}>AI: {t(voiceResult.result.label)}</strong><p lang="en" className="voice-preview">{voiceResult.text}</p><p className="form-note">{t(voiceResult.result.feedback)}</p></div>}
+          <fieldset className="practice-controls" disabled={generating || reviewError}><SpeakingAnswer compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
 </fieldset></>}
         </div>
       )}
       {checkpointError&&<p role="alert" className="form-error">{t("中断位置をこの端末に保存できません。この画面を閉じると途中から再開できない可能性があります。")}</p>}
       {reviewPending>0&&<p className="form-note" role="status">{t("履歴を保存中…")}</p>}
-      {reviewError&&<div><p className="form-error" role="alert">{t("復習履歴を保存できませんでした。")}{reviewFailure&&<><br/>{t(reviewFailure.message)}{reviewFailure.detail&&<><br/><small>{reviewFailure.detail}</small></>}</>}</p><button className="button button-secondary" onClick={()=>{for(const [index,status] of reviewStatus.current)if(status==='failed')reviewStatus.current.delete(index);setReviewError(false);setReviewRetry(value=>value+1)}}>{t("履歴の保存を再試行")}</button></div>}    </section>
+      {reviewError&&<div><p className="form-error" role="alert">{t("復習履歴を保存できませんでした。")}{reviewFailure&&<><br/>{t(reviewFailure.message)}{reviewFailure.detail&&<><br/><small>{reviewFailure.detail}</small></>}</>}</p><button className="button button-secondary" onClick={()=>saves.current?.retry()}>{t("履歴の保存を再試行")}</button></div>}    </section>
   )
 }
 

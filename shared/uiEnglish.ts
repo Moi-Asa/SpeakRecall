@@ -1,4 +1,6 @@
 const english: Record<string,string> = {
+  "AI評価中…": "Evaluating…",
+  "認識した英文がありません。録音し直してください。": "No speech recognized. Please record again.",
   "SpeakRecallは現在αテスト中です。このアカウントにはまだ利用権限がありません。": "SpeakRecall is currently in alpha testing. This account does not yet have access.",
   "Googleログインは完了しています。利用には管理者からの許可が必要です。": "Google sign-in is complete. Access requires approval from an administrator.",
   "利用権限を再確認": "Check access again",

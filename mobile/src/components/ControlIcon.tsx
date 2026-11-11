@@ -1,4 +1,4 @@
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { GlassView } from "expo-glass-effect";
 import { SymbolView } from "expo-symbols";
 import type { SFSymbol } from "expo-symbols";
@@ -13,6 +13,7 @@ export function ControlIcon({
   badge,
   size = 44,
   disabled = false,
+  loading = false,
 }: {
   name: SFSymbol;
   label: string;
@@ -22,6 +23,7 @@ export function ControlIcon({
   badge?: number;
   size?: number;
   disabled?: boolean;
+  loading?: boolean;
 }) {
   const { glass } = useAppearance();
   const icon =
@@ -39,7 +41,7 @@ export function ControlIcon({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, busy:loading }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -48,7 +50,7 @@ export function ControlIcon({
         (pressed || disabled) && styles.pressed,
       ]}
     >
-      {icon}
+      {loading ? <ActivityIndicator color="#f5f5f7"/> : icon}
       {!!badge && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge > 99 ? "99+" : badge}</Text>

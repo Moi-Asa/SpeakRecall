@@ -1,3 +1,4 @@
+import {voiceGradeColor,type VoiceAssessment} from '../../../shared/voice';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -46,6 +47,7 @@ export function Practice({
   const library = useLibrary(),
     owner = library.owner!,
     kind = scheduled ? "review" : "individual";
+  const [voiceResult,setVoiceResult]=useState<{key:string;result:VoiceAssessment;text:string}|null>(null);
   const [state, setState] = useState<PracticeState | null>(null),
     [busy, setBusy] = useState(true),
     [error, setError] = useState("");
@@ -220,13 +222,16 @@ export function Practice({
           exerciseId={state.exercise.id}
           demoQuestion={library.demo?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:card.materials?.target_forms??[],practice_type:card.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined}
           disabled={busy || !!pending.current || !library.canWrite}
-          onRate={(value) => {
-            void rate(value, true);
+          onAssessment={(result,text)=>{
+            setVoiceResult({key:`${state.attempts.length}-${exercise.id}`,result,text});
+            const next=practiceReducer(state,{type:"reveal"});setState(next);
+            void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t("中断位置を端末に保存できません。"));});
           }}
         />
       )}
       {state.phase === "revealed" && (
         <View style={ui.card}>
+          {voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<><Text style={[ui.section,{color:voiceGradeColor(voiceResult.result.label)}]}>AI: {t(voiceResult.result.label)}</Text><Text style={ui.note}>{voiceResult.text}</Text><Text style={ui.note}>{t(voiceResult.result.feedback)}</Text></>}
           <Text style={ui.note}>{t("模範英文")}</Text>
           <Text style={ui.text}>{exercise.reference}</Text>
         </View>
