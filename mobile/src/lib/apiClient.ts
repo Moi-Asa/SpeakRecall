@@ -76,6 +76,8 @@ export function createNativeApi(
             ? data.detail.code
             : undefined;
         const messages: Record<string, string> = {
+          voice_provider_auth:'音声認識のAPIキーが無効です。管理者に設定更新を依頼してください。通常の復習は続けられます。',
+          voice_provider_limit:'音声認識サービスの利用枠に達しています。通常の復習は続けられます。',
           voice_upload_timeout:'音声の送信に時間がかかっています。接続を確認するか通常の復習へ戻れます。',
           voice_input_too_large:'音声・回答が長すぎます。短くしてお試しください。',
           voice_pro_required:

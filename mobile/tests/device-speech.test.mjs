@@ -26,3 +26,13 @@ test('recognition error does not silently call a cloud service',async()=>{
  const f=fixture();await f.capture.start();f.handlers.get('error')({error:'not-available'})
  assert.equal(f.errors.length,1);assert.equal(f.results.length,0);assert.equal(f.handlers.size,0)
 })
+
+test('interim text is emitted while recording and late results after cancel are ignored',async()=>{
+ const handlers=new Map(),partial=[],complete=[]
+ const module={requestPermissionsAsync:async()=>({granted:true}),start:()=>{},stop:()=>{},abort:()=>{},addListener:(name,fn)=>{handlers.set(name,fn);return {remove:()=>handlers.delete(name)}}}
+ const capture=new DeviceSpeechCapture(module,text=>complete.push(text),()=>{},text=>partial.push(text))
+ await capture.start();const result=handlers.get('result')
+ result({results:[{transcript:'I used'}]});result({results:[{transcript:'I used to work here.'}]})
+ assert.deepEqual(partial,['I used','I used to work here.']);assert.deepEqual(complete,[])
+ capture.cancel();result({results:[{transcript:'late private text'}]});assert.equal(partial.length,2)
+})

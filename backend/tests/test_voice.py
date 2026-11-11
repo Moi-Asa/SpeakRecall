@@ -191,3 +191,16 @@ def test_fifteen_second_cap_and_silent_edges_are_not_sent():
     with wave.open(silent,'wb') as audio:
         audio.setnchannels(1);audio.setsampwidth(2);audio.setframerate(16000);audio.writeframes(b'\0\0'*16000)
     with pytest.raises(HTTPException):canonical_audio(silent.getvalue())
+
+def test_invalid_provider_key_records_safe_reason_without_provider_body():
+    import httpx
+    from openai import AuthenticationError
+    async def run():
+        cloud=Cloud();service=VoiceService(config(),cloud);user=CloudUser(str(uuid4()),'test')
+        async def provider(_):
+            raise AuthenticationError('private credential detail',response=httpx.Response(401,request=httpx.Request('POST','https://api.openai.com/v1/audio/transcriptions')),body={'code':'token_invalidated'})
+        with pytest.raises(HTTPException) as caught:await service.perform(user,uuid4(),'transcribe',b'synthetic',provider)
+        assert caught.value.detail['code']=='voice_provider_auth'
+        assert cloud.calls[-1][1]['body']['error_code']=='provider_token_invalidated'
+        assert 'private credential detail' not in str(cloud.calls)
+    asyncio.run(run())

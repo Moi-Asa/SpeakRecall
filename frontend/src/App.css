@@ -347,3 +347,5 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .ui-language {display:flex;gap:8px;border:0;padding:0;margin:0 0 16px;min-width:0}.ui-language legend{font-size:12px;color:var(--color-muted);margin-bottom:8px}.ui-language button{flex:1;min-height:44px;background:transparent;color:var(--color-text);border:1px solid var(--color-border);border-radius:12px;font:inherit}.ui-language button[aria-pressed=true]{border-color:var(--color-text)}
 
 .web-voice-inline{display:grid;justify-items:center;gap:4px}.web-voice-inline>.form-note{margin:0;font-size:11px;text-align:center}.voice-trigger.is-recording{color:#f87171;border-color:#f87171}.web-voice-inline>.disclosure-trigger{min-height:32px}
+
+.voice-preview{font-size:13px;line-height:1.5;text-align:center;max-height:4.5em;overflow:hidden;overflow-wrap:anywhere;margin:0;color:var(--color-muted)}

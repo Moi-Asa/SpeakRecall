@@ -18,7 +18,7 @@ export function createVoiceApi(owner:string,headers=sessionHeaders,fetcher:typeo
    if((!demo&&!((await headers(owner)).Authorization))||controller.signal.aborted)throw new VoiceError('ログイン状態または接続が変わりました。')
    if(!response.ok){
     const code=typeof data?.detail?.code==='string'?data.detail.code:undefined
-    const messages:Record<string,string>={voice_pro_required:'音声・AI評価は有料ユーザー向けです。通常の復習は続けられます。',voice_quota:'音声・AI評価の利用枠に達しました。デモは同じ接続元で1日6処理（録音と評価で2処理）までです。',voice_budget:'現在の音声利用上限に達しています。通常の復習は続けられます。',voice_rate_limit:'操作が集中しています。少し待ってお試しください。',voice_request_used:'処理済みの送信です。録音し直すか英文を編集してください。',voice_busy:'処理中です。少し待ってから再試行してください。',invalid_audio:'録音を読み取れません。15秒以内で録音し直してください。',voice_provider_failed:'音声・AI評価に接続できません。通常の復習へ戻れます。',voice_input_too_large:'録音・回答を短くしてください。'}
+    const messages:Record<string,string>={voice_provider_auth:'音声認識のAPIキーが無効です。管理者に設定更新を依頼してください。通常の復習は続けられます。',voice_provider_limit:'音声認識サービスの利用枠に達しています。通常の復習は続けられます。',voice_pro_required:'音声・AI評価は有料ユーザー向けです。通常の復習は続けられます。',voice_quota:'音声・AI評価の利用枠に達しました。デモは同じ接続元で1日6処理（録音と評価で2処理）までです。',voice_budget:'現在の音声利用上限に達しています。通常の復習は続けられます。',voice_rate_limit:'操作が集中しています。少し待ってお試しください。',voice_request_used:'処理済みの送信です。録音し直すか英文を編集してください。',voice_busy:'処理中です。少し待ってから再試行してください。',invalid_audio:'録音を読み取れません。15秒以内で録音し直してください。',voice_provider_failed:'音声・AI評価に接続できません。通常の復習へ戻れます。',voice_input_too_large:'録音・回答を短くしてください。'}
     throw new VoiceError(messages[code??'']??(response.status===401?'ログインし直してください。':response.status===404?'音声機能を準備中です。通常の復習は利用できます。':'音声処理を完了できません。通常の復習へ戻れます。'),code)
    }
    return data

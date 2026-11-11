@@ -504,6 +504,9 @@ const english: Record<string,string> = {
   "録音を停止": "Stop recording",
   "回答を確認": "Check your answer",
   "最大15秒 · 音声はOpenAIへ送信": "Up to 15 seconds · Audio sent to OpenAI",
-  "最大15秒 · 端末内認識": "Up to 15 seconds · On-device recognition"
+  "最大15秒 · 端末内認識": "Up to 15 seconds · On-device recognition",
+  "回答を確認・評価": "Check and assess answer",
+  "音声認識のAPIキーが無効です。管理者に設定更新を依頼してください。通常の復習は続けられます。": "The voice API key is invalid. Ask the administrator to update it. You can continue with regular review.",
+  "音声認識サービスの利用枠に達しています。通常の復習は続けられます。": "The transcription service allowance has been reached. You can continue with regular review."
 };
 export default english;

@@ -11,13 +11,14 @@ export class DeviceSpeechCapture {
   private module:ExpoSpeechRecognitionModuleType;
   private completed:(text:string)=>void;
   private failed:(message:string)=>void;
-  constructor(module:ExpoSpeechRecognitionModuleType,completed:(text:string)=>void,failed:(message:string)=>void){this.module=module;this.completed=completed;this.failed=failed;}
+  private partial:(text:string)=>void;
+  constructor(module:ExpoSpeechRecognitionModuleType,completed:(text:string)=>void,failed:(message:string)=>void,partial:(text:string)=>void=()=>{}){this.module=module;this.completed=completed;this.failed=failed;this.partial=partial;}
   async start() {
     const permission = await this.module.requestPermissionsAsync();
     if (this.cancelled) return;
     if (!permission.granted) throw Error('音声認識の許可が必要です。設定を確認してください。');
     this.subscriptions = [
-      this.module.addListener('result', event => {this.text = event.results[0]?.transcript ?? this.text;}),
+      this.module.addListener('result', event => {if(this.cancelled||this.done)return;this.text=(event.results[0]?.transcript??this.text).slice(0,500);this.partial(this.text);}),
       this.module.addListener('end', () => this.complete()),
       this.module.addListener('error', () => {
         if (this.cancelled || this.done) return;

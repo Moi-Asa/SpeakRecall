@@ -172,8 +172,14 @@ class VoiceService:
             await self.finish(request_id,'succeeded',started,metrics)
             return result
         except BaseException as error:
+            status=getattr(error,'status_code',None)
+            metrics['error_code']=('provider_token_invalidated' if getattr(error,'code',None)=='token_invalidated' else
+                'provider_auth' if status in (401,403) else 'provider_limit' if status==429 else
+                'provider_timeout' if isinstance(error,TimeoutError) else 'invalid_provider_response' if isinstance(error,ValueError) else 'provider_failed')
             if reserved:await asyncio.shield(self.finish(request_id,'failed',started,metrics))
-            if isinstance(error,(OpenAIError,TimeoutError,ValueError)):raise failure(503,'voice_provider_failed','音声処理を完了できません。通常の復習へ戻れます。') from None
+            if isinstance(error,(OpenAIError,TimeoutError,ValueError)):
+                code='voice_provider_auth' if status in (401,403) else 'voice_provider_limit' if status==429 else 'voice_provider_failed'
+                raise failure(503,code,'音声処理を完了できません。通常の復習へ戻れます。') from None
             raise
         finally:self.pending.discard(key)
 

@@ -1,3 +1,4 @@
+import {NativeApiError} from '../lib/apiClient';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Linking, Platform, Text, View } from "react-native";
@@ -67,6 +68,7 @@ export default function VoiceAnswer({
     [open, setOpen] = useState(false),
     [phase, setPhase] = useState("access"),
     [text, setText] = useState(""),
+    [liveText,setLiveText]=useState(""),
     [result, setResult] = useState<VoiceAssessment | null>(null),
     [error, setError] = useState(""),
     [denied, setDenied] = useState(false);
@@ -106,6 +108,7 @@ export default function VoiceAnswer({
     if (active.current) {
       setOpen(false);
       setText("");
+      setLiveText("");
       setResult(null);
       setPhase("idle");
     }
@@ -134,6 +137,7 @@ export default function VoiceAnswer({
     try {
       await task();
     } catch (cause) {
+      if(cause instanceof NativeApiError&&['voice_provider_failed','voice_provider_auth','voice_provider_limit','voice_request_used'].includes(cause.code??''))id.current=Crypto.randomUUID();
       capture.current = false;
       deviceCapture.current?.cancel();deviceCapture.current=null;
       try {
@@ -188,7 +192,7 @@ export default function VoiceAnswer({
         ));
         if (active.current && generation === epoch.current) {
           setText(value.transcript);
-          setOpen(true);
+          setLiveText(value.transcript);
           setResult(null);
           id.current = Crypto.randomUUID();
         }
@@ -203,6 +207,7 @@ export default function VoiceAnswer({
       setPhase("starting");
       setOpen(false);
       setText("");
+      setLiveText("");
       setResult(null);
       setDenied(false);
       if (Platform.OS !== "ios")
@@ -213,12 +218,12 @@ export default function VoiceAnswer({
       if(module){
         const finishLocal=(value:string)=>{
           if(!active.current||generation!==epoch.current)return;
-          deviceCapture.current=null;capture.current=false;setText(value);setOpen(true);setPhase('idle');id.current=Crypto.randomUUID();
+          deviceCapture.current=null;capture.current=false;setText(value);setLiveText(value);setPhase('idle');id.current=Crypto.randomUUID();
         };
         const local=new DeviceSpeechCapture(module,finishLocal,message=>{
           if(!active.current||generation!==epoch.current)return;
           deviceCapture.current=null;capture.current=false;setError(message);setPhase('idle');
-        });
+        },partial=>{if(active.current&&generation===epoch.current)setLiveText(partial);});
         deviceCapture.current=local;await local.start();
         if(!active.current||generation!==epoch.current){local.cancel();return;}
         capture.current=true;return;
@@ -275,6 +280,7 @@ export default function VoiceAnswer({
   return (
     <>
       <View style={{ alignItems: "center", gap:4 }}>
+        {!!liveText&&<Text style={[ui.note,{fontSize:13,textAlign:'center',maxHeight:60}]} numberOfLines={3} accessibilityLiveRegion="polite">{liveText}</Text>}
         <ControlIcon
           size={72}
           disabled={disabled||busy||!access?.enabled}
@@ -289,6 +295,7 @@ export default function VoiceAnswer({
         />
         <Text style={ui.note} accessibilityLiveRegion="polite">{t(phase==='recording'?'録音中 · 最大15秒':phase==='transcribing'?'送信・文字起こし中…':phase==='access'?'利用権限を確認中…':deviceSpeechModule()?'最大15秒 · 端末内認識':'最大15秒 · 音声はOpenAIへ送信')}</Text>
         {!busy&&!access?.enabled&&<Text style={ui.note}>{t(reason)}</Text>}
+        {!!text&&!busy&&phase!=='recording'&&<LinkButton label={t('回答を確認・評価')} onPress={()=>setOpen(true)}/>}
         {!open&&<Notice message={error}/>}
         {!open&&denied&&<LinkButton label={t('マイクの設定を開く')} onPress={()=>{void Linking.openSettings();}}/>}
       </View>
@@ -337,6 +344,7 @@ export default function VoiceAnswer({
                   editable={!busy}
                   onChangeText={(value) => {
                     setText(value);
+                    setLiveText(value);
                     setResult(null);
                     id.current = Crypto.randomUUID();
                   }}
