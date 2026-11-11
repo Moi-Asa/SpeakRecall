@@ -1,4 +1,7 @@
 const english: Record<string,string> = {
+  "ニュアンス": "Nuance",
+  "違い": "Issue",
+  "改善": "Fix",
   "AI評価中…": "Evaluating…",
   "認識した英文がありません。録音し直してください。": "No speech recognized. Please record again.",
   "SpeakRecallは現在αテスト中です。このアカウントにはまだ利用権限がありません。": "SpeakRecall is currently in alpha testing. This account does not yet have access.",

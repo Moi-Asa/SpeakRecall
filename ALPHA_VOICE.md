@@ -1,5 +1,19 @@
 # Web α: voice review
 
+## Current feedback flow (2026-11-11)
+
+Finishing speech now transcribes and evaluates automatically, then reveals the model answer and assessment inline in Review (Web and native). No confirmation sheet is opened. History still requires the learner's binary self-rating.
+
+Confident Bad assessments include two brief Japanese fields in the same Luna request: `r` (concrete meaning mismatch, maximum 32 characters) and `a` (one actionable fix, maximum 48 characters). The API expands them to `mistake` and `improvement`; both clients display Issue / Fix above the model answer. Good, Perfect and uncertain responses discard these fields and keep existing feedback. The combined `feedback` field remains under 100 characters for older clients, and new clients fall back to it for older responses.
+
+Good assessments now also include `n` / `nuance`: a single Japanese sentence of at most 60 characters describing what the learner's actual answer conveys. The prompt distinguishes the learner's wording from the reference, avoids invented emotions, and treats malformed wording cautiously. The server publishes this only for a final Good grade, after target reconciliation. Both clients show Nuance; older clients receive the same text in `feedback`. Missing nuance falls back to existing feedback. Perfect, Bad and uncertain results discard generated nuance.
+
+The output cap is 256 tokens (previously 64) to fit the short explanation; this is a ceiling, not fixed consumption. Non-Bad responses produce empty issue/fix strings; non-Good responses produce an empty nuance string. There is no second assessment request or retry, and the evaluation model remains gpt-6-luna. The existing operation budget reservation and quotas remain unchanged. Generated details are transient, like the existing assessment, and are not written into history or provider-operation metrics.
+
+Validation: backend 346 tests, native 26 tests, Web/DB tests, Web build/lint and native TypeScript. Provider responses are mocked in these checks; actual Luna explanation quality and latency have not been measured with a live key in this change. Earlier interaction descriptions below document previous iterations.
+
+Good nuance follow-up validation: 53 voice/demo backend tests and 9 related Web tests passed, Web build/lint and native typecheck passed. Tests cover bounded/single-line nuance, Good-only display, uncertain suppression, target reconciliation to Perfect, and legacy responses. These are mocked checks, not a live model-quality evaluation.
+
 Review supports opt-in Pro microphone answers, editable transcription and gpt-6-luna assessment. Add Phrase and ordinary self-rating are unchanged. AI recommendations require user confirmation; uncertain results never save automatically.
 
 Browser recordings are limited to 30 seconds, converted to mono 16 kHz PCM WAV, and sent through the authenticated ASA-71 API. Microphone permission is requested only after Record. Closing the dialog or backgrounding cancels capture. Audio is not persisted; server transcript/result cache expires within 15 minutes. History stores the existing binary rating only.
@@ -25,3 +39,5 @@ Direct capture interaction: Review prefetches access before recording. Tapping t
 
 
 Transcript preview: the recognized English appears above the microphone in a compact preview. On-device interim recognition updates it during capture, with late events ignored after cancellation; cloud recognition in Expo Go/Web supplies the preview only after stop/upload (no repeated-chunk API requests were added). Transcript/assessment confirmation is opened explicitly instead of automatically covering the preview. Provider authentication failures and provider usage limits now have separate safe client errors; only fixed diagnostic codes are recorded, without provider response bodies, audio or transcript. A synthetic production transcription succeeded after the operator replaced an invalidated API key on Render.
+
+Release verification (2026-11-11): backend 352, Web/DB 321, native 26 tests passed (699 total), Web build/lint and native typecheck passed. Good/Bad display was checked in the isolated voice-feedback-fixture.html; proof remains local in exports/voice-feedback/ui.png. Live provider verification follows deployment.

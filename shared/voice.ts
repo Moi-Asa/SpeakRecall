@@ -11,9 +11,19 @@ export type VoiceAssessment = {
   target: "used" | "missing" | "not_required" | "uncertain";
   confidence: "high" | "low";
   feedback: string;
+  mistake?: string;
+  improvement?: string;
+  nuance?: string;
   label: string;
   recommended_rating: BinaryRating | null;
 };
+export function voiceFeedbackDetails(result:VoiceAssessment) {
+  return result.label==='Bad'&&result.mistake?.trim()&&result.improvement?.trim()
+    ? {mistake:result.mistake.trim(),improvement:result.improvement.trim()}:null;
+}
+export function voiceNuance(result:VoiceAssessment) {
+  return result.label==='Good'?result.nuance?.trim()||null:null;
+}
 // AI is an assist: only the user's confirmation enters the existing binary history.
 export function applyVoiceRating(
   state: PracticeState,

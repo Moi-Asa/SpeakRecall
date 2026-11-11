@@ -97,7 +97,7 @@ def test_exact_paraphrase_target_example_and_missing_target_claim(monkeypatch):
             async def __aexit__(self,*args):pass
             async def parse(self,**kwargs):
                 assert kwargs['store'] is False
-                assert kwargs['max_output_tokens']==64
+                assert kwargs['max_output_tokens']==256
                 assert kwargs['text_format'] is CompactAssessment
                 return SimpleNamespace(status='completed',output_parsed=CompactAssessment(m='c',g='c',t='y'),usage=None)
         monkeypatch.setattr(voice,'AsyncOpenAI',Client)
@@ -156,6 +156,82 @@ def test_compact_codes_produce_three_grades_without_guessing(codes,label,rating)
     assert result['label']==label
     assert result['recommended_rating']==rating
     assert result['feedback']
+
+def test_bad_explains_one_concrete_mismatch_and_action_without_changing_rating():
+    result=outcome(CompactAssessment(m='i',g='c',t='y',
+        r='働いていた、という肯定の意味です。',
+        a="否定形の「didn't use to work」にしましょう。").expand())
+    assert result['label']=='Bad' and result['recommended_rating']=='not_yet'
+    assert '肯定' in result['mistake'] and "didn't use to work" in result['improvement']
+    assert len(result['feedback'])<=100
+
+@pytest.mark.parametrize('codes',[('c','c','y'),('c','n','n'),('u','c','n'),('i','u','n')])
+def test_non_bad_and_uncertain_never_display_generated_corrections(codes):
+    result=outcome(CompactAssessment(m=codes[0],g=codes[1],t=codes[2],r='誤った指摘',a='不要な修正').expand())
+    assert result['label']!='Bad'
+    assert result['mistake']==result['improvement']==''
+    assert '誤った指摘' not in result['feedback']
+
+def test_missing_bad_details_have_a_short_actionable_fallback():
+    result=outcome(CompactAssessment(m='i',g='c',t='n').expand())
+    assert result['mistake'] and '言い直' in result['improvement']
+    assert len(result['feedback'])<=100
+
+def test_good_returns_concise_nuance_of_the_learners_answer():
+    value=CompactAssessment(m='c',g='c',t='n',n='最終的には家にいた、と結果に焦点を当てた言い方です。').expand()
+    result=outcome(value)
+    assert result['label']=='Good' and result['recommended_rating']=='not_yet'
+    assert result['nuance']==result['feedback']==value.nuance
+    assert result['mistake']==result['improvement']==''
+
+@pytest.mark.parametrize('codes',[('c','c','y'),('i','c','n'),('c','u','n')])
+def test_nuance_is_not_shown_for_perfect_bad_or_uncertain(codes):
+    result=outcome(CompactAssessment(m=codes[0],g=codes[1],t=codes[2],n='この説明は表示しない。').expand())
+    assert result['nuance']=='' and 'この説明は表示しない' not in result['feedback']
+
+def test_reconciled_perfect_discards_good_nuance_and_legacy_good_keeps_feedback():
+    from app.voice import reconcile_target
+    value=CompactAssessment(m='c',g='c',t='n',n='不要な説明').expand()
+    fixed=reconcile_target(value,{'target':'used to','forms':['used to'],'practice_type':'pattern'},"I didn't use to work.")
+    result=outcome(fixed)
+    assert result['label']=='Perfect' and result['nuance']==''
+    legacy=outcome(CompactAssessment(m='c',g='n',t='n').expand())
+    assert legacy['label']=='Good' and legacy['feedback'] and not legacy['nuance']
+
+def test_nuance_is_bounded_and_single_line():
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):CompactAssessment(m='c',g='c',t='n',n='長'*61)
+    assert CompactAssessment(m='c',g='c',t='n',n='結果を\n強調します。').expand().nuance=='結果を 強調します。'
+
+def test_feedback_is_bounded_and_normalized_to_short_lines():
+    from pydantic import ValidationError
+    for field,limit in [('r',32),('a',48)]:
+        with pytest.raises(ValidationError):CompactAssessment(m='i',g='c',t='n',**{field:'長'*(limit+1)})
+    value=CompactAssessment(m='i',g='c',t='n',r='肯定に\nなっています。',a='否定に  直しましょう。').expand()
+    assert '\n' not in value.mistake and '  ' not in value.improvement
+
+def test_bad_feedback_uses_one_luna_call_and_never_enters_persistent_metrics(monkeypatch):
+    from app import voice
+    async def run():
+        cloud=Cloud();service=VoiceService(config(),cloud);user=CloudUser(str(uuid4()),'test');calls=[]
+        async def saved(*args):return {'prompt':'以前は働いていなかった','reference':"I didn't use to work.",'target':'used to','forms':['used to'],'practice_type':'pattern'}
+        service.card_question=saved
+        class Client:
+            def __init__(self,**kwargs):self.responses=self;assert kwargs['max_retries']==0
+            async def __aenter__(self):return self
+            async def __aexit__(self,*args):pass
+            async def parse(self,**kwargs):
+                calls.append(kwargs)
+                assert kwargs['model']=='gpt-6-luna' and kwargs['store'] is False
+                return SimpleNamespace(status='completed',output_parsed=CompactAssessment(m='i',g='c',t='y',r='肯定になっています。',a="didn't use to work に直しましょう。"),usage=SimpleNamespace(input_tokens=500,output_tokens=60))
+        monkeypatch.setattr(voice,'AsyncOpenAI',Client)
+        value=EvaluationInput(request_id=uuid4(),exercise_id='original',transcript='I used to work.')
+        result=await service.evaluate(user,uuid4(),value)
+        assert result['label']=='Bad' and result['mistake']=='肯定になっています。'
+        assert "didn't use to work" in result['improvement'] and len(calls)==1
+        assert '肯定になっています' not in str(cloud.calls) and 'I used to work.' not in str(cloud.calls)
+        assert cloud.calls[-1][1]['body']['output_tokens']==60
+    asyncio.run(run())
 
 def test_negative_used_to_keeps_valid_target_without_accepting_be_used_to():
     from app.target_matching import matches_target

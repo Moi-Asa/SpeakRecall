@@ -24,6 +24,14 @@ test('malformed successful assessments are not presented as an AI recommendation
  await assert.rejects(api.evaluate('card','exercise','id','answer',new AbortController().signal),/評価の形式/)
 })
 
+test('Bad includes bounded issue and fix; malformed or overlong details are rejected',async()=>{
+ const base={meaning:'incorrect',grammar:'correct',target:'used',confidence:'high',feedback:'意味が異なります。',label:'Bad',recommended_rating:'not_yet',mistake:'肯定になっています。',improvement:'否定形にしましょう。'}
+ const apiFor=value=>createVoiceApi('owner',async()=>({Authorization:'Bearer user-token'}),async()=>new Response(JSON.stringify(value),{status:200}))
+ const result=await apiFor(base).evaluate('card','exercise','id','answer',new AbortController().signal)
+ assert.equal(result.mistake,base.mistake);assert.equal(result.improvement,base.improvement)
+ for(const extra of [{mistake:'長'.repeat(33)},{improvement:'長'.repeat(49)},{mistake:123},{nuance:'長'.repeat(61)},{nuance:123}])await assert.rejects(apiFor({...base,...extra}).evaluate('card','exercise','id','answer',new AbortController().signal),/評価の形式/)
+})
+
 test('demo explicitly uses anonymous limited routes and includes only its local question',async()=>{
  const calls=[],q={prompt:'挨拶して',reference:'Hello',target:'',forms:[],practice_type:'expression',context:'',partner:''}
  const api=createVoiceApi('local',async()=>{throw Error('No session access')},async(url,request)=>{calls.push({url,request});return new Response(JSON.stringify(url.endsWith('/access')?{enabled:true}:url.includes('transcriptions')?{transcript:'Hello'}:{meaning:'correct',grammar:'correct',target:'not_required',confidence:'high',feedback:'OK',label:'Perfect',recommended_rating:'recalled'}))},'https://example.test',q)

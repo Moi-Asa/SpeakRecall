@@ -1,4 +1,4 @@
-import {voiceGradeColor,type VoiceAssessment} from '../../../shared/voice';
+import {voiceNuance,voiceFeedbackDetails,voiceGradeColor,type VoiceAssessment} from '../../../shared/voice';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -231,7 +231,7 @@ export function Practice({
       )}
       {state.phase === "revealed" && (
         <View style={ui.card}>
-          {voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<><Text style={[ui.section,{color:voiceGradeColor(voiceResult.result.label)}]}>AI: {t(voiceResult.result.label)}</Text><Text style={ui.note}>{voiceResult.text}</Text><Text style={ui.note}>{t(voiceResult.result.feedback)}</Text></>}
+          {voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<><Text style={[ui.section,{color:voiceGradeColor(voiceResult.result.label)}]}>AI: {t(voiceResult.result.label)}</Text><Text style={ui.note}>{voiceResult.text}</Text><VoiceFeedback result={voiceResult.result}/></>}
           <Text style={ui.note}>{t("模範英文")}</Text>
           <Text style={ui.text}>{exercise.reference}</Text>
         </View>
@@ -434,3 +434,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
 });
+
+function VoiceFeedback({result}:{result:VoiceAssessment}){
+ const details=voiceFeedbackDetails(result);
+ const nuance=voiceNuance(result);
+ return details?<View style={{gap:4}}><Text style={ui.note}>{t('違い')}: {details.mistake}</Text><Text style={ui.note}>{t('改善')}: {details.improvement}</Text></View>:nuance?<Text style={ui.note}>{t("ニュアンス")}: {nuance}</Text>:<Text style={ui.note}>{t(result.feedback)}</Text>;
+}
