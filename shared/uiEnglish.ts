@@ -1,4 +1,5 @@
 const english: Record<string,string> = {
+  "練習問題を準備中です。元のフレーズはすぐに練習できます。": "Practice is being prepared. You can practice the original phrase now.",
   "ニュアンス": "Nuance",
   "違い": "Issue",
   "改善": "Fix",

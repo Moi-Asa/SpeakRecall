@@ -245,6 +245,7 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .screen-fit .mode-switch { flex: none; margin-bottom: 0; }
 .screen-fit .generation-status { flex: none; }
 .screen-fit .registration-confirm .actions .text-button { margin-inline: auto; }
+.saved-phrase-summary > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .screen-fit .registration .form-error { padding: 8px 12px; font-size: 12px; line-height: 1.5; }
 .app { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 @media (max-height: 650px) {
