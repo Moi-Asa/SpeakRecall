@@ -41,3 +41,15 @@ Direct capture interaction: Review prefetches access before recording. Tapping t
 Transcript preview: the recognized English appears above the microphone in a compact preview. On-device interim recognition updates it during capture, with late events ignored after cancellation; cloud recognition in Expo Go/Web supplies the preview only after stop/upload (no repeated-chunk API requests were added). Transcript/assessment confirmation is opened explicitly instead of automatically covering the preview. Provider authentication failures and provider usage limits now have separate safe client errors; only fixed diagnostic codes are recorded, without provider response bodies, audio or transcript. A synthetic production transcription succeeded after the operator replaced an invalidated API key on Render.
 
 Release verification (2026-11-11): backend 352, Web/DB 321, native 26 tests passed (699 total), Web build/lint and native typecheck passed. Good/Bad display was checked in the isolated voice-feedback-fixture.html; proof remains local in exports/voice-feedback/ui.png. Live provider verification follows deployment.
+
+### Live Luna verification (2026-11-11)
+
+Implementation commit `44ae858` was pushed and Render's API service reported it successfully deployed. The anonymous public evaluation attempt was rejected with `voice_quota`, so the following synthetic cases used the configured development API key and the same VoiceService/provider prompt. No user cards, recordings, or account data were used. The temporary measurement adapter does not persist history or operation metrics; this verifies actual Luna output, not authenticated production quotas or end-to-end recording latency.
+
+| Task / answer | Actual grade and explanation | Seconds | Input/output tokens |
+| --- | --- | --- | --- |
+| 結局バスに乗った / I took the bus in the end. | Good: 最終的にはバスに乗った、と結果を表しています。 | 4.02 | 646 / 43 |
+| 以前は働いていなかった / I used to work. | Bad: 以前は働いていた、という肯定の意味です。 / 否定形の「I didn't use to work.」にしましょう。 | 3.15 | 639 / 60 |
+| 窓を開けていただけますか / Can you open the window? | Good: 窓を開けてほしいと、直接的に依頼しています。 | 2.78 | 649 / 45 |
+
+All three called gpt-6-luna once, returned the expected grades, and provided the appropriate short fields. Output was 43–60 tokens; the 256-token setting is only a maximum. This small sample does not establish accuracy across all learner responses. No prompt changes were needed after these checks.
