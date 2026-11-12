@@ -2,7 +2,7 @@ import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useRef, useState } from "react";
 import { Keyboard, ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
-import { registrationPlan } from "../../../shared/domain/registrationLanguage";
+import { registrationPlan,registrationActionLabel } from "../../../shared/domain/registrationLanguage";
 import type { InputLanguage } from "../../../shared/domain/registrationLanguage";
 import { selectedInsight } from "../../../shared/domain/expressionInsight";
 import type { ExpressionOption } from "../../../shared/domain/apiTypes";
@@ -73,7 +73,7 @@ export default function Registration() {
         if (!en.trim())
           throw Error(
             lib.demo
-              ? "デモでは英訳を生成しません。English欄にも英文を入力してください。"
+              ? "デモでは英訳を生成しません。英語欄にも英文を入力してください。"
               : "手動登録ではEnglish欄にも英文を入力してください。",
           );
         setStage("confirm");
@@ -154,7 +154,7 @@ export default function Registration() {
   }
   return (
     <View style={ui.page}>
-      <Text style={ui.title}>Add Phrase</Text>
+      <Text style={ui.title}>{t("フレーズ追加")}</Text>
       {stage === "saved" ? (
         <>
           <Text style={ui.text}>{t("保存しました")}</Text>
@@ -187,7 +187,7 @@ export default function Registration() {
             )}
             {stage === "input" && !manual ? (
               <Field
-                label={t("覚えたいフレーズ · 日本語 / English")}
+                label={t("覚えたいフレーズ · 日本語 / 英語")}
                 placeholder="結局行かなかった"
                 value={input}
                 maxLength={2000}
@@ -210,7 +210,7 @@ export default function Registration() {
                   }}
                 />
                 <Field
-                  label={manual ? t("English · 英文を入力") : "English"}
+                  label={manual ? t("英語 · 英文を入力") : t("英語")}
                   value={en}
                   maxLength={2000}
                   editable={!busy}
@@ -221,7 +221,7 @@ export default function Registration() {
                 />
                 {manual && jp.trim() && !en.trim() ? (
                   <Text accessibilityLiveRegion="polite" style={ui.note}>
-                    {t("English欄の入力が必要です。")}</Text>
+                    {t("英語欄の入力が必要です。")}</Text>
                 ) : null}
               </>
             )}
@@ -261,7 +261,7 @@ export default function Registration() {
               stage === "input"
                 ? manual
                   ? t("日英ペアを確認")
-                  : t("内容を確認")
+                  : t(registrationActionLabel(input,language))
                 : manual
                   ? t("保存する")
                   : t("保存して教材を準備")
@@ -309,7 +309,7 @@ export default function Registration() {
                 key={value}
                 quiet
                 label={
-                  { auto: t("自動判定"), ja: t("日本語"), en: "English" }[value] +
+                  { auto: t("自動判定"), ja: t("日本語"), en: t("英語") }[value] +
                   (language === value ? " ✓" : "")
                 }
                 disabled={!!busy}

@@ -88,7 +88,7 @@ export default function Phrases() {
   return (
     <View style={ui.page}>
       <View style={ui.row}>
-        <Text style={ui.title}>Phrases</Text>
+        <Text style={ui.title}>{t("フレーズ一覧")}</Text>
         <Text style={ui.note}>{lib.cards.length}</Text>
       </View>
       <TextInput

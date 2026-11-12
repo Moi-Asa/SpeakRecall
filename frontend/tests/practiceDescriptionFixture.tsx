@@ -1,3 +1,4 @@
+import LanguagePicker from '../src/LanguagePicker'
 import {useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import PracticeSession from '../src/PracticeSession'
@@ -17,6 +18,6 @@ export function Fixture(){
   saveSession(browserCheckpointStorage,owner,'individual',card,false,'00000000-0000-4000-8000-000000000078',{...state,kind,exercise,stage:kind==='variation'?'fluency':kind==='conversation'?'transfer':'recall'})
   setSelected(previous=>({kind,version:(previous?.version??0)+1}))
  }
- return <div className="app"><main className="main"><p className="form-note">ASA-78 · 通信なし・検証用カード</p><div className="actions"><button onClick={()=>open('original')}>登録フレーズ</button><button onClick={()=>open('variation')}>応用</button><button onClick={()=>open('conversation')}>会話</button></div>{selected&&<PracticeSession key={selected.version} phrase={card} sessionOwner={owner} sessionKind="individual" onHome={()=>setSelected(undefined)} aiAllowed={false}/>}</main></div>
+ return <div className="app"><main className="main"><LanguagePicker/><p className="form-note">ASA-78 · 通信なし・検証用カード</p><div className="actions"><button onClick={()=>open('original')}>登録フレーズ</button><button onClick={()=>open('variation')}>応用</button><button onClick={()=>open('conversation')}>会話</button></div>{selected&&<PracticeSession key={selected.version} phrase={card} sessionOwner={owner} sessionKind="individual" onHome={()=>setSelected(undefined)} aiAllowed={false}/>}</main></div>
 }
 createRoot(document.getElementById('root')!).render(<Fixture/>)

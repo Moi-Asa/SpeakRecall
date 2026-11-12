@@ -1,7 +1,7 @@
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import LoadingLabel from './LoadingLabel'
 import Disclosure from './Disclosure'
-import {registrationPlan,detectLanguage} from './registrationLanguage'
+import {registrationPlan,detectLanguage,registrationActionLabel} from './registrationLanguage'
 import type {InputLanguage} from './registrationLanguage'
 import ExpressionInsight from './InsightDisclosure'
 import {selectedInsight,savedInsight} from './expressionInsight'
@@ -20,7 +20,7 @@ type Props = { onQueue?: (input:GenerationInput)=>Promise<StoredPhrase>; onSave:
 export default function PhraseRegistration(props:Props){
  useUiLanguage();
  const [mode,setMode]=useState<'ai'|'manual'>(props.manualDefault?'manual':'ai')
- return <><div className="mode-switch" role="group" aria-label={t("登録方法")}><button type="button" aria-pressed={mode==='ai'} disabled={props.aiAllowed===false} onClick={()=>setMode('ai')}>AI Generate</button><button type="button" aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>Manual</button></div>{mode==='manual'?<ManualCardForm onSave={props.onSave} onPractice={props.onPractice} onHome={props.onHome}/>:<AIRegistration {...props}/>}</>
+ return <><div className="mode-switch" role="group" aria-label={t("登録方法")}><button type="button" aria-pressed={mode==='ai'} disabled={props.aiAllowed===false} onClick={()=>setMode('ai')}>{t("AIで作成")}</button><button type="button" aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>{t("手動で登録")}</button></div>{mode==='manual'?<ManualCardForm onSave={props.onSave} onPractice={props.onPractice} onHome={props.onHome}/>:<AIRegistration {...props}/>}</>
 }
 function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
  useUiLanguage();
@@ -132,25 +132,25 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
   const chosen = options.find((option) => option.english === selected)
   return (
     <section className={`registration registration-${step}`}>
-      <button className="back-button" onClick={onHome}>← Review</button>
-      <h1 ref={heading} tabIndex={-1}>{step === 'input' ? 'Add a phrase' : step === 'confirm' ? 'Make it yours.' : step==='learning'?'Choose how to learn.':'Saved!'}</h1>
+      <button className="back-button" onClick={onHome}>← {t("復習")}</button>
+      <h1 ref={heading} tabIndex={-1}>{t(step === 'input' ? 'フレーズ追加' : step === 'confirm' ? '英文を確認' : step==='learning'?'学び方を選ぶ':'保存しました')}</h1>
       {step === 'input' ? (
         <form className="phrase-form" onSubmit={continueRegistration} noValidate aria-busy={loading}>
-          <div className="field"><label htmlFor="phrase-input">Phrase <span>{t("日本語・英語どちらでも")}</span></label><textarea ref={japaneseField} id="phrase-input" rows={2} value={input} onChange={event=>{setInput(event.target.value);setError('')}} placeholder={t("日本語または英語を入力")} maxLength={2000} required disabled={loading} aria-invalid={!!error}/></div>
+          <div className="field"><label htmlFor="phrase-input">{t("フレーズ")} <span>{t("日本語・英語どちらでも")}</span></label><textarea ref={japaneseField} id="phrase-input" rows={2} value={input} onChange={event=>{setInput(event.target.value);setError('')}} placeholder={t("日本語または英語を入力")} maxLength={2000} required disabled={loading} aria-invalid={!!error}/></div>
           <Disclosure title={t("会話の場面・判定を調整する（任意）")}>
           <div className="field"><label htmlFor="input-language">{t("入力言語")}</label><select id="input-language" value={language} onChange={e=>setLanguage(e.target.value as InputLanguage)} disabled={loading}><option value="auto">{t("自動判定（")}{detectLanguage(input).language==='en'?t("英語"):t("日本語")}）</option><option value="ja">{t("日本語として使う")}</option><option value="en">{t("英語として使う")}</option></select></div>
-          <div className="field"><label htmlFor="context">Context <span>{t("会話の場面・任意")}</span></label><textarea id="context" value={context} onChange={event=>setContext(event.target.value)} placeholder={t("例：友達に週末の出来事を話している")} maxLength={2000} disabled={loading}/></div>
+          <div className="field"><label htmlFor="context">{t("会話の場面")} <span>{t("会話の場面・任意")}</span></label><textarea id="context" value={context} onChange={event=>setContext(event.target.value)} placeholder={t("例：友達に週末の出来事を話している")} maxLength={2000} disabled={loading}/></div>
           <div className="field"><label htmlFor="paired-input">{t("もう一方の言語")}<span>{t("日本語と英語の両方がある場合・任意")}</span></label><textarea id="paired-input" value={other} onChange={event=>setOther(event.target.value)} maxLength={2000} disabled={loading}/></div>
           <p className="form-note">{t("短文や日英混在の判定はここで変更できます。両方入力すると、AIに言い換えさせず確認へ進みます。")}</p><p className="form-note">{t("ManualはAI枠を使いません。AI枠は保存時に1枚分を使用し、教材の再試行では追加消費しません。")}</p></Disclosure>
           {input.trim()&&detectLanguage(input).ambiguous&&language==='auto'&&<p className="form-note">{t("短文や日英混在の場合は、上の補助項目で判定を変更できます。")}</p>}
           {error && <p id="phrase-error" className="form-error" role="alert">{t(error)}</p>}
-          <button className="button button-primary" disabled={loading} aria-busy={loading}><LoadingLabel busy={loading}>{loading ? t("準備中…") : 'Continue'}</LoadingLabel></button>
+          <button className="button button-primary" disabled={loading} aria-busy={loading}><LoadingLabel busy={loading}>{loading ? t("準備中…") : t(registrationActionLabel(input,language,other))}</LoadingLabel></button>
         </form>
       ) : step === 'confirm' ? (
         <form className="phrase-form" onSubmit={save} noValidate aria-busy={loading}>
           <div className="field"><label htmlFor="recall-japanese">{t("日本語の復習用設問")}<span>{t("編集できます")}</span></label><textarea id="recall-japanese" value={japanese} onChange={e=>{setJapanese(e.target.value);setError('')}} disabled={loading} maxLength={1000}/></div>
 
-          <div className="field"><label htmlFor="english">English <span>{t("自由に編集できます・必須")}</span></label><textarea ref={englishField} id="english" lang="en" value={english} onChange={(event) => { setEnglish(event.target.value); setSelected(''); setPairReviewed(false); setError('') }} required maxLength={2000} disabled={loading} aria-invalid={!!error} aria-describedby="english-hint" /><p className="form-note" id="english-hint">{t("英文は編集できます。教材は保存後に準備します。")}</p></div>
+          <div className="field"><label htmlFor="english">{t("英語")} <span>{t("自由に編集できます・必須")}</span></label><textarea ref={englishField} id="english" lang="en" value={english} onChange={(event) => { setEnglish(event.target.value); setSelected(''); setPairReviewed(false); setError('') }} required maxLength={2000} disabled={loading} aria-invalid={!!error} aria-describedby="english-hint" /><p className="form-note" id="english-hint">{t("英文は編集できます。教材は保存後に準備します。")}</p></div>
           {fromEnglish&&english.trim()!==promptBasis&&<div><p className="form-note">{t("英文を編集しました。日本語設問も対応しているか確認してください。")}</p><button className="text-button" type="button" disabled={loading} onClick={()=>{void prepareJapanese(english.trim())}} aria-busy={loading}><LoadingLabel busy={loading}>{t("日本語設問を作り直す")}</LoadingLabel></button><label className="form-note"><input type="checkbox" checked={pairReviewed} onChange={e=>setPairReviewed(e.target.checked)} disabled={loading}/>{t("変更後の英文と日本語設問の対応を確認しました")}</label></div>}
           <Disclosure title={t("表現のポイント・詳細設定")}>{promptNote&&(!fromEnglish||english.trim()===promptBasis)&&<p className="form-note">{promptNote}</p>}          {options.length > 0 && <Disclosure title={t("別の英語表現を選ぶ（任意）")}><fieldset className="rating-group" disabled={loading}><legend>{t("覚えたい表現を選んでください")}</legend>{options.map((option, index) => <label className="rating-option expression-option" key={option.english}><input type="radio" name="expression" checked={selected === option.english} onChange={() => { setSelected(option.english); setEnglish(option.english); setError('') }} /><span><strong lang="en">{option.english}</strong><small>{index === 0 ? t("メイン表現 · ") : ''}{option.explanation}</small></span></label>)}</fieldset></Disclosure>}{context.trim()&&<div className="phrase-source"><h2>{t("会話の場面")}</h2><p>{context}</p></div>}<ExpressionInsight key={selected} value={selectedInsight(chosen,english)}/>{chosen&&<p>{chosen.explanation}</p>}<button className="button button-secondary" type="button" disabled={loading} onClick={customizeLearning}>{t("学び方を変更する")}</button></Disclosure>
           {error && <p className="form-error" role="alert">{t(error)}</p>}

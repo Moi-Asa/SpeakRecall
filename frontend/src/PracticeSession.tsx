@@ -1,4 +1,4 @@
-import {practicePresentation} from '../../shared/domain/practicePresentation'
+import {practicePresentation,practiceTitle} from '../../shared/domain/practicePresentation'
 import VoiceFeedback from './VoiceFeedback'
 import {historySaveQueue} from '../../shared/historySaveQueue'
 import type {PracticeState} from './practiceModel'
@@ -123,9 +123,9 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
 
   return (
     <section className={compact?"practice review-practice":"practice"}>
-      {!compact&&<button className="back-button" onClick={onHome}>← Review</button>}
+      {!compact&&<button className="back-button" onClick={onHome}>← {t("復習")}</button>}
       <p className="form-note">{state.lesson.phraseId ? t("登録フレーズ") : t("サンプル練習")} · {state.phase === 'complete' ? t("完了") : t('{current}問目 / 最大{max}問',{current:state.attempts.length+1,max:state.lesson.manual?1:MAX_ATTEMPTS})}</p>
-      {!compact&&<h1 ref={heading} tabIndex={-1}>{state.phase === 'complete' ? 'Practice complete.' : exercise.title}</h1>}
+      {!compact&&<h1 ref={heading} tabIndex={-1}>{t(state.phase === 'complete' ? '練習完了' : practiceTitle(exercise.title))}</h1>}
       {state.phase === 'complete' && compact ? <p className="form-note">{t("練習を保存しています…")}</p> : state.phase === 'complete' ? (
         <div className="phrase-form">
           <p className="form-note">{state.lesson.manual ? t("カードの復習が完了しました。") : state.attempts.length >= MAX_ATTEMPTS ? t("今日はここまで。難しかった表現は、また練習しましょう。") : t("新しい場面での練習まで完了しました。")}</p>
@@ -137,13 +137,13 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
             </article>
           ))}
           <p className="form-note">{onAttempts?t("練習履歴を保存します。"):onReview?t("自己評価を復習履歴に記録します。"):t("個別練習のため、復習予定は変更しません。")}</p>
-          {!onComplete&&<div className="actions"><button className="button button-primary" onClick={onHome}>{t("Reviewに戻る")}</button><button className="button button-secondary" disabled={reviewPending>0||reviewError} onClick={() => {sessionId.current=newId();dispatch({ type: 'restart' })}}>{t("もう一度練習する")}</button></div>}
+          {!onComplete&&<div className="actions"><button className="button button-primary" onClick={onHome}>{t("復習に戻る")}</button><button className="button button-secondary" disabled={reviewPending>0||reviewError} onClick={() => {sessionId.current=newId();dispatch({ type: 'restart' })}}>{t("もう一度練習する")}</button></div>}
         </div>
       ) : (
         <div className="phrase-form">
           {!compact && (state.lesson.needsRegeneration || state.lesson.variations.length === 0) && <div className="missing-materials">
             <p className="form-note">{state.lesson.needsRegeneration ? t("保存教材が学習条件を満たしていません（解答の不一致・場面説明の長さなど）。元フレーズのみ復習できます。応用問題は教材を再生成してください。") : phrase?.source==='ai'&&!phrase.materials ? t("練習問題の準備が終わるまでは、元のフレーズを復習できます。") : state.lesson.manual ? t("手動カードは登録した日本語と英文だけで練習できます。") : t("このフレーズには異なる応用問題が保存されていません。")}</p>
-            {onMaterialsUpdated && !(phrase?.materialStatus&&phrase.source==='ai'&&!phrase.materials) && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations} aria-busy={generating}><LoadingLabel busy={generating}>{generating ? t("生成中…") : choice?t("この学び方で教材を生成"):state.lesson.needsRegeneration ? t("教材を再生成して練習し直す") : state.lesson.manual ? 'Generate practice with AI' : t("応用5問・会話2問を追加して練習し直す")}</LoadingLabel></button>}
+            {onMaterialsUpdated && !(phrase?.materialStatus&&phrase.source==='ai'&&!phrase.materials) && <button className="button button-secondary" disabled={generating||(!aiAllowed&&!generationStarted)} onClick={addVariations} aria-busy={generating}><LoadingLabel busy={generating}>{generating ? t("生成中…") : choice?t("この学び方で教材を生成"):state.lesson.needsRegeneration ? t("教材を再生成して練習し直す") : state.lesson.manual ? t('AIで練習問題を追加') : t("応用5問・会話2問を追加して練習し直す")}</LoadingLabel></button>}
             {choice&&<LearningChoiceEditor value={choice} onChange={setChoice} proposal={proposal} disabled={generating}/>}
             {state.lesson.manual&&phrase?.source!=='ai'&&<p className="form-note">{t("AI教材を追加した場合のみ、月間AIカード枠を1枚分使用します。")}</p>}
             {!aiAllowed&&!generationStarted&&<p className="form-note">{t("AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。")}</p>}

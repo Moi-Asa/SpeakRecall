@@ -1,3 +1,4 @@
+import {uiText as t,useUiLanguage} from "../../lib/uiLanguage";
 import { ActivityIndicator, Platform, Text } from "react-native";
 import { Redirect, Tabs } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
@@ -8,6 +9,7 @@ import { colors } from "../../components/ui";
 
 export const unstable_settings = { initialRouteName: "review" };
 export default function LearningTabs() {
+  useUiLanguage();
   const { ready } = useSession(),
     lib = useLibrary();
   if (!ready) return <ActivityIndicator color={colors.text} />;
@@ -29,7 +31,7 @@ export default function LearningTabs() {
             disableAutomaticContentInsets
             contentStyle={{ backgroundColor: colors.background }}
           >
-            <NativeTabs.Trigger.Label>Review</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Label>{t("復習")}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon
               sf={{
                 default: "rectangle.on.rectangle",
@@ -42,7 +44,7 @@ export default function LearningTabs() {
             disableAutomaticContentInsets
             contentStyle={{ backgroundColor: colors.background }}
           >
-            <NativeTabs.Trigger.Label>Add Phrase</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Label>{t("フレーズ追加")}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon sf="plus.circle" />
           </NativeTabs.Trigger>
           <NativeTabs.Trigger
@@ -50,7 +52,7 @@ export default function LearningTabs() {
             disableAutomaticContentInsets
             contentStyle={{ backgroundColor: colors.background }}
           >
-            <NativeTabs.Trigger.Label>Phrases</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Label>{t("フレーズ一覧")}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon
               sf={{
                 default: "text.book.closed",
@@ -77,7 +79,7 @@ export default function LearningTabs() {
           <Tabs.Screen
             name="review"
             options={{
-              title: "Review",
+              title: t("復習"),
               tabBarIcon: ({ color }) => (
                 <Text style={{ color, fontSize: 20 }}>▣</Text>
               ),
@@ -86,7 +88,7 @@ export default function LearningTabs() {
           <Tabs.Screen
             name="add"
             options={{
-              title: "Add Phrase",
+              title: t("フレーズ追加"),
               tabBarIcon: ({ color }) => (
                 <Text style={{ color, fontSize: 24 }}>＋</Text>
               ),
@@ -95,7 +97,7 @@ export default function LearningTabs() {
           <Tabs.Screen
             name="phrases"
             options={{
-              title: "Phrases",
+              title: t("フレーズ一覧"),
               tabBarIcon: ({ color }) => (
                 <Text style={{ color, fontSize: 22 }}>≡</Text>
               ),

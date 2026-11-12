@@ -6,6 +6,14 @@ export function detectLanguage(value:string):{language:'ja'|'en';ambiguous:boole
  return {language:jp?'ja':'en',ambiguous:(jp&&en)||(!jp&&!en)||value.trim().length<=6}
 }
 export type RegistrationPlan={operation:'suggest'|'reverse'|'confirm';japanese:string;english:string;fromEnglish:boolean}
+export function registrationActionLabel(value:string,language:InputLanguage,other=''){
+ try{
+  const plan=registrationPlan(value,language,other)
+  return plan.operation==='confirm'?'日英の内容を確認':plan.operation==='reverse'?'日本語の設問を作る':'英訳する'
+ }catch{
+  return (language==='en'||language==='auto'&&value.trim()&&detectLanguage(value).language==='en')?'日本語の設問を作る':'英訳する'
+ }
+}
 export function registrationPlan(value:string,language:InputLanguage,other=''):RegistrationPlan{
  const input=value.trim(),paired=other.trim()
  if(!input)throw Error('日本語または英語のフレーズを入力してください。')

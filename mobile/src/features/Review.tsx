@@ -255,7 +255,7 @@ export function Practice({
         />
       ) : state.phase === "prompt" ? (
         <Button
-          label="Show answer"
+          label={t("答えを見る")}
           disabled={busy || !library.canWrite}
           onPress={() => {
             const next = practiceReducer(state, { type: "reveal" });

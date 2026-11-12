@@ -1,3 +1,4 @@
+import LanguagePicker from '../src/LanguagePicker'
 import {useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import PhraseRegistration from '../src/PhraseRegistration'
@@ -11,7 +12,7 @@ const loseResponse=new URLSearchParams(location.search).has('lostResponse')
 export function Fixture(){
  const [screen,setScreen]=useState('add'),[selected,setSelected]=useState<StoredPhrase>(),[calls,setCalls]=useState(0),[count,setCount]=useState(0)
  const cards=useRef(new Map<string,StoredPhrase>()),failed=useRef(false)
- return <div className="app paged-app"><header className="header">SpeakRecall</header><main className="main"><p className="form-note">ASA-75 · 通信なし · 教材生成は保留</p><p role="status">保存呼出 {calls}回 · カード {count}枚 · ジョブ {count}件</p><ScreenFrame key={screen} fit={screen==='add'}>{screen==='add'?<PhraseRegistration aiAllowed onHome={()=>{}} onSave={()=>{throw Error('Unexpected synchronous generation')}} onQueue={async input=>{
+ return <div className="app paged-app"><header className="header">SpeakRecall</header><main className="main"><LanguagePicker/><p className="form-note">ASA-75 · 通信なし · 教材生成は保留</p><p role="status">保存呼出 {calls}回 · カード {count}枚 · ジョブ {count}件</p><ScreenFrame key={screen} fit={screen==='add'}>{screen==='add'?<PhraseRegistration aiAllowed onHome={()=>{}} onSave={()=>{throw Error('Unexpected synchronous generation')}} onQueue={async input=>{
   setCalls(n=>n+1)
   await new Promise(resolve=>setTimeout(resolve,150))
   let card=cards.current.get(input.generationId)
