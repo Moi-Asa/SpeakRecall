@@ -1,4 +1,10 @@
 const english: Record<string,string> = {
+  "相手の言葉に、覚えた表現で返答しましょう。": "Reply to the other person using the expression you learned.",
+  "覚えた表現を別の場面で使ってみましょう。": "Use the expression you learned in a new situation.",
+  "日本語を見て英語で言ってみましょう。": "Look at the Japanese and say it in English.",
+  "自然に意味を伝えられたら「言えた」。模範と同じ文でなくてOK。": "Choose Recalled if you conveyed the meaning naturally. Your wording can differ from the example.",
+  "今回の表現で自然に意味を伝えられたら「言えた」。模範と同じ文でなくてOK。": "Choose Recalled if you used the target expression naturally and conveyed the meaning. Your wording can differ from the example.",
+  "今回の表現": "Target expression",
   "練習問題を準備中です。元のフレーズはすぐに練習できます。": "Practice is being prepared. You can practice the original phrase now.",
   "ニュアンス": "Nuance",
   "違い": "Issue",

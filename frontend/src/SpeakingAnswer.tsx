@@ -1,18 +1,20 @@
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import { ratings } from './practiceModel'
 import type { Rating } from './practiceModel'
+import {answerTarget,targetGuide,answerGuide} from '../../shared/domain/answerTarget'
 
-type Props = { compact?:boolean; revealed: boolean; reference: string; rating?: Rating; onReveal: () => void; onRate: (rating: Rating) => void }
+type Props = { compact?:boolean; revealed: boolean; reference: string; target?:string; targetForms?:string[]; flexibleTarget?:boolean; rating?: Rating; onReveal: () => void; onRate: (rating: Rating) => void }
 
-export default function SpeakingAnswer({ compact=false,revealed, reference, rating, onReveal, onRate }: Props) {
+export default function SpeakingAnswer({ compact=false,revealed, reference, target,targetForms,flexibleTarget=false,rating, onReveal, onRate }: Props) {
  useUiLanguage();
+ const focus=answerTarget(reference,target,targetForms,flexibleTarget)
   return (
     <div className="speaking-answer">
       {!compact&&<p className="speaking-instruction">Say it out loud.</p>}
       {!revealed ? <button className="button button-primary" onClick={onReveal}>Show answer</button> : (
         <>
-          <div className="phrase-source"><h2>{t("模範英文")}</h2><p lang="en">{reference}</p></div>
-          {!compact&&<p className="form-note">{t("模範は一例です。登録した表現を使えたか振り返りましょう。")}</p>}<fieldset className="rating-group"><legend>{t("どのくらい言えましたか？")}</legend>
+          <div className="phrase-source"><h2>{t("模範英文")}</h2><p lang="en">{focus.parts.map((part,index)=>part.target?<strong className="answer-target" key={index}>{part.text}</strong>:part.text)}</p>{focus.label&&<p className="form-note answer-target-label">{t("今回の表現")}: <strong lang="en">{focus.label}</strong></p>}</div>
+          <p className="form-note self-rating-guide">{t(focus.label?targetGuide:answerGuide)}</p><fieldset className="rating-group"><legend>{t("どのくらい言えましたか？")}</legend>
             {ratings.map((item) => <button type="button" className="button recall-rating" key={item.value} aria-pressed={rating===item.value} onClick={()=>onRate(item.value)}>{t(item.label)}</button>)}
           </fieldset>
         </>

@@ -1,3 +1,4 @@
+import {practicePresentation} from '../../shared/domain/practicePresentation'
 import VoiceFeedback from './VoiceFeedback'
 import {historySaveQueue} from '../../shared/historySaveQueue'
 import type {PracticeState} from './practiceModel'
@@ -115,6 +116,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   }
   const heading = useRef<HTMLHeadingElement>(null)
   const exercise = state.exercise
+  const presentation=practicePresentation(state.kind,exercise,phrase?.context)
 
 
   useEffect(() => { heading.current?.focus() }, [state.attempts.length, state.phase])
@@ -147,11 +149,11 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
             {!aiAllowed&&!generationStarted&&<p className="form-note">{t("AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。")}</p>}
             {generationError && <p className="form-error" role="alert">{t(generationError)}</p>}
           </div>}
-          {<>{compact?<div className="review-question"><p className="question-label">{t("問題")}</p>{exercise.partner&&<><p className="form-note">{exercise.context}</p><p lang="en">“{exercise.partner}”</p></>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><h2>{t("会話の場面")}</h2><p>{exercise.context}</p>{exercise.partner && <><h2>{t("相手の言葉")}</h2><p lang="en">“{exercise.partner}”</p></>}<h2>{t("あなたの番")}</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>{t("ヒント")}</h2><p>{exercise.hint}</p></>}</div>}
+          {<>{compact?<div className="review-question"><p className="question-label">{t("問題")}</p><p className="form-note practice-instruction">{t(presentation.instruction)}</p>{presentation.context&&<p className="form-note">{presentation.context}</p>}{exercise.partner&&<p lang="en">“{exercise.partner}”</p>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><p className="form-note practice-instruction">{t(presentation.instruction)}</p>{presentation.context&&<><h2>{t("会話の場面")}</h2><p>{presentation.context}</p></>}{exercise.partner && <><h2>{t("相手の言葉")}</h2><p lang="en">“{exercise.partner}”</p></>}<h2>{t(state.kind==='conversation'?"あなたの番":"問題")}</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>{t("ヒント")}</h2><p>{exercise.hint}</p></>}</div>}
           {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewError} onClick={() => dispatch({type:'change-question'})}>{t("別の問題に切り替える")}</button>}
           {sessionKind==='review'&&phrase&&sessionOwner&&state.phase==='prompt'&&<WebVoiceAnswer key={`voice-${state.attempts.length}-${exercise.id}`} demoQuestion={sessionOwner==='local'?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:phrase.materials?.target_forms??[],practice_type:phrase.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined} onAssessment={(result,text)=>{setVoiceResult({key:`${state.attempts.length}-${exercise.id}`,result,text});dispatch({type:'reveal'})}} owner={sessionOwner} card={phrase.id} exercise={exercise.id} disabled={generating||reviewError} onRate={value=>{dispatch({type:'reveal'});dispatch({type:'rate',value,practicedAt:new Date().toISOString()})}}/>}
           {state.phase==='revealed'&&voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<div role="status" className="voice-result"><strong style={{color:voiceGradeColor(voiceResult.result.label)}}>AI: {t(voiceResult.result.label)}</strong><p lang="en" className="voice-preview">{voiceResult.text}</p><VoiceFeedback result={voiceResult.result}/></div>}
-          <fieldset className="practice-controls" disabled={generating || reviewError}><SpeakingAnswer compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
+          <fieldset className="practice-controls" disabled={generating || reviewError}><SpeakingAnswer target={state.lesson.manual?undefined:exercise.structure} targetForms={phrase?.materials?.target_forms} flexibleTarget={phrase?.materials?.practice_type==='pattern'||!phrase} compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
 </fieldset></>}
         </div>
       )}

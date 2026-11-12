@@ -1,3 +1,5 @@
+import {practicePresentation} from '../../../shared/domain/practicePresentation';
+import {answerTarget,targetGuide,answerGuide} from '../../../shared/domain/answerTarget';
 import {voiceNuance,voiceFeedbackDetails,voiceGradeColor,type VoiceAssessment} from '../../../shared/voice';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
@@ -192,6 +194,8 @@ export function Practice({
       </View>
     );
   const exercise = state.exercise;
+  const presentation=practicePresentation(state.kind,exercise,card.context);
+  const focus=answerTarget(exercise.reference,state.lesson.manual?undefined:exercise.structure,card.materials?.target_forms,card.materials?.practice_type==='pattern');
   return (
     <View style={ui.page}>
       <Text style={ui.note}>
@@ -204,9 +208,10 @@ export function Practice({
         automaticallyAdjustKeyboardInsets
       >
         <Text style={ui.note}>{t("問題")}</Text>
+        <Text style={ui.note}>{t(presentation.instruction)}</Text>
+        {!!presentation.context&&<Text style={ui.note}>{presentation.context}</Text>}
         {Boolean(exercise.partner) && (
           <>
-            <Text style={ui.note}>{exercise.context}</Text>
             <Text style={ui.text}>{exercise.partner}</Text>
           </>
         )}
@@ -233,7 +238,9 @@ export function Practice({
         <View style={ui.card}>
           {voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<><Text style={[ui.section,{color:voiceGradeColor(voiceResult.result.label)}]}>AI: {t(voiceResult.result.label)}</Text><Text style={ui.note}>{voiceResult.text}</Text><VoiceFeedback result={voiceResult.result}/></>}
           <Text style={ui.note}>{t("模範英文")}</Text>
-          <Text style={ui.text}>{exercise.reference}</Text>
+          <Text style={ui.text}>{focus.parts.map((part,index)=>part.target?<Text key={index} style={{fontWeight:"700",textDecorationLine:"underline"}}>{part.text}</Text>:part.text)}</Text>
+          {focus.label&&<Text style={ui.note}>{t("今回の表現")}: {focus.label}</Text>}
+          <Text style={ui.note}>{t(focus.label?targetGuide:answerGuide)}</Text>
         </View>
       )}
       <Notice message={t(error)} />
