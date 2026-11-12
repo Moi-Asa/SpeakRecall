@@ -23,5 +23,24 @@ export default function AuthScreen(){
   }catch{setMessage('登録・ログインできませんでした。入力内容、確認メール、接続をご確認ください。')}
   finally{setBusy(false)}
  }
- return <section><h1 className="small-heading">{signup?'Create account':'Welcome back.'}</h1><div className="actions"><button type="button" className="button button-primary" disabled={busy} onClick={()=>{void google()}}>Continue with Google</button></div><p className="form-note auth-divider">{t("またはメールでログイン")}</p><form className="phrase-form" onSubmit={submit}><div className="field"><label htmlFor="auth-email">Email</label><input id="auth-email" type="email" autoComplete="email" value={email} required onChange={e=>setEmail(e.target.value)} disabled={busy}/></div>{!inviteOnly&&<div className="field"><label htmlFor="auth-password">Password</label><input id="auth-password" type="password" autoComplete={signup?'new-password':'current-password'} minLength={8} value={password} required onChange={e=>setPassword(e.target.value)} disabled={busy}/></div>}{message&&<p className="form-note" role="status">{t(message)}</p>}<button className="button button-primary" disabled={busy}>{busy?t("処理中…"):inviteOnly?t("ログインリンクを送る"):signup?'Sign up':'Log in'}</button>{!inviteOnly&&<button type="button" className="button button-secondary" disabled={busy} onClick={()=>{setSignup(!signup);setMessage('')}}>{signup?t("ログインへ"):t("アカウントを作成")}</button>}{inviteOnly&&<p className="form-note">{t("招待されたメールアドレスでログインしてください。")}</p>}</form></section>
+ return <section className="auth-screen">
+  <div className="auth-intro">
+   <h1>{t("言えなかった英語を、次は言える英語に。")}</h1>
+   <p className="form-note">{t("覚えたいフレーズを登録し、声に出して復習。別の場面でも使える英語を練習します。")}</p>
+   <ol className="auth-steps" aria-label={t("学習の流れ")}>
+    <li>{t("フレーズを登録")}</li><li>{t("声に出して復習")}</li><li>{t("別の場面で練習")}</li>
+   </ol>
+  </div>
+  {inviteOnly&&<p className="auth-invite form-note" id="auth-invite">{t("現在は招待制のα版です。Google・メールのどちらも、招待されたメールアドレスでログインしてください。一般向けの新規登録は受け付けていません。")}</p>}
+  <h2 className="auth-login-title">{t(signup?'アカウントを作成':'ログインして始める')}</h2>
+  <div className="actions"><button type="button" className="button button-primary" disabled={busy} aria-describedby={inviteOnly?'auth-invite':undefined} onClick={()=>{void google()}}>{t("Googleでログイン")}</button></div>
+  <p className="form-note auth-divider">{t("またはメールでログイン")}</p>
+  <form className="phrase-form" onSubmit={submit} aria-describedby={inviteOnly?'auth-invite':undefined}>
+   <div className="field"><label htmlFor="auth-email">{t("メールアドレス")}</label><input id="auth-email" type="email" autoComplete="email" value={email} required onChange={e=>setEmail(e.target.value)} disabled={busy}/></div>
+   {!inviteOnly&&<div className="field"><label htmlFor="auth-password">{t("パスワード")}</label><input id="auth-password" type="password" autoComplete={signup?'new-password':'current-password'} minLength={8} value={password} required onChange={e=>setPassword(e.target.value)} disabled={busy}/></div>}
+   {message&&<p className="form-note" role="status">{t(message)}</p>}
+   <button className="button button-primary" disabled={busy}>{busy?t("処理中…"):inviteOnly?t("ログインリンクを送る"):signup?t("アカウントを作成"):t("ログイン")}</button>
+   {!inviteOnly&&<button type="button" className="button button-secondary" disabled={busy} onClick={()=>{setSignup(!signup);setMessage('')}}>{signup?t("ログインへ"):t("アカウントを作成")}</button>}
+  </form>
+ </section>
 }

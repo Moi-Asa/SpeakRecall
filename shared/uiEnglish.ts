@@ -1,4 +1,13 @@
 const english: Record<string,string> = {
+  "フレーズを登録": "Save a phrase",
+  "ログイン": "Log in",
+  "パスワード": "Password",
+  "ログインして始める": "Sign in to get started",
+  "現在は招待制のα版です。Google・メールのどちらも、招待されたメールアドレスでログインしてください。一般向けの新規登録は受け付けていません。": "This alpha is invite-only. For both Google and email, sign in with your invited email address. Public sign-up is not available.",
+  "別の場面で練習": "Practice in new situations",
+  "学習の流れ": "How it works",
+  "覚えたいフレーズを登録し、声に出して復習。別の場面でも使える英語を練習します。": "Save phrases you want to learn, review them out loud, then practice using them in new situations.",
+  "言えなかった英語を、次は言える英語に。": "Turn English you couldn't say into English you can.",
   "復習に戻る": "Back to Review",
   "残り1フレーズ": "1 phrase left",
   "フレーズ一覧には日本語と英語が並びます。右端の「…」から、個別練習・編集・詳細や履歴の確認・削除を選べます。右上のアカウントマークから、この説明をいつでも開けます。": "Phrases shows Japanese and English side by side. Tap “…” on the right to choose individual practice, edit, view details or history, or delete. Tap the account icon at the top right to open this guide anytime.",
