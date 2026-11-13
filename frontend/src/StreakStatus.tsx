@@ -13,7 +13,7 @@ export default function StreakStatus({owner,cards,version,now}:Props){
  useUiLanguage();
  const [saved,setSaved]=useState<LearningStats|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[reload,setReload]=useState(0)
  const today=japanDay(now)!
- const local=useMemo(()=>owner?null:localLearningStats(cards,new Date(now)),[owner,cards,now])
+ const local=useMemo(()=>owner?null:localLearningStats(cards,new Date(`${today}T12:00:00+09:00`)),[owner,cards,today])
  const counts=useMemo(()=>masteryCounts(cards),[cards]),total=cards.length
  useEffect(()=>{
   if(!owner)return

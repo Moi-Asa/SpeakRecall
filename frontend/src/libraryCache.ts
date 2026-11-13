@@ -1,4 +1,4 @@
-import {PHRASE_STORAGE_KEY,readPhrases} from './phraseStorage.ts'
+import {decodePhraseStore} from './phraseStorage.ts'
 import type {StoredPhrase} from './phraseStorage'
 import type {Usage} from './cloudApi'
 const key=(owner:string)=>`speakrecall.library.v1.${owner}`
@@ -6,7 +6,7 @@ export function cachedLibrary(storage:Storage,owner:string):{phrases:StoredPhras
  try{
   const data=JSON.parse(storage.getItem(key(owner))??'null')
   if(data?.owner!==owner||data.version!==1)return null
-  const phrases=readPhrases({getItem:name=>name===PHRASE_STORAGE_KEY?JSON.stringify({version:1,phrases:data.phrases}):null,setItem:()=>{}})
+  const phrases=decodePhraseStore({version:1,phrases:data.phrases})
   return {phrases,usage:data.usage??null}
  }catch{return null}
 }

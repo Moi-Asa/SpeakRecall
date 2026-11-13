@@ -37,7 +37,7 @@ export default function App(){
  useUiLanguage();
  const [user,setUser]=useState<string|null>(null),[authReady,setAuthReady]=useState(!authConfigured),[loading,setLoading]=useState(authConfigured)
  const [access,setAccess]=useState<'checking'|'allowed'|'denied'|'error'>(authConfigured?'checking':'allowed')
- const [library,setLibrary]=useState(localLibrary),[legacy]=useState(localLibrary),[usage,setUsage]=useState<cloud.Usage|null>(null)
+ const [legacy]=useState(localLibrary),[library,setLibrary]=useState(()=>legacy),[usage,setUsage]=useState<cloud.Usage|null>(null)
  const [screen,setScreen]=useState<'review'|'add'|'practice'|'edit'|'library'|'review-done'|'detail'|'classify'|'privacy'>('review'),[selectedId,setSelectedId]=useState<string|null>(null),[practicePhrase,setPracticePhrase]=useState<StoredPhrase>()
  const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[migrated,setMigrated]=useState(false)
  const [scheduled,setScheduled]=useState(false)

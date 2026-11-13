@@ -33,7 +33,9 @@ function validPhrase(value:unknown):value is StoredPhrase{
 }
 export function readPhrases(storage:StorageAccess):StoredPhrase[]{
  const raw=storage.getItem(PHRASE_STORAGE_KEY);if(raw===null)return []
- const data:unknown=JSON.parse(raw)
+ return decodePhraseStore(JSON.parse(raw))
+}
+export function decodePhraseStore(data:unknown):StoredPhrase[]{
  if(!object(data)||data.version!==1||!Array.isArray(data.phrases)||!data.phrases.every(validPhrase))throw new Error('Invalid phrase storage')
  if(new Set(data.phrases.map(phrase=>phrase.id)).size!==data.phrases.length)throw new Error('Duplicate phrase IDs')
  return data.phrases.map(phrase=>({...phrase,source:phrase.source??(phrase.materials?'ai':'manual'),practiceType:phrase.materials?normalizePracticeType(phrase.materials.practice_type):undefined,targetExpression:phrase.materials?.target_structure}))
