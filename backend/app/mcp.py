@@ -21,6 +21,16 @@ CLIENT = 'speakrecall-chatgpt'
 CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
 SCOPE = 'phrases:write'
 VERSION = '2025-11-25'
+INSTRUCTIONS = (
+    'Save only phrases explicitly approved by the user. One phrase per call. '
+    'If asked to send today\'s expressions, first propose at most THREE candidates and wait for explicit confirmation before saving. '
+    'Zero or one candidate is valid. Prioritize expressions the user asked to save, Japanese how-to-say questions, '
+    'actual grammar/usage corrections, and concise natural alternatives to the user\'s own words. '
+    'Do not interrupt ordinary conversation with repeated corrections. Do not call natural speech incorrect; label alternatives as alternatives. '
+    'Do not select arbitrary difficult phrases from the assistant\'s speech or infer that a user struggled without evidence. '
+    'After confirmation, save each chosen candidate separately (at most three). Never send full conversations or audio. '
+    'Do not claim success before status=saved or duplicate. A deleted-card result is not a successful save.'
+)
 
 
 def digest(value: str) -> str:
@@ -222,7 +232,7 @@ def register_mcp(app, settings, cloud):
             return error(-32602, 'Invalid params')
         if method == 'initialize':
             result = {'protocolVersion': VERSION, 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'SpeakRecall', 'version': '0.1.0'},
-                      'instructions': 'Save only phrases explicitly requested by the user. First prototype: one phrase per call. Never send entire conversations or audio. Do not claim success before the tool returns status=saved or duplicate.'}
+                      'instructions': INSTRUCTIONS}
         elif method == 'ping':
             result = {}
         elif method == 'tools/list':

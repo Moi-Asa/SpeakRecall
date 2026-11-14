@@ -47,7 +47,12 @@ Plusの実アカウントで追加フォームが開けることは確認済み�
 - 新規DBテストは実Postgres互換のPGliteで既存マイグレーションと追加SQLを適用。PKCE/resource不一致、コード再利用、同意拒否/期限切れ、トークン失効・解除、所有者分離、不正入力、重複排除、24時間上限、公開ロールのアクセス拒否、SQL再適用を確認。
 - HTTPテストはDBとSupabase Authをモック。公開ChatGPT経由での保存成功の代わりにはしない。複数Renderインスタンスを使う実並行負荷試験は未実施。
 - 実ブラウザで日英の同意画面と不正な要求の許可不可を確認。言語切替時のエラー文も翻訳へ追従するよう修正。
-- 本人のChatGPTから実認可 → 1件保存 → Phrases一覧の照合は未完了。Free/iPhone/Liveは別々に未検証。
-- 1件の実保存が成立するまで、会話からの最大3件抽出・一括保存を追加しない。
+- Plus Webで本人が共有条件と保存権限を許可し、実認可 → テキスト依頼 → 1件保存 → Phrases一覧を照合済み。同じ内容の再送は`duplicate`で、一覧の完全一致は1件のまま。
+- 実保存ID `ba3e26b6-921e-4a15-9495-929dd553385f` を指定した読み取りでも英語・日本語・import_source=chatgptを照合済み。既存の句点なしの類似カードは変更していない。
+- [本人の検証チャット](https://chatgpt.com/c/6af7ed04-ba64-83ee-a917-f0fac1c88ca0)は非公開アカウント内の証拠。共有リンクは作成していない。
+- Render API `MCP_ENABLED=true`、フロント`VITE_MCP_ENABLED=true`を本人の実行直前の許可を得て設定し、再デプロイ済み。公開メタデータ200、匿名MCP401と認証challengeを確認済み。
+- 1件の実保存成立後、候補を最大3件に絞り、提示・確認後だけ1件ずつ保存するルールをMCP初期化instructionsへ追加した。抽出専用AIやバッチ保存APIは追加していない。この候補選定ルールの実会話評価は未実施。
+- Plus iPhoneの同一チャットからテキストで再送し`duplicate`、続けてLive音声で同じ保存を依頼し`duplicate`が返ったと本人が報告。iPhoneの実機画面・音声はエージェントでは直接観察していない。Liveの報告では途中の画面承認は申告されていないが、すべての書き込みで画面承認を省略できる保証はしない。
+- Freeの接続追加・利用は未検証。Plusでの成功をFreeでの提供可否とは扱わない。一般公開の審査提出も行っていない。
 
 公式資料: [認証](https://developers.openai.com/plugins/build/auth)、[接続](https://developers.openai.com/plugins/deploy/connect-chatgpt)、[Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)。
