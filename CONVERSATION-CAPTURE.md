@@ -58,6 +58,8 @@ SpeakRecallの右上アカウント → アカウント情報 →「会話終了
 
 DB19件成功（新規ジョブ登録・再送・月間枠・所有者分離・0〜3件・失敗時の保持・SQL再実行・ワーカー完了反映を含む）。Web/DB全体364件、保存API/ワーカー45件、Web build/lint成功。公開DBへの適用と実ワーカーでの完成確認は別途必要。
 
+公開確認（2026-11-14）：本人が追加SQLを適用。MCPプラグインから合成フレーズ `I ended up taking the train.` ／ `結局電車で行くことになった。` を1件保存し、`generation_status=pending` を受信。返却された対象カード1件のみを照合し、`source=ai`、`material_status=ready`、応用5件・会話2件、元英文保持、現行ConfirmedMaterialsスキーマへの適合を確認した。ワーカーはattempts=1、error_codeなし、gpt-6.1-terra / exercise_v15_compactで完了。例：応用 `I ended up taking the bus.`、会話 `I got lost and ended up being late.`。通常のAI枠を1件使用。既存データの一括生成・削除はしていない。
+
 ## 検証
 
 ### ASA-82：推奨終了フレーズとチュートリアル掲載要件
