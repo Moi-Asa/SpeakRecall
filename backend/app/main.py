@@ -36,7 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 with suppress(asyncio.CancelledError):await task
     app=FastAPI(lifespan=lifespan,title='SpeakRecall API',version='0.2.0',docs_url=None if settings.environment=='production' else '/docs',redoc_url=None if settings.environment=='production' else '/redoc',openapi_url=None if settings.environment=='production' else '/openapi.json')
     app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,
-        allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Accept','Content-Type','Authorization','X-Generation-Id'])
+        allow_methods=['GET','POST','PUT','PATCH','DELETE'],allow_headers=['Accept','Content-Type','Authorization','X-Generation-Id'])
     cloud=SupabaseGateway(settings)
     from app.mcp import register_mcp
     register_mcp(app,settings,cloud)

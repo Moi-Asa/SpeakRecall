@@ -17,7 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.cloud import CloudUser
 from app.mcp_phrase import Phrase
-from app.conversation_capture import CAPTURE_INSTRUCTIONS, ConversationCapture, capture_tool
+from app.conversation_capture import (CAPTURE_INSTRUCTIONS, ConversationCapture, capture_tool,
+                                     CapturePreferenceInput, NoArguments, preference_tool)
 
 CLIENT = 'speakrecall-chatgpt'
 CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
@@ -152,6 +153,21 @@ def register_mcp(app, settings, cloud):
         await rpc('revoke', {'p_user': user.id})
         return response({'status': 'disconnected'})
 
+    @app.get('/api/v1/mcp/capture-preferences')
+    async def get_capture_preference(request: Request):
+        enabled()
+        user = await cloud.user(request)
+        return response(await rpc('capture_preferences', {'p_user': user.id}))
+
+    @app.put('/api/v1/mcp/capture-preferences')
+    async def set_capture_preference(request: Request, data: CapturePreferenceInput):
+        enabled()
+        user = await cloud.user(request)
+        result = await rpc('set_capture_preferences', {'p_user': user.id, 'p_enabled': data.enabled})
+        if not isinstance(result.get('enabled'), bool):
+            raise HTTPException(503, '設定を保存できませんでした。')
+        return response(result)
+
     @app.post('/oauth/token')
     async def token(request: Request):
         enabled()
@@ -228,19 +244,31 @@ def register_mcp(app, settings, cloud):
                 'description': 'Save ONE user-approved English phrase and its Japanese meaning. No AI generation. Same English/Japanese is deduplicated. Does not read, edit or delete existing phrases.',
                 'inputSchema': SaveInput.model_json_schema(),
                 'annotations': {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
-                'securitySchemes': [{'type': 'oauth2', 'scopes': [SCOPE]}]}, capture_tool()]}
+                'securitySchemes': [{'type': 'oauth2', 'scopes': [SCOPE]}]}, capture_tool(), preference_tool()]}
         elif method == 'tools/call':
             name = params.get('name')
-            if name not in ('save_phrases', 'save_conversation_phrases'):
+            if name not in ('save_phrases', 'save_conversation_phrases', 'get_capture_preferences'):
                 return error(-32602, 'Unknown tool')
+            if name == 'get_capture_preferences':
+                try:
+                    NoArguments.model_validate(params.get('arguments', {}))
+                except ValidationError:
+                    return error(-32602, 'This tool takes no arguments.')
+                preference = await rpc('capture_preferences', {'p_user': owner['user_id']})
+                if not isinstance(preference.get('enabled'), bool):
+                    raise HTTPException(503, '自動登録の設定を確認できません。')
+                result = {'content': [{'type': 'text', 'text': json.dumps(preference, ensure_ascii=False)}],
+                          'structuredContent': preference, 'isError': False}
+                return response({'jsonrpc': '2.0', 'id': request_id, 'result': result})
             try:
                 data = (SaveInput if name == 'save_phrases' else ConversationCapture).model_validate(params.get('arguments', {}))
             except ValidationError:
                 return error(-32602, 'Provide exactly one english/japanese item for explicit saving. Conversation-end capture accepts 0–3 distinct items, each with reason, short user_expression and learning_point. No user_id or extra fields.')
             try:
                 if name == 'save_conversation_phrases':
-                    saved = await rpc('save_conversation', {'p_token_hash': token_hash, 'p_resource': resource,
-                                                          'p_items': [item.model_dump() for item in data.items]})
+                    saved = await rpc('save_conversation_authorized', {'p_token_hash': token_hash, 'p_resource': resource,
+                                                          'p_items': [item.model_dump() for item in data.items],
+                                                          'p_authorization': data.authorization})
                 else:
                     saved = await rpc('save', {'p_token_hash': token_hash, 'p_resource': resource, 'p_payload': data.items[0].model_dump()})
             except HTTPException:

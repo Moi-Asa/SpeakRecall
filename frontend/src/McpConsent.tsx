@@ -5,6 +5,7 @@ import {sessionHeaders} from './session'
 import {browserConsentStorage,clearConsent} from './mcpConsentRoute'
 import AuthScreen from './AuthScreen'
 import LanguagePicker from './LanguagePicker'
+import CapturePreferences from './CapturePreferenceSettings'
 import {uiText as t,useUiLanguage} from './uiLanguage'
 
 export default function McpConsent({requestId}:{requestId:string}){
@@ -50,6 +51,7 @@ export default function McpConsent({requestId}:{requestId:string}){
    <p>{t('指定した表現や、会話終了時に選んだ学習フレーズを追加できます。短い発言の抜粋と学習ポイントも保存します。')}</p>
    <p className="form-note">{t('会話全文や音声は保存しません。既存フレーズ・履歴の閲覧、編集、削除は許可しません。')}</p>
    <p className="form-note">{t('明示保存は1件、会話終了時は最大3件。1日100件まで。接続は1時間で切れます。教材のAI生成は行いません。')}</p>
+   <CapturePreferences key={owner} owner={owner}/>
    <div className="actions"><button className="button button-primary" disabled={busy||confirmed!==owner} onClick={()=>void decide(true)}>{busy?t('処理中…'):t('許可してChatGPTに戻る')}</button><button className="button button-secondary" disabled={busy||confirmed!==owner} onClick={()=>void decide(false)}>{t('許可しない')}</button></div>
    <button className="text-button" disabled={busy} onClick={()=>void supabase?.auth.signOut()}>{t('別のアカウントでログイン')}</button>
   </>}

@@ -21,8 +21,9 @@ before(async()=>{
  for(const file of ['20261103_asa26.sql','20261103_asa14.sql','20261103_asa16.sql','20261105_asa57.sql','20261105_asa60.sql','20261109_asa65.sql','20261109_asa66.sql'])await db.exec(await readFile(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'))
  await db.exec(await sql());await db.exec(await sql())
  await db.exec(await readFile(new URL('../../supabase/migrations/20261114_conversation_capture.sql',import.meta.url),'utf8'))
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261114_capture_preferences.sql',import.meta.url),'utf8'))
 })
-beforeEach(async()=>{await db.exec('reset role;truncate public.mcp_authorizations,public.mcp_tokens,public.mcp_receipts,public.cards cascade;set role service_role')})
+beforeEach(async()=>{await db.exec('reset role;truncate public.mcp_authorizations,public.mcp_tokens,public.mcp_receipts,public.cards cascade;update public.profiles set conversation_capture_enabled=false,conversation_capture_changed_at=null;set role service_role')})
 after(async()=>{await db.close()})
 test('OAuth codes require PKCE and resource, expire, and can only be exchanged once',async()=>{
  const id=randomUUID(),code='a'.repeat(64),token='b'.repeat(64)
@@ -139,6 +140,36 @@ test('capture respects token owner, revocation, public-role ACL and repeatable m
  }
  await db.exec('reset role')
  await db.exec(await readFile(new URL('../../supabase/migrations/20261114_conversation_capture.sql',import.meta.url),'utf8'))
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261114_capture_preferences.sql',import.meta.url),'utf8'))
  await db.exec('set role service_role')
  assert.equal((await capture(other,[captured()])).duplicates,1)
+})
+
+const authorizedCapture=(token,items,authorization='saved_preference')=>rpc('save_conversation_authorized',[token,resource,JSON.stringify(items),authorization],'$1,$2,$3::jsonb,$4')
+test('saved preference defaults OFF, is isolated, persists, and is rechecked on every automatic save',async()=>{
+ const token=await grant(),other=await grant(b,'c'.repeat(64),'d'.repeat(64))
+ assert.equal((await rpc('capture_preferences',[a])).enabled,false)
+ assert.equal((await authorizedCapture(token,[captured()])).status,'capture_disabled')
+ assert.equal((await rpc('set_capture_preferences',[a,true])).enabled,true)
+ assert.equal((await rpc('capture_preferences',[b])).enabled,false)
+ assert.equal((await authorizedCapture(token,[captured()])).saved,1)
+ assert.equal((await authorizedCapture(other,[captured()])).status,'capture_disabled')
+ await rpc('set_capture_preferences',[a,false])
+ assert.equal((await authorizedCapture(token,[captured(1)])).status,'capture_disabled')
+ assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,1)
+ // OFF controls automation; an explicit user request is still supported.
+ assert.equal((await authorizedCapture(token,[captured(1)],'explicit_request')).saved,1)
+ assert.equal((await authorizedCapture(token,[captured(2)],'unknown')).status,'invalid_input')
+})
+test('preference migrations retain ON and browser/MCP credentials cannot change DB settings directly',async()=>{
+ await rpc('set_capture_preferences',[a,true])
+ await db.exec('reset role')
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261114_capture_preferences.sql',import.meta.url),'utf8'))
+ await db.exec('set role service_role')
+ assert.equal((await rpc('capture_preferences',[a])).enabled,true)
+ for(const role of ['anon','authenticated']){
+  await db.exec('reset role;set role '+role)
+  await assert.rejects(rpc('set_capture_preferences',[b,true]),/permission denied/)
+  await assert.rejects(db.query('update public.profiles set conversation_capture_enabled=true'),/permission denied/)
+ }
 })

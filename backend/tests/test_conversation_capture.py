@@ -41,8 +41,8 @@ def call(c, items):
 def test_capture_uses_one_transactional_rpc_without_forwarding_model_owner(gateway,monkeypatch):
     original=SupabaseGateway.rpc
     async def rpc(self,name,body,user=None):
-        if name.endswith('_save_conversation'):
-            assert set(body)=={'p_token_hash','p_resource','p_items'}
+        if name.endswith('_save_conversation_authorized'):
+            assert set(body)=={'p_token_hash','p_resource','p_items','p_authorization'}
             assert body['p_items'][0]['user_expression']=='I go there yesterday.'
             assert user is None
             return {'status':'completed','saved':1,'duplicates':0,'items':[{'index':0,'status':'saved','card_id':CARD}]}
@@ -55,7 +55,7 @@ def test_capture_uses_one_transactional_rpc_without_forwarding_model_owner(gatew
 def test_no_candidates_is_successful_zero_not_a_fabricated_card(gateway,monkeypatch):
     original=SupabaseGateway.rpc
     async def rpc(self,name,body,user=None):
-        if name.endswith('_save_conversation'):
+        if name.endswith('_save_conversation_authorized'):
             assert body['p_items']==[]
             return {'status':'completed','saved':0,'duplicates':0,'items':[]}
         return await original(self,name,body,user)
@@ -72,7 +72,7 @@ def test_no_candidates_is_successful_zero_not_a_fabricated_card(gateway,monkeypa
 def test_incomplete_commit_or_failure_never_becomes_success(gateway,monkeypatch,result):
     original=SupabaseGateway.rpc
     async def rpc(self,name,body,user=None):
-        return result if name.endswith('_save_conversation') else await original(self,name,body,user)
+        return result if name.endswith('_save_conversation_authorized') else await original(self,name,body,user)
     monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
     assert call(client(),[phrase()]).json()['result']['isError'] is True
 
@@ -80,4 +80,4 @@ def test_incomplete_commit_or_failure_never_becomes_success(gateway,monkeypatch,
 def test_capture_schema_rejects_before_any_save(gateway):
     for items in ([phrase()]*4,[phrase(transcript='private conversation')],[phrase(user_id=str(uuid4()))]):
         assert call(client(),items).json()['error']['code']==-32602
-    assert not any(name.endswith('_save_conversation') for name,_ in gateway)
+    assert not any(name.endswith('_save_conversation_authorized') for name,_ in gateway)
