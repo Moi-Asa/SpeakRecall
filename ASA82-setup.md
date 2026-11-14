@@ -1,5 +1,7 @@
 # ASA-82: 保存専用MCPの接続手順
 
+会話終了時の0～3件の自動抽出・登録については [CONVERSATION-CAPTURE.md](CONVERSATION-CAPTURE.md) を参照。
+
 ## 実装と制限
 
 既存のSupabaseログインで本人を確認するが、Supabase OAuth Serverは有効にしない。バックエンドが保存専用の不透明なOAuthトークンを発行する。ChatGPTにはSupabase JWT・サービス鍵を渡さない。
@@ -49,10 +51,9 @@ Plusの実アカウントで追加フォームが開けることは確認済み�
 - 実ブラウザで日英の同意画面と不正な要求の許可不可を確認。言語切替時のエラー文も翻訳へ追従するよう修正。
 - Plus Webで本人が共有条件と保存権限を許可し、実認可 → テキスト依頼 → 1件保存 → Phrases一覧を照合済み。同じ内容の再送は`duplicate`で、一覧の完全一致は1件のまま。
 - 実保存ID `ba3e26b6-921e-4a15-9495-929dd553385f` を指定した読み取りでも英語・日本語・import_source=chatgptを照合済み。既存の句点なしの類似カードは変更していない。
-- [本人の検証チャット](https://chatgpt.com/c/6af7ed04-ba64-83ee-a917-f0fac1c88ca0)は非公開アカウント内の証拠。共有リンクは作成していない。
 - Render API `MCP_ENABLED=true`、フロント`VITE_MCP_ENABLED=true`を本人の実行直前の許可を得て設定し、再デプロイ済み。公開メタデータ200、匿名MCP401と認証challengeを確認済み。
 - 1件の実保存成立後、候補を最大3件に絞り、提示・確認後だけ1件ずつ保存するルールをMCP初期化instructionsへ追加した。抽出専用AIやバッチ保存APIは追加していない。この候補選定ルールの実会話評価は未実施。
 - Plus iPhoneの同一チャットからテキストで再送し`duplicate`、続けてLive音声で同じ保存を依頼し`duplicate`が返ったと本人が報告。iPhoneの実機画面・音声はエージェントでは直接観察していない。Liveの報告では途中の画面承認は申告されていないが、すべての書き込みで画面承認を省略できる保証はしない。
-- Freeの接続追加・利用は未検証。Plusでの成功をFreeでの提供可否とは扱わない。一般公開の審査提出も行っていない。
+- Freeも本人がSafariのWeb画面で接続を作成し、iPhoneアプリのテキストで保存済み判定、音声からも利用できたと報告。追加項目の見落としをプラン制限と判断した結論は撤回。無料iPhone向けに条件付きで進める。Freeの新規保存、音声モード・承認の有無・操作数、他の環境・一般公開経由の利用条件は未確認。審査には未提出。
 
 公式資料: [認証](https://developers.openai.com/plugins/build/auth)、[接続](https://developers.openai.com/plugins/deploy/connect-chatgpt)、[Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)。

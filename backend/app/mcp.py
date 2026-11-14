@@ -16,20 +16,17 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.cloud import CloudUser
+from app.mcp_phrase import Phrase
+from app.conversation_capture import CAPTURE_INSTRUCTIONS, ConversationCapture, capture_tool
 
 CLIENT = 'speakrecall-chatgpt'
 CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
 SCOPE = 'phrases:write'
 VERSION = '2025-11-25'
-INSTRUCTIONS = (
-    'Save only phrases explicitly approved by the user. One phrase per call. '
-    'If asked to send today\'s expressions, first propose at most THREE candidates and wait for explicit confirmation before saving. '
-    'Zero or one candidate is valid. Prioritize expressions the user asked to save, Japanese how-to-say questions, '
-    'actual grammar/usage corrections, and concise natural alternatives to the user\'s own words. '
-    'Do not interrupt ordinary conversation with repeated corrections. Do not call natural speech incorrect; label alternatives as alternatives. '
-    'Do not select arbitrary difficult phrases from the assistant\'s speech or infer that a user struggled without evidence. '
-    'After confirmation, save each chosen candidate separately (at most three). Never send full conversations or audio. '
-    'Do not claim success before status=saved or duplicate. A deleted-card result is not a successful save.'
+INSTRUCTIONS = CAPTURE_INSTRUCTIONS + (
+    'Explicit individual save requests still use save_phrases, exactly one item per call. '
+    'A previous successful save must not be described as a new save on duplicate. '
+    'A deleted-card result is not a successful save.'
 )
 
 
@@ -39,15 +36,6 @@ def digest(value: str) -> str:
 
 def challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
-
-
-class Phrase(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    english: str = Field(min_length=1, max_length=2000)
-    japanese: str = Field(min_length=1, max_length=1000)
-    context: str = Field(default='', max_length=500)
-    target_expression: str = Field(default='', max_length=200)
-    reason: str = Field(default='', max_length=200)
 
 
 class SaveInput(BaseModel):
@@ -240,27 +228,49 @@ def register_mcp(app, settings, cloud):
                 'description': 'Save ONE user-approved English phrase and its Japanese meaning. No AI generation. Same English/Japanese is deduplicated. Does not read, edit or delete existing phrases.',
                 'inputSchema': SaveInput.model_json_schema(),
                 'annotations': {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
-                'securitySchemes': [{'type': 'oauth2', 'scopes': [SCOPE]}]}]}
+                'securitySchemes': [{'type': 'oauth2', 'scopes': [SCOPE]}]}, capture_tool()]}
         elif method == 'tools/call':
-            if params.get('name') != 'save_phrases':
+            name = params.get('name')
+            if name not in ('save_phrases', 'save_conversation_phrases'):
                 return error(-32602, 'Unknown tool')
             try:
-                data = SaveInput.model_validate(params.get('arguments', {}))
+                data = (SaveInput if name == 'save_phrases' else ConversationCapture).model_validate(params.get('arguments', {}))
             except ValidationError:
-                return error(-32602, 'Provide exactly one item with english and japanese; optional context, target_expression, reason. No user_id or extra fields.')
+                return error(-32602, 'Provide exactly one english/japanese item for explicit saving. Conversation-end capture accepts 0–3 distinct items, each with reason, short user_expression and learning_point. No user_id or extra fields.')
             try:
-                saved = await rpc('save', {'p_token_hash': token_hash, 'p_resource': resource, 'p_payload': data.items[0].model_dump()})
+                if name == 'save_conversation_phrases':
+                    saved = await rpc('save_conversation', {'p_token_hash': token_hash, 'p_resource': resource,
+                                                          'p_items': [item.model_dump() for item in data.items]})
+                else:
+                    saved = await rpc('save', {'p_token_hash': token_hash, 'p_resource': resource, 'p_payload': data.items[0].model_dump()})
             except HTTPException:
                 saved = {'status': 'error', 'message': '保存結果を確認できません。同じフレーズで再試行してください。重複は保存しません。'}
             if saved.get('status') == 'unauthorized':
                 return auth_error()
             ok = saved.get('status') in ('saved', 'duplicate')
-            if ok:
+            if name == 'save_conversation_phrases' and saved.get('status') == 'completed':
                 try:
-                    UUID(saved['card_id'])
+                    rows = saved['items']
+                    if not isinstance(rows, list) or len(rows) != len(data.items):
+                        raise ValueError('Unexpected capture count')
+                    for index, row in enumerate(rows):
+                        if row['index'] != index or row['status'] not in ('saved', 'duplicate'):
+                            raise ValueError('Unexpected capture result')
+                        UUID(row['card_id'])
+                    if saved['saved'] != sum(row['status'] == 'saved' for row in rows):
+                        raise ValueError('Unexpected saved count')
+                    if saved['duplicates'] != sum(row['status'] == 'duplicate' for row in rows):
+                        raise ValueError('Unexpected duplicate count')
+                    ok = True
                 except (ValueError, TypeError, KeyError):
                     saved = {'status': 'error', 'message': '保存結果を確認できません。同じフレーズで再試行してください。'}
-                    ok = False
+            if ok:
+                if name == 'save_phrases':
+                    try:
+                        UUID(saved['card_id'])
+                    except (ValueError, TypeError, KeyError):
+                        saved = {'status': 'error', 'message': '保存結果を確認できません。同じフレーズで再試行してください。'}
+                        ok = False
             result = {'content': [{'type': 'text', 'text': json.dumps(saved, ensure_ascii=False)}], 'structuredContent': saved, 'isError': not ok}
         else:
             return error(-32601, 'Method not found')

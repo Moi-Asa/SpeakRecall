@@ -1,4 +1,7 @@
 const english: Record<string,string> = {
+  "ChatGPT連携では、選ばれた英語・日本語・場面・取り込み理由を保存します。会話終了時の自動登録を頼んだ場合は、短い発言の抜粋と学習ポイントも保存します。会話全文や音声はこの連携では受け取りません。保存時にSpeakRecall側で追加のAI生成は行いません。": "The ChatGPT connection saves selected English phrases, Japanese meanings, context and selection reasons. If you request automatic saving at the end of a conversation, brief excerpts of your words and learning points are also saved. This connection does not receive full conversations or audio, and saving does not run additional AI generation in SpeakRecall.",
+  "指定した表現や、会話終了時に選んだ学習フレーズを追加できます。短い発言の抜粋と学習ポイントも保存します。": "Allow saving phrases you choose or learning phrases selected at the end of a conversation, including brief excerpts of your words and learning points.",
+  "明示保存は1件、会話終了時は最大3件。1日100件まで。接続は1時間で切れます。教材のAI生成は行いません。": "Save one explicit phrase or up to three at the end of a conversation, up to 100 per day. The connection expires after one hour. No AI materials are generated.",
   "保存先のSpeakRecallアカウントでログインしてください。": "Sign in to the SpeakRecall account where you want to save phrases.",
   "ChatGPTからフレーズを保存": "Save phrases from ChatGPT",
   "許可する操作は、指定した英語と日本語のフレーズ追加だけです。": "Allow adding only the English phrases and Japanese meanings you choose.",

@@ -132,7 +132,7 @@ def test_mcp_rejects_supabase_session_or_missing_token(gateway):
 def test_mcp_protocol_and_schema_prevent_wrong_owner_or_bulk_save(gateway):
     c = client()
     tools = c.post('/mcp', headers=headers(), json={'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}).json()['result']['tools']
-    assert [t['name'] for t in tools] == ['save_phrases']
+    assert [t['name'] for t in tools] == ['save_phrases', 'save_conversation_phrases']
     assert tools[0]['annotations']['idempotentHint'] is True
     for args in ({'items': []}, {'items': [{'english': 'a', 'japanese': 'b'}]*2},
                  {'items': [{'english': 'a', 'japanese': 'b', 'user_id': str(uuid4())}]},

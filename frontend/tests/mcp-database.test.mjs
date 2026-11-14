@@ -20,6 +20,7 @@ before(async()=>{
  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;insert into auth.users values('${a}'),('${b}');`)
  for(const file of ['20261103_asa26.sql','20261103_asa14.sql','20261103_asa16.sql','20261105_asa57.sql','20261105_asa60.sql','20261109_asa65.sql','20261109_asa66.sql'])await db.exec(await readFile(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'))
  await db.exec(await sql());await db.exec(await sql())
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261114_conversation_capture.sql',import.meta.url),'utf8'))
 })
 beforeEach(async()=>{await db.exec('reset role;truncate public.mcp_authorizations,public.mcp_tokens,public.mcp_receipts,public.cards cascade;set role service_role')})
 after(async()=>{await db.close()})
@@ -93,4 +94,51 @@ test('daily cap counts committed cards, allows safe duplicates, and isolates oth
  assert.equal((await save(token)).status,'daily_limit')
  const other=await grant(b,'c'.repeat(64),'d'.repeat(64))
  assert.equal((await save(other)).status,'saved')
+})
+
+const captured=(n=0)=>({english:'I went there yesterday '+n+'.',japanese:'昨日そこへ行った'+n+'。',reason:'actual_correction',user_expression:'I go there yesterday.',learning_point:'過去形wentを使う。'})
+const capture=(token,items)=>rpc('save_conversation',[token,resource,JSON.stringify(items)],'$1,$2,$3::jsonb')
+test('conversation capture commits up to three, records bounded evidence, and retries without new cards',async()=>{
+ const token=await grant(),items=[captured(0),captured(1),captured(2)]
+ const result=await capture(token,items)
+ assert.equal(result.status,'completed');assert.equal(result.saved,3);assert.equal(result.duplicates,0)
+ const retry=await capture(token,items)
+ assert.equal(retry.saved,0);assert.equal(retry.duplicates,3)
+ assert.deepEqual(result.items.map(x=>x.card_id),retry.items.map(x=>x.card_id))
+ const cards=(await db.query('select * from public.cards')).rows
+ assert.equal(cards.length,3);assert.ok(cards.every(c=>c.user_id===a&&c.import_source==='chatgpt'&&c.import_metadata.capture_mode==='conversation_end'))
+ assert.equal(cards[0].import_metadata.user_expression,'I go there yesterday.')
+ assert.deepEqual(await capture(token,[]),{status:'completed',saved:0,duplicates:0,items:[]})
+})
+test('conversation capture validates every candidate before saving and does not mislabel unchanged English',async()=>{
+ const token=await grant()
+ for(const items of [[captured(),{...captured(1),user_id:b}],[captured(),{...captured(1),reason:'unknown'}],
+ [captured(),{...captured(1),user_expression:'x'.repeat(301)}],[captured(),{...captured(1),user_expression:captured(1).english}],
+ [captured(),captured()],[0],null,[captured(0),captured(1),captured(2),captured(3)]]){
+  assert.equal((await capture(token,items)).status,'invalid_input')
+  assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,0)
+ }
+})
+test('a later quota failure rolls the entire new capture back; prior saved cards are preserved',async()=>{
+ const token=await grant()
+ for(let i=0;i<99;i++)await save(token,{english:'Existing '+i,japanese:'既存'+i})
+ const result=await capture(token,[captured(0),captured(1)])
+ assert.equal(result.status,'daily_limit');assert.equal(result.saved,0)
+ assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,99)
+ assert.equal((await db.query('select count(*)::int n from public.mcp_receipts')).rows[0].n,99)
+ assert.equal((await capture(token,[captured(0)])).saved,1)
+})
+test('capture respects token owner, revocation, public-role ACL and repeatable migration',async()=>{
+ const token=await grant(),other=await grant(b,'c'.repeat(64),'d'.repeat(64))
+ await capture(token,[captured()]);await capture(other,[captured()])
+ assert.equal((await db.query('select count(distinct user_id)::int n from public.cards')).rows[0].n,2)
+ await rpc('revoke',[a]);assert.equal((await capture(token,[captured(1)])).status,'unauthorized')
+ for(const role of ['anon','authenticated']){
+  await db.exec('reset role;set role '+role)
+  await assert.rejects(capture(other,[captured(1)]),/permission denied/)
+ }
+ await db.exec('reset role')
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261114_conversation_capture.sql',import.meta.url),'utf8'))
+ await db.exec('set role service_role')
+ assert.equal((await capture(other,[captured()])).duplicates,1)
 })
