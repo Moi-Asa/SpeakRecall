@@ -1,0 +1,18 @@
+User-agent: OAI-SearchBot
+Allow: /sitemap.xml
+Allow: /favicon.svg
+Allow: /about.html
+Allow: /about/
+Disallow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: *
+Allow: /sitemap.xml
+Allow: /favicon.svg
+Allow: /about.html
+Allow: /about/
+Disallow: /
+
+Sitemap: https://speakrecall.onrender.com/sitemap.xml
