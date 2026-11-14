@@ -10,7 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from app.mcp_phrase import Phrase
 
+END_PRACTICE_PHRASE = "That's all for today."
+
 ENDING_GUIDANCE = (
+    f'The recommended user-facing ending phrase is: {END_PRACTICE_PHRASE} '
+    'When introducing automatic capture, tell the user to say this phrase at the end, '
+    'then keep the conversation open until the actual save result is reported. '
+    'Do not treat the phrase as an ending when it is only quoted, translated or practiced. '
     'At a clear end of English practice, finish saving BEFORE your farewell. '
     'Examples: 今日はここまで / 今日はこれで終わり / 終わりにしよう / また今度練習しよう / '
     "That's all for today / Let's stop here / I have to go now / Thanks for the practice, bye. "
@@ -23,11 +29,15 @@ ENDING_GUIDANCE = (
     'If OFF or cancelled, do not auto-save. If unavailable, expired or failed, '
     'clearly say saving was not completed; never silently end or claim success. '
     'Do not repeat a completed capture for the same ending, including after an empty or duplicate-only result. '
+    'If host approval is required, say saving is awaiting on-screen approval and wait; never bypass it. '
+    'Do not say saving is complete or give the final farewell while a save is pending. '
+    'If the user forcibly closes the conversation or disconnects before tool completion, saving is not guaranteed. '
 )
 
 CAPTURE_INSTRUCTIONS = (
     'When SpeakRecall is selected and the user starts English practice (even just Hello), FIRST call get_capture_preferences. '
-    'If enabled=true, begin as an English conversation partner and briefly say useful phrases will be saved when they finish. '
+    f'If enabled=true, begin as an English conversation partner and briefly explain: say "{END_PRACTICE_PHRASE}" '
+    'to finish and keep the conversation open until the save result is reported. '
     'Do NOT require a fresh automatic-saving request in every chat. Use authorization=saved_preference at the end. '
     'If enabled=false or the setting cannot be verified, do not assume automatic saving is enabled. '
     'The user can still explicitly request saving in this chat; use authorization=explicit_request in that case. '
@@ -88,7 +98,7 @@ class ConversationCapture(BaseModel):
 
 def capture_tool():
     return {'name': 'save_conversation_phrases', 'title': '会話の最後に学習フレーズを保存',
-            'description': 'Finish English practice by saving BEFORE saying goodbye: 今日はここまで / 今日はこれで終わり / That is all for today / Let us stop here. Save 0–3 useful phrases if get_capture_preferences reports enabled=true (authorization=saved_preference), or explicitly requested in this chat (authorization=explicit_request). If opening check was missed, check preferences at closing; no repeated save request needed. Bare thanks or a practiced goodbye is not an ending. Current-chat cancellation overrides settings. Return counts even for zero candidates; no invented lessons or transcripts. Respect host confirmation.',
+            'description': f'Recommended ending: "{END_PRACTICE_PHRASE}". Finish English practice by saving BEFORE your final farewell. Ask the user to stay until the result, including any host approval. Save 0–3 useful phrases if get_capture_preferences reports enabled=true (authorization=saved_preference), or explicitly requested in this chat (authorization=explicit_request). If opening check was missed, check at closing; no repeated save request needed. Bare thanks or a quoted/practiced ending phrase is not an ending. Current-chat cancellation overrides settings. Report saved/duplicate/zero/error only from actual results. Never claim completion while pending. Other clear endings still work.',
             'inputSchema': ConversationCapture.model_json_schema(),
             'annotations': {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
             'securitySchemes': [{'type': 'oauth2', 'scopes': ['phrases:write']}]}
@@ -105,7 +115,7 @@ class NoArguments(BaseModel):
 
 def preference_tool():
     return {'name': 'get_capture_preferences', 'title': '英会話と自動登録の設定を確認',
-            'description': 'Check at the START and clear END of English practice (今日はここまで / That is all for today / Let us stop here), even if no opening check occurred. Read only this user\'s automatic-capture setting. If enabled, finish by calling save_conversation_phrases before your farewell, without another save request. Bare thanks or quoted/practiced goodbye is not an ending. Recheck before auto-save. Does not read phrases/history or change settings.',
+            'description': f'Check at the START and clear END of English practice, even if no opening check occurred. Recommended ending: "{END_PRACTICE_PHRASE}". Read only this user\'s automatic-capture setting. If enabled, explain that ending phrase and ask the user to keep the conversation open until the save result; call save_conversation_phrases before your farewell. Bare thanks or quoted/practiced ending phrase is not an ending. Recheck before auto-save. Does not read phrases/history or change settings.',
             'inputSchema': NoArguments.model_json_schema(),
             'annotations': {'readOnlyHint': True, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
             'securitySchemes': [{'type': 'oauth2', 'scopes': ['phrases:write']}]}
