@@ -38,6 +38,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,
         allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Accept','Content-Type','Authorization','X-Generation-Id'])
     cloud=SupabaseGateway(settings)
+    from app.mcp import register_mcp
+    register_mcp(app,settings,cloud)
     from app.voice import register_voice_routes
     register_voice_routes(app,settings,cloud)
     from app.demo_voice import register_demo_voice

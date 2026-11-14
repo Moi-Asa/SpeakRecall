@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     supabase_service_role_key: SecretStr = SecretStr('')
     allow_local_ai: bool = False
     material_worker_enabled: bool = False
+    # Separate save-only OAuth tokens; never expose Supabase sessions to MCP clients.
+    mcp_enabled: bool = False
+    mcp_public_url: str = 'https://speakrecall-api.onrender.com'
+    mcp_frontend_url: str = 'https://speakrecall.onrender.com'
     material_poll_seconds: float = Field(default=2,ge=0.1,le=60)
 
     @property
