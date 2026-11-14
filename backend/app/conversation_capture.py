@@ -1,7 +1,7 @@
 """Bounded conversation-end capture; selection happens in the connected ChatGPT.
 
 Only selected phrases and brief evidence reach SpeakRecall, never a transcript.
-This is not a background listener or a separate AI generation call.
+This is not a background listener. Selected phrases can queue the existing material worker.
 """
 import re
 from typing import Literal
@@ -63,6 +63,9 @@ CAPTURE_INSTRUCTIONS = (
     'No candidates is valid: send items=[] and report nothing suitable to save, rather than inventing a lesson. '
     'Do not split a larger candidate list across calls or repeatedly capture at the same ending. '
     'Report the returned saved/duplicate counts briefly. Never claim success before the tool completes. '
+    'New saved phrases may queue background practice materials. generation_status=pending means queued, not ready. '
+    'Report monthly_quota/unavailable as phrase saved but materials not queued. Duplicate results do not imply new generation. '
+    'Do not wait for background materials before ending the conversation; wait only for the phrase-save result. '
     'If saving fails, say so and retry only the SAME selected phrases if requested. '
 )
 

@@ -241,7 +241,7 @@ def register_mcp(app, settings, cloud):
             result = {}
         elif method == 'tools/list':
             result = {'tools': [{'name': 'save_phrases', 'title': 'SpeakRecallにフレーズを保存',
-                'description': 'Save ONE user-approved English phrase and its Japanese meaning. No AI generation. Same English/Japanese is deduplicated. Does not read, edit or delete existing phrases.',
+                'description': 'Save ONE user-approved English phrase and its Japanese meaning. New imports queue background practice-material generation using the normal monthly AI allowance. Report phrase saving separately from material readiness; generation_status=pending means queued, not complete. If quota/unavailable, the phrase is still saved. Duplicates do not queue or charge again. Does not read, edit or delete existing phrases.',
                 'inputSchema': SaveInput.model_json_schema(),
                 'annotations': {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
                 'securitySchemes': [{'type': 'oauth2', 'scopes': [SCOPE]}]}, capture_tool(), preference_tool()]}

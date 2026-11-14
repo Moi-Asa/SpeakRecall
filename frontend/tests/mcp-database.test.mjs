@@ -173,3 +173,77 @@ test('preference migrations retain ON and browser/MCP credentials cannot change 
   await assert.rejects(db.query('update public.profiles set conversation_capture_enabled=true'),/permission denied/)
  }
 })
+
+async function activateMaterials(){
+ await db.exec('reset role')
+ const migration=await readFile(new URL('../../supabase/migrations/20261114_mcp_materials.sql',import.meta.url),'utf8')
+ await db.exec(migration);await db.exec(migration)
+ await db.exec('update public.ai_usage set cards_used=0;set role service_role')
+}
+test('new ChatGPT saves queue the existing worker exactly once and preserve confirmed English',async()=>{
+ await activateMaterials()
+ const token=await grant(),saved=await save(token)
+ assert.equal(saved.generation_status,'pending')
+ const card=(await db.query('select * from public.cards where id=$1',[saved.card_id])).rows[0]
+ assert.equal(card.source,'ai');assert.equal(card.material_status,'pending');assert.equal(card.english,'I ended up not going.')
+ const job=(await db.query('select * from public.material_jobs where card_id=$1',[card.id])).rows[0]
+ assert.deepEqual(job.payload,{english:card.english,japanese:card.japanese,context:''})
+ assert.equal(job.user_id,a)
+ assert.equal((await save(token)).status,'duplicate')
+ assert.equal((await db.query('select count(*)::int n from public.material_jobs where card_id=$1',[card.id])).rows[0].n,1)
+ assert.equal((await db.query('select cards_used from public.ai_usage where user_id=$1',[a])).rows[0].cards_used,1)
+ const claimed=(await db.query("select public.speakrecall_claim_material('model','prompt') v")).rows[0].v
+ assert.equal(claimed.card_id,card.id)
+ await db.query("select public.speakrecall_finish_material($1,$2,null,'generation_failed',false,'{}'::jsonb)",[claimed.id,claimed.lease_token])
+ const failed=(await db.query('select * from public.cards where id=$1',[card.id])).rows[0]
+ assert.equal(failed.material_status,'failed');assert.equal(failed.english,card.english);assert.equal(failed.japanese,card.japanese)
+})
+test('conversation capture creates three owned jobs and repeated capture does not consume quota again',async()=>{
+ await activateMaterials()
+ const token=await grant();await rpc('set_capture_preferences',[a,true])
+ const result=await authorizedCapture(token,[captured(20),captured(21),captured(22)])
+ assert.equal(result.saved,3);assert.ok(result.items.every(i=>i.generation_status==='pending'))
+ assert.equal((await authorizedCapture(token,[captured(20),captured(21),captured(22)])).duplicates,3)
+ assert.equal((await db.query('select count(*)::int n from public.material_jobs where user_id=$1',[a])).rows[0].n,3)
+ assert.equal((await db.query('select cards_used from public.ai_usage where user_id=$1',[a])).rows[0].cards_used,3)
+ assert.equal((await db.query('select count(*)::int n from public.material_jobs where user_id=$1',[b])).rows[0].n,0)
+})
+test('monthly quota retains original cards without charging or queueing and does not block other users',async()=>{
+ await activateMaterials()
+ const token=await grant()
+ await db.exec('reset role')
+ await db.query('insert into public.ai_usage(user_id,month,cards_used) values($1,public.speakrecall_month(),30) on conflict(user_id,month) do update set cards_used=30',[a])
+ await db.exec('set role service_role')
+ const result=await save(token)
+ assert.equal(result.status,'saved');assert.equal(result.generation_status,'monthly_quota')
+ const card=(await db.query('select * from public.cards where id=$1',[result.card_id])).rows[0]
+ assert.equal(card.source,'manual');assert.equal(card.materials,null)
+ assert.equal((await db.query('select count(*)::int n from public.material_jobs')).rows[0].n,0)
+ const other=await grant(b,'c'.repeat(64),'d'.repeat(64))
+ assert.equal((await save(other)).generation_status,'pending')
+ for(const role of ['anon','authenticated']){
+  await db.exec('reset role;set role '+role)
+  await assert.rejects(db.query('select public.speakrecall_mcp_queue_material($1,$2)',[card.id,a]),/permission denied/)
+ }
+})
+test('a queue failure rolls back its quota/job changes but preserves the imported phrase',async()=>{
+ await activateMaterials();const token=await grant()
+ await db.exec(`reset role;create function public.fixture_queue_failure() returns trigger language plpgsql as $$begin raise exception 'fixture';end $$;create trigger fixture_queue_failure before insert on public.material_jobs for each row execute function public.fixture_queue_failure();set role service_role`)
+ try{
+  const result=await save(token)
+  assert.equal(result.status,'saved');assert.equal(result.generation_status,'unavailable')
+  assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,1)
+  assert.equal((await db.query('select count(*)::int n from public.material_jobs')).rows[0].n,0)
+  assert.equal((await db.query('select cards_used from public.ai_usage where user_id=$1',[a])).rows[0]?.cards_used??0,0)
+ }finally{await db.exec('reset role;drop trigger fixture_queue_failure on public.material_jobs;drop function public.fixture_queue_failure();set role service_role')}
+})
+
+test('worker completion attaches applications/conversations without changing the imported phrase',async()=>{
+ await activateMaterials();const token=await grant(),saved=await save(token)
+ const job=(await db.query("select public.speakrecall_claim_material('model','prompt') v")).rows[0].v
+ const materials={english:'I ended up not going.',practiceType:'pattern',targetExpression:'end up + -ing',variations:Array.from({length:5},(_,i)=>({prompt:'応用'+i,reference:'Example '+i})),conversations:[{prompt:'会話1'},{prompt:'会話2'}]}
+ await db.query('select public.speakrecall_finish_material($1,$2,$3::jsonb,null,false,$4::jsonb)',[job.id,job.lease_token,JSON.stringify(materials),'{}'])
+ const card=(await db.query('select * from public.cards where id=$1',[saved.card_id])).rows[0]
+ assert.equal(card.material_status,'ready');assert.equal(card.english,materials.english)
+ assert.equal(card.materials.variations.length,5);assert.equal(card.materials.conversations.length,2)
+})
