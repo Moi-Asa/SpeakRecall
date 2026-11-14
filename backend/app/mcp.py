@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.cloud import CloudUser
 from app.mcp_phrase import Phrase
 from app.conversation_capture import (CAPTURE_INSTRUCTIONS, ConversationCapture, capture_tool,
-                                     CapturePreferenceInput, NoArguments, preference_tool)
+                                     CapturePreferenceInput, NoArguments, preference_tool, preference_guidance)
 
 CLIENT = 'speakrecall-chatgpt'
 CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
@@ -257,7 +257,8 @@ def register_mcp(app, settings, cloud):
                 preference = await rpc('capture_preferences', {'p_user': owner['user_id']})
                 if not isinstance(preference.get('enabled'), bool):
                     raise HTTPException(503, '自動登録の設定を確認できません。')
-                result = {'content': [{'type': 'text', 'text': json.dumps(preference, ensure_ascii=False)}],
+                result = {'content': [{'type': 'text', 'text': json.dumps(preference, ensure_ascii=False)},
+                                      {'type': 'text', 'text': preference_guidance(preference['enabled'])}],
                           'structuredContent': preference, 'isError': False}
                 return response({'jsonrpc': '2.0', 'id': request_id, 'result': result})
             try:

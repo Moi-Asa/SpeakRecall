@@ -10,6 +10,21 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from app.mcp_phrase import Phrase
 
+ENDING_GUIDANCE = (
+    'At a clear end of English practice, finish saving BEFORE your farewell. '
+    'Examples: 今日はここまで / 今日はこれで終わり / 終わりにしよう / また今度練習しよう / '
+    "That's all for today / Let's stop here / I have to go now / Thanks for the practice, bye. "
+    'A bare thank you/ありがとう, pause, topic change, or quoted/practiced goodbye is NOT an end request. '
+    'If the user is clearly ending practice but you missed the opening setting check, '
+    'call get_capture_preferences NOW instead of asking them to request saving again. '
+    'When enabled, call save_conversation_phrases with authorization=saved_preference once, '
+    'using 0–3 evidence-backed candidates from this chat, then report saved/duplicate counts. '
+    'No suitable candidates: call with items=[] and say no new learning phrases were selected. '
+    'If OFF or cancelled, do not auto-save. If unavailable, expired or failed, '
+    'clearly say saving was not completed; never silently end or claim success. '
+    'Do not repeat a completed capture for the same ending, including after an empty or duplicate-only result. '
+)
+
 CAPTURE_INSTRUCTIONS = (
     'When SpeakRecall is selected and the user starts English practice (even just Hello), FIRST call get_capture_preferences. '
     'If enabled=true, begin as an English conversation partner and briefly say useful phrases will be saved when they finish. '
@@ -19,6 +34,7 @@ CAPTURE_INSTRUCTIONS = (
     'Do not enable or change settings yourself, infer consent from memory, or auto-capture unrelated ordinary chats. '
     'A cancellation or do-not-save request in this chat overrides the saved preference for this chat. '
     'Keep explicit individual save requests working with save_phrases. '
+    + ENDING_GUIDANCE +
     'If enabled in settings or explicitly requested in this chat, continue normal conversation and wait until the user explicitly '
     'ends the conversation (for example: that is all for today / 今日はここまで). Then select zero to THREE useful phrases '
     'and call save_conversation_phrases once, without asking the user to select again; respect any host approval prompts. '
@@ -72,7 +88,7 @@ class ConversationCapture(BaseModel):
 
 def capture_tool():
     return {'name': 'save_conversation_phrases', 'title': '会話の最後に学習フレーズを保存',
-            'description': 'At the END of English practice, save 0–3 useful phrases if get_capture_preferences reports enabled=true (authorization=saved_preference), or the user explicitly requested saving in this chat (authorization=explicit_request). An enabled preference does not need to be requested again. Current-chat cancellation overrides settings. Not during conversation. No transcript, invented mistakes or unrelated assistant vocabulary. Respect host confirmation.',
+            'description': 'Finish English practice by saving BEFORE saying goodbye: 今日はここまで / 今日はこれで終わり / That is all for today / Let us stop here. Save 0–3 useful phrases if get_capture_preferences reports enabled=true (authorization=saved_preference), or explicitly requested in this chat (authorization=explicit_request). If opening check was missed, check preferences at closing; no repeated save request needed. Bare thanks or a practiced goodbye is not an ending. Current-chat cancellation overrides settings. Return counts even for zero candidates; no invented lessons or transcripts. Respect host confirmation.',
             'inputSchema': ConversationCapture.model_json_schema(),
             'annotations': {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
             'securitySchemes': [{'type': 'oauth2', 'scopes': ['phrases:write']}]}
@@ -89,7 +105,16 @@ class NoArguments(BaseModel):
 
 def preference_tool():
     return {'name': 'get_capture_preferences', 'title': '英会話と自動登録の設定を確認',
-            'description': 'Use FIRST when SpeakRecall is selected and the user starts English conversation, including a simple Hello. Read only this user\'s saved automatic-capture setting (no phrase/history access). If enabled, start English practice without asking for repeated opt-in; capture up to three phrases only when the user ends. Check again before automatic capture. Does not change settings.',
+            'description': 'Check at the START and clear END of English practice (今日はここまで / That is all for today / Let us stop here), even if no opening check occurred. Read only this user\'s automatic-capture setting. If enabled, finish by calling save_conversation_phrases before your farewell, without another save request. Bare thanks or quoted/practiced goodbye is not an ending. Recheck before auto-save. Does not read phrases/history or change settings.',
             'inputSchema': NoArguments.model_json_schema(),
             'annotations': {'readOnlyHint': True, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False},
             'securitySchemes': [{'type': 'oauth2', 'scopes': ['phrases:write']}]}
+
+
+def preference_guidance(enabled: bool) -> str:
+    # Delivered with the live setting so the closing workflow is present even
+    # when a host has not retained the opening initialize instructions.
+    if enabled:
+        return 'Automatic end-of-practice capture is ON. ' + ENDING_GUIDANCE + 'Respect host approval prompts and any explicit per-chat cancellation.'
+    return ('Automatic end-of-practice capture is OFF. Do not auto-save on goodbye. '
+            'Explicit save requests still work; do not change the setting or imply that phrases were saved.')

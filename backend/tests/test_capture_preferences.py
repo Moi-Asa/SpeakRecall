@@ -55,3 +55,26 @@ def test_auto_capture_propagates_authorization_and_never_reports_off_as_success(
     body=next(body for name,body in preferences if name.endswith('_save_conversation_authorized'))
     assert body['p_authorization']=='saved_preference'
     assert 'p_user' not in body
+
+
+@pytest.mark.parametrize('enabled',[False,True])
+def test_live_preference_result_carries_matching_closing_workflow(preferences,monkeypatch,enabled):
+    original=SupabaseGateway.rpc
+    async def rpc(self,name,body,user=None):
+        if name.endswith('_capture_preferences'):
+            return {'enabled':enabled,'mode':'conversation_end','max_phrases':3}
+        return await original(self,name,body,user)
+    monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
+    result=client().post('/mcp',headers=headers(),json={'jsonrpc':'2.0','id':1,'method':'tools/call',
+        'params':{'name':'get_capture_preferences','arguments':{}}}).json()['result']
+    assert result['structuredContent']=={'enabled':enabled,'mode':'conversation_end','max_phrases':3}
+    guidance=result['content'][1]['text']
+    if enabled:
+        assert 'before your farewell' in guidance.lower()
+        assert 'missed the opening setting check' in guidance
+        assert 'items=[]' in guidance
+        assert 'cancelled' in guidance and 'bare thank you' in guidance.lower()
+        assert 'never silently end or claim success' in guidance
+    else:
+        assert 'OFF' in guidance and 'Do not auto-save' in guidance
+    assert not any(name.endswith('_save_conversation_authorized') for name,_ in preferences)
