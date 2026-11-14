@@ -38,4 +38,8 @@ Public URL: https://speakrecall.onrender.com/about.html
 
 ## Deployment
 
-Live verification will be recorded after the static-site deploy completes.
+- Implementation commit `5a6e42e` pushed to `main`; Render static site reports that commit Live (14.5-second auto-deploy).
+- Cookie/auth-free GET with OAI-SearchBot User-Agent: introduction, privacy, stylesheet, three screenshots, OGP PNG, robots, sitemap and existing app `/` all return HTTP 200 with the expected content types. Public HTML/CSS/XML/text match the local build after normalizing Git line endings. Images are recompressed in delivery, so byte identity is not asserted.
+- Public browser widths 375 / 390 / 430 / 1440 px: zero overflowing main elements. Corresponding document widths: 360 / 375 / 415 / 1425 px (scrollbar excluded). At 1440 px the screenshots use three columns.
+- Public FAQ toggled using Enter, with a visible focus outline. Public mobile and desktop screenshots captured in local `exports/asa83/` (not shipped as duplicate assets).
+- OpenAI verified-IP behavior and a separate private-browser UI session remain untested; no search-indexing guarantee is made. No private account data was used to verify quotas.
