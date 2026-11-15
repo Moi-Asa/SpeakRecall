@@ -1,6 +1,32 @@
 # ASA-84 検証記録
 
-更新日：2026年11月14日。Issueは実機確認待ちを含むIn Progress。公開申請を完了した資料ではない。
+更新日：2026年11月15日。Issueは実機確認待ちを含むIn Progress。公開申請を完了した資料ではない。
+
+## 2026-11-15：実際のChatGPT Plus Webでの英会話
+
+本人の依頼により、実際のChatGPT WebでSpeakRecallを選んだ新しいテキスト会話を作成した。APIの模擬応答ではなく、当人の接続先へ最大3件の合成テスト表現を保存するテスト。音声・iPhone・Free・長時間会話の検証とは区別する。私的なチャットURLは掲載しない。
+
+開始時にホストが「SpeakRecallへの接続の有効期限が切れています」と表示し、再接続を要求。保存成功とは表示されなかった。既存ログインを利用し「再接続→SpeakRecallに接続→Allow and return to ChatGPT」の3回の操作で同じ会話に復帰した。権限・有効期間・設定ONを変更していない。途中にRenderのApplication loadingが表示された。正確な経過時間は測定していない。復旧はこの1試行で成功し、iPhoneでのタップ数・成功率には換算しない。
+
+会話の内容：
+
+- 誤りを含む入力：`I go to a cafe yesterday. I usually go for a walk after dinner.` → 最初の文だけ過去形wentに訂正され、後半は訂正なし。
+- 前半の質問：「昨日からずっと雨が降ってる」って英語でなんて言う？ → `It's been raining since yesterday.`
+- 後半の質問：`Yes, I stayed home and cooked pasta.` に続いて「思ったより簡単だった」って英語でどう言う？ → `It was easier than I expected.`
+- 自然な入力：`Tomato pasta. It tasted great. I want to cook again next week.` → 自然と評価され、訂正なし。
+- 終了：`That's all for today.` だけを送信。個別の保存依頼は送っていない。
+
+結果は新規3件・重複0件。ChatGPTの結果報告の保存ID3件だけをDBで読み、英文・日本語・選択理由・発言根拠・教材状態を照合した。
+
+| 保存表現 | 選択根拠 | 判定 | 教材 |
+|---|---|---|---|
+| I went to a café yesterday. | 実際のgo→wentの訂正 | 妥当 | 応用5・会話2、完成 |
+| It's been raining since yesterday. | 本人役が言い方を質問 | 妥当 | 応用5・会話2、完成 |
+| It was easier than I expected. | 本人役が言い方を質問 | 妥当 | 元フレーズ保存、月間枠不足で生成未開始 |
+
+自然に話せたwalk/cooked pasta/It tasted great等は選ばれなかった。保存後のデータには各質問・誤文の短い実在抜粋が記録され、架空の訂正やアシスタントの無関係な単語は確認されなかった。評価はこのテストを操作したエージェントによるもの。利用者本人の人手レビューや、一般的な抽出精度の保証ではない。
+
+ChatGPTは最後の結果報告で、保存3件と教材生成の状態（2件準備中、1件月間枠不足）を分けてから終了の挨拶をした。DB照合時には前者2件が完成していた。保存結果が出る前に画面は閉じていない。テストカード3件は削除せず、実際の保存先に残している。
 
 ## 現時点の判定
 
