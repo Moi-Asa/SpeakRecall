@@ -8,11 +8,12 @@ import hashlib
 import json
 import re
 import secrets
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.cloud import CloudUser
@@ -24,6 +25,7 @@ CLIENT = 'speakrecall-chatgpt'
 CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
 SCOPE = 'phrases:write'
 VERSION = '2025-11-25'
+CHALLENGE_FILE = Path(__file__).resolve().parents[1] / 'public' / 'openai-apps-challenge'
 INSTRUCTIONS = CAPTURE_INSTRUCTIONS + (
     'Explicit individual save requests still use save_phrases, exactly one item per call. '
     'A previous successful save must not be described as a new save on duplicate. '
@@ -66,6 +68,17 @@ def register_mcp(app, settings, cloud):
 
     def oauth_error(code, status=400):
         return response({'error': code}, status)
+
+    @app.get('/.well-known/openai-apps-challenge',include_in_schema=False)
+    async def domain_challenge():
+        enabled()
+        try:
+            value=CHALLENGE_FILE.read_text(encoding='utf-8').strip()
+        except OSError:
+            raise HTTPException(404,'Verification challenge is not configured') from None
+        if not re.fullmatch(r'[A-Za-z0-9_-]{20,200}',value):
+            raise HTTPException(404,'Verification challenge is not configured')
+        return PlainTextResponse(value,headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
 
     def auth_error():
         return response({'error': 'invalid_token', 'message': 'SpeakRecallとの接続が切れました。再接続してください。'}, 401,
