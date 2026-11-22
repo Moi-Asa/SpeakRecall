@@ -1,11 +1,15 @@
+import {SwipePhraseRow} from "../components/SwipePhraseRow";
+import {useDeletionQueue} from "../lib/useDeletionQueue";
+import {useAppearance} from "../components/Appearance";
+import {useFocusEffect} from 'expo-router';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FlatList,
+  LayoutAnimation, AppState, AccessibilityInfo,
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import type { StoredPhrase } from "../../../shared/domain/phraseStorage";
@@ -20,7 +24,7 @@ import {
   Notice,
   Sheet,
   ui,
-  colors,
+  colors, SearchField, EmptyState, typography,
 } from "../components/ui";
 
 export default function Phrases() {
@@ -38,6 +42,7 @@ export default function Phrases() {
     [error, setError] = useState(""),
     [historyPage, setHistoryPage] = useState(emptyHistory),
     [showMaterials, setShowMaterials] = useState(false);
+  const swiped=useRef(false);
   const locked = useRef(false),
     request = useRef(0),
     card = lib.cards.find((c) => c.id === selected);
@@ -80,7 +85,17 @@ export default function Phrases() {
       setMode("history");
     });
   }
-  const filtered = lib.cards.filter((c) =>
+  const {reduceMotion}=useAppearance();
+  const [revealed,setRevealed]=useState<string|null>(null);
+  const deletion=useDeletionQueue(lib.owner??'none',lib.remove,()=>{if(!reduceMotion)LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)});
+  useFocusEffect(useCallback(()=>()=>deletion.queue.cancelPending(),[deletion.queue]));
+  useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active')deletion.queue.cancelPending()});return()=>sub.remove()},[deletion.queue]);
+  function stageDelete(item:StoredPhrase){
+    if(!lib.canWrite)return;
+    setSelected(null);setRevealed(null);deletion.queue.stage(item);
+    AccessibilityInfo.announceForAccessibility(t('削除しました。元に戻せます。'));
+  }
+  const filtered = lib.cards.filter((c) => !deletion.hidden.has(c.id)&&
     `${c.japanese} ${c.english}`
       .toLocaleLowerCase()
       .includes(query.toLocaleLowerCase()),
@@ -88,30 +103,33 @@ export default function Phrases() {
   return (
     <View style={ui.page}>
       <View style={ui.row}>
-        <Text style={ui.title}>{t("フレーズ一覧")}</Text>
-        <Text style={ui.note}>{lib.cards.length}</Text>
+        <Text accessibilityRole="header" style={ui.title}>{t("フレーズ一覧")}</Text>
+        <Text style={ui.note}>{lib.cards.filter(item=>!deletion.hidden.has(item.id)).length}</Text>
       </View>
-      <TextInput
-        accessibilityLabel={t("フレーズを検索")}
+      <SearchField
+        label={t("フレーズを検索")}
         placeholder="Search"
         placeholderTextColor={colors.muted}
         value={query}
         onChangeText={setQuery}
-        style={styles.search}
       />
       <FlatList
         data={filtered}
+        onScrollBeginDrag={()=>setRevealed(null)}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          <Text style={ui.note}>{t("該当するフレーズがありません。")}</Text>
+          <EmptyState title={t("該当するフレーズがありません。")}/>
         }
         renderItem={({ item }) => (
-          <View style={styles.row}>
+          <SwipePhraseRow onSwipeStart={()=>{swiped.current=true}} open={revealed===item.id} enabled={lib.canWrite} onOpen={value=>setRevealed(value?item.id:null)} onDelete={()=>stageDelete(item)} label={t('{phrase}を削除',{phrase:item.japanese})}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${item.japanese} · ${item.english}`}
-              onPress={() => open(item)}
+              accessibilityActions={[{name:'delete',label:t('削除する')}]}
+              onAccessibilityAction={event=>{if(event.nativeEvent.actionName==='delete'){open(item);setMode('delete')}}}
+              onPressIn={()=>{swiped.current=false}}
+              onPress={() => {if(!swiped.current)open(item)}}
               style={styles.pair}
             >
               <Text numberOfLines={2} style={styles.jp}>
@@ -125,7 +143,8 @@ export default function Phrases() {
               accessibilityRole="button"
               accessibilityLabel={t('{phrase}の操作',{phrase:item.japanese})}
               style={styles.menu}
-              onPress={() => open(item)}
+              onPressIn={()=>{swiped.current=false}}
+              onPress={() => {if(!swiped.current)open(item)}}
             >
               <Text style={ui.text}>···</Text>
               {["pending", "processing", "failed"].includes(
@@ -136,9 +155,14 @@ export default function Phrases() {
                 </Text>
               )}
             </Pressable>
-          </View>
+          </SwipePhraseRow>
         )}
       />
+      {deletion.state.entries.length>0&&<View style={styles.undo} accessibilityLiveRegion="polite">
+        <Text style={ui.note}>{deletion.undoCount?t('削除しました。元に戻せます。'):t('削除中…')}</Text>
+        {deletion.undoCount>0&&<LinkButton label={t('元に戻す')} onPress={()=>deletion.queue.undoAll()} onFocus={()=>deletion.queue.pause()} onBlur={()=>deletion.queue.resume()}/>}
+      </View>}
+      <Notice message={deletion.state.error?t('削除できませんでした。元の位置に戻しました。'):''}/>
       <Sheet
         visible={!!card}
         title={
@@ -220,10 +244,7 @@ export default function Phrases() {
                   loading={busy}
                   disabled={!lib.canWrite}
                   onPress={() => {
-                    void run(async () => {
-                      await lib.remove(card);
-                      setSelected(null);
-                    });
+                    stageDelete(card);
                   }}
                 />
               </>
@@ -364,14 +385,7 @@ export default function Phrases() {
   );
 }
 const styles = StyleSheet.create({
-  search: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    color: colors.text,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    fontSize: 16,
-  },
+  undo:{padding:12,borderRadius:12,backgroundColor:colors.surface,gap:4},
   row: {
     flexDirection: "row",
     borderBottomWidth: 1,
@@ -385,8 +399,8 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 8,
   },
-  jp: { flex: 1, fontSize: 14, color: colors.text, lineHeight: 20 },
-  en: { flex: 1, fontSize: 14, color: colors.muted, lineHeight: 20 },
+  jp: { flex: 1, ...typography.label, color: colors.text },
+  en: { flex: 1, ...typography.label, color: colors.muted },
   menu: { width: 44, alignItems: "center", justifyContent: "center" },
   history: {
     paddingVertical: 12,

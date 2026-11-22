@@ -1,7 +1,8 @@
 import {uiText as t,useUiLanguage} from "../../lib/uiLanguage";
 import { ActivityIndicator, Platform, Text } from "react-native";
 import { Redirect, Tabs } from "expo-router";
-import { NativeTabs } from "expo-router/native-tabs";
+import {NativeLiquidDock} from "../../components/NativeLiquidDock";
+import {LiquidDock} from "../../components/LiquidDock";
 import NativeApp from "../../features/NativeApp";
 import { useSession } from "../../lib/session";
 import { useLibrary } from "../../lib/library";
@@ -17,53 +18,12 @@ export default function LearningTabs() {
   return (
     <NativeApp>
       {Platform.OS === "ios" ? (
-        <NativeTabs
-          key={lib.owner}
-          tintColor={colors.text}
-          backgroundColor={colors.surface}
-          labelStyle={{ fontSize: 11 }}
-          iconColor={{ default: colors.muted, selected: colors.text }}
-          minimizeBehavior="never"
-          sidebarAdaptable={false}
-        >
-          <NativeTabs.Trigger
-            name="review"
-            disableAutomaticContentInsets
-            contentStyle={{ backgroundColor: colors.background }}
-          >
-            <NativeTabs.Trigger.Label>{t("復習")}</NativeTabs.Trigger.Label>
-            <NativeTabs.Trigger.Icon
-              sf={{
-                default: "rectangle.on.rectangle",
-                selected: "rectangle.fill.on.rectangle.fill",
-              }}
-            />
-          </NativeTabs.Trigger>
-          <NativeTabs.Trigger
-            name="add"
-            disableAutomaticContentInsets
-            contentStyle={{ backgroundColor: colors.background }}
-          >
-            <NativeTabs.Trigger.Label>{t("フレーズ追加")}</NativeTabs.Trigger.Label>
-            <NativeTabs.Trigger.Icon sf="plus.circle" />
-          </NativeTabs.Trigger>
-          <NativeTabs.Trigger
-            name="phrases"
-            disableAutomaticContentInsets
-            contentStyle={{ backgroundColor: colors.background }}
-          >
-            <NativeTabs.Trigger.Label>{t("フレーズ一覧")}</NativeTabs.Trigger.Label>
-            <NativeTabs.Trigger.Icon
-              sf={{
-                default: "text.book.closed",
-                selected: "text.book.closed.fill",
-              }}
-            />
-          </NativeTabs.Trigger>
-        </NativeTabs>
+        <NativeLiquidDock owner={lib.owner}/>
       ) : (
         <Tabs
           key={lib.owner}
+          tabBar={({state,descriptors,emitter,navigateToTab})=><LiquidDock label={t('メインナビゲーション')} selected={state.index} items={state.routes.map(route=>({id:route.key,label:String(descriptors[route.key].options.title??route.name),onSelect:()=>{const event=emitter.emit({type:'tabPress',target:route.key,canPreventDefault:true});if(!event.defaultPrevented)navigateToTab(route.key)}}))}/>}
+
           screenOptions={{
             headerShown: false,
             tabBarStyle: {

@@ -1,10 +1,9 @@
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
-import type { ReactNode } from "react";
+import {useState, type ReactNode} from "react";
+import {designTokens} from "../../../shared/designTokens";
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,15 +11,18 @@ import {
   useWindowDimensions,
 } from "react-native";
 import type { TextInputProps } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppearance } from "./Appearance";
-export const colors = {
-  background: "#0c0c0e",
-  surface: "#19191d",
-  text: "#f5f5f7",
-  muted: "#a3a3ad",
-  border: "#38383f",
-};
+export const colors = designTokens.colors;
+export const {space, radius, type: typography, control} = designTokens;
+export function LoadingState(){useUiLanguage();const {reduceMotion}=useAppearance();return <View style={ui.state} accessibilityRole="progressbar" accessibilityLabel={t("読み込み中…")}>{reduceMotion?<Text style={ui.note}>…</Text>:<ActivityIndicator color={colors.text}/>}</View>}
+export function EmptyState({title,children}:{title:string;children?:ReactNode}){return <View style={ui.empty}><Text accessibilityRole="header" style={ui.section}>{title}</Text>{children}</View>}
+export function SearchField(props:TextInputProps & {label:string}) {
+ const [focused,setFocused]=useState(false);
+ const {label,onFocus,onBlur,...input}=props;
+ return <TextInput {...input} accessibilityLabel={t(label)} placeholderTextColor={colors.muted}
+  onFocus={e=>{setFocused(true);onFocus?.(e)}} onBlur={e=>{setFocused(false);onBlur?.(e)}}
+  style={[ui.searchInput,focused&&ui.inputFocused,props.style]}/>;
+}
 export function Button({
   label,
   onPress,
@@ -36,6 +38,7 @@ export function Button({
 }) {
  useUiLanguage();
   const { reduceMotion } = useAppearance();
+  const [focused,setFocused]=useState(false);
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,9 +46,12 @@ export function Button({
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      style={[
+      onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
+      style={({pressed})=>[
         ui.button,
         quiet ? ui.secondary : ui.primary,
+        pressed&&(quiet?ui.secondaryPressed:ui.primaryPressed),
+        focused&&ui.focused,
         (disabled || loading) && ui.disabled,
       ]}
     >
@@ -72,18 +78,23 @@ export function LinkButton({
   label,
   onPress,
   disabled = false,
+  onFocus, onBlur,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  onFocus?:()=>void; onBlur?:()=>void;
 }) {
  useUiLanguage();
+ const [focused,setFocused]=useState(false);
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
+      accessibilityLabel={t(label)} accessibilityState={{disabled}}
+      onFocus={()=>{setFocused(true);onFocus?.()}} onBlur={()=>{setFocused(false);onBlur?.()}}
       onPress={onPress}
-      style={[ui.link, disabled && ui.disabled]}
+      style={({pressed})=>[ui.link,pressed&&ui.secondaryPressed,focused&&ui.focused,disabled&&ui.disabled]}
     >
       <Text style={ui.note}>{t(label)}</Text>
     </Pressable>
@@ -92,10 +103,12 @@ export function LinkButton({
 export function Field({
   label,
   style,
+  onFocus,onBlur,
   ...props
 }: TextInputProps & { label: string }) {
  useUiLanguage();
   const { width, height } = useWindowDimensions();
+  const [focused,setFocused]=useState(false);
   return (
     <View style={ui.field}>
       <Text style={ui.label}>{t(label)}</Text>
@@ -105,9 +118,12 @@ export function Field({
         textAlignVertical="top"
         autoCapitalize="none"
         placeholderTextColor={colors.muted}
+        onFocus={e=>{setFocused(true);onFocus?.(e)}} onBlur={e=>{setFocused(false);onBlur?.(e)}}
         style={[
           ui.input,
-          { minHeight: width >= 700 ? 160 : height < 650 ? 80 : 110 },
+          { minHeight: width >= 700 ? 160 : height < 650 ? 64 : 110, height: height<650&&width<700?64:undefined },
+          focused&&ui.inputFocused,
+          props.editable===false&&ui.disabled,
           style,
         ]}
         {...props}
@@ -123,83 +139,43 @@ export function Notice({ message }: { message: string }) {
     </Text>
   ) : null;
 }
-export function Sheet({
-  visible,
-  title,
-  onClose,
-  children,
-}: {
-  visible: boolean;
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
- useUiLanguage();
-  const { reduceMotion } = useAppearance();
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType={reduceMotion ? "none" : "slide"}
-      onRequestClose={onClose}
-    >
-      <View style={ui.overlay}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityLabel={t("閉じる")}
-          onPress={onClose}
-        />
-        <SafeAreaView
-          edges={["bottom"]}
-          style={ui.sheet}
-          accessibilityViewIsModal
-          onAccessibilityEscape={onClose}
-        >
-          <View style={ui.sheetHeader}>
-            <Text accessibilityRole="header" style={ui.section}>
-              {t(title)}
-            </Text>
-            <LinkButton label={t("閉じる")} onPress={onClose} />
-          </View>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
-            contentContainerStyle={ui.sheetContent}
-          >
-            {children}
-          </ScrollView>
-        </SafeAreaView>
-      </View>
-    </Modal>
-  );
-}
+export {GlassSheet as Sheet} from './GlassSheet';
 export const ui = StyleSheet.create({
   fill: { flex: 1 },
-  page: { flex: 1, gap: 16 },
+  page: { flex: 1, gap: space.lg },
+  state:{flex:1,minHeight:control.height,alignItems:"center",justifyContent:"center"},
+  empty:{gap:space.sm,paddingVertical:space.xl},
+  focused:{borderWidth:2,borderColor:colors.focus},
+  inputFocused:{borderColor:colors.focus},
+  searchInput:{minHeight:control.height,paddingHorizontal:space.md,color:colors.text,backgroundColor:colors.input,borderRadius:radius.input,borderWidth:1,borderColor:colors.controlBorder,...typography.body},
+  primaryPressed:{backgroundColor:colors.primaryPressed},
+  secondaryPressed:{backgroundColor:colors.pressed},
   scroll: { gap: 16, paddingBottom: 12 },
-  title: { fontSize: 30, fontWeight: "700", color: colors.text },
-  section: { fontSize: 17, fontWeight: "600", color: colors.text },
-  text: { fontSize: 16, lineHeight: 24, color: colors.text },
-  note: { fontSize: 12, lineHeight: 19, color: colors.muted },
+  title: { ...typography.title, fontWeight: "600", letterSpacing:-0.7, color: colors.text },
+  section: { ...typography.section, fontWeight: "600", color: colors.text },
+  text: { ...typography.body, color: colors.text },
+  note: { ...typography.caption, color: colors.muted },
   row: { flexDirection: "row", gap: 12, alignItems: "center" },
   field: { gap: 6 },
-  label: { fontSize: 12, color: colors.muted },
+  label: { ...typography.caption, fontWeight:"500", color: colors.muted },
   input: {
     minHeight: 96,
     maxHeight: 180,
     padding: 14,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 17,
+    borderColor: colors.controlBorder,
+    borderRadius: radius.input,
     fontSize: 16,
     lineHeight: 23,
     color: colors.text,
-    backgroundColor: "#121215",
+    backgroundColor: colors.input,
   },
   button: {
-    minHeight: 48,
-    padding: 12,
-    borderRadius: 999,
+    minHeight: control.height,
+    borderWidth:2,
+    borderColor:"transparent",
+    padding: 10,
+    borderRadius: radius.pill,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
@@ -208,46 +184,22 @@ export const ui = StyleSheet.create({
   primary: { backgroundColor: colors.text },
   secondary: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  buttonLabel: { fontSize: 15, fontWeight: "600" },
-  disabled: { opacity: 0.4 },
-  link: { minHeight: 44, justifyContent: "center", paddingVertical: 8 },
+  buttonLabel: { ...typography.button, fontWeight: "600" },
+  disabled: { opacity: 0.45 },
+  link: { minHeight: control.minimum,minWidth:control.minimum,borderRadius:radius.small,borderWidth:2,borderColor:"transparent",justifyContent:"center",padding:space.sm },
   error: {
     padding: 12,
-    borderWidth: 1,
-    borderColor: "#9b5d59",
+    backgroundColor:colors.errorSurface,
     borderRadius: 16,
-    color: "#ffb4ac",
+    color:colors.error,
     fontSize: 13,
     lineHeight: 21,
   },
   card: {
-    padding: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 24,
+    padding:space.lg,
+    borderRadius:radius.card,
     backgroundColor: colors.surface,
     gap: 8,
   },
-  overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "#000a" },
-  sheet: {
-    maxHeight: "90%",
-    width: "100%",
-    maxWidth: 700,
-    alignSelf: "center",
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    overflow: "hidden",
-  },
-  sheetHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-  },
-  sheetContent: { padding: 20, gap: 16 },
 });

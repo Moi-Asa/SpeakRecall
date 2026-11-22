@@ -2,7 +2,6 @@ import LanguagePicker from '../components/LanguagePicker';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Linking,
   Platform,
   StyleSheet,
@@ -26,7 +25,7 @@ import {
   Notice,
   Sheet,
   ui,
-  colors,
+  colors, LoadingState, space,
 } from "../components/ui";
 import type { ReactNode } from "react";
 import { ControlIcon } from "../components/ControlIcon";
@@ -135,7 +134,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
         </View>
         {!ready || (signedIn && !lib.ready) ? (
           <View style={styles.center}>
-            <ActivityIndicator color={colors.text} />
+            <LoadingState/>
           </View>
         ) : !signedIn ? (
           <View style={styles.login}>
@@ -298,7 +297,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
         >
           <Notice message={t(statsError)} />
           {!lib.demo && remoteStats?.owner !== lib.owner ? (
-            <ActivityIndicator color={colors.text} />
+            <LoadingState/>
           ) : (
             <>
               <Text style={ui.title}>{stats.current_streak} day streak</Text>
@@ -345,17 +344,17 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   frame: { flex: 1, width: "100%", alignSelf: "center" },
   header: {
-    minHeight: 58,
+    minHeight: 56,
     width: "100%",
     maxWidth: 940,
     alignSelf: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: space.xl,
     gap: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  brand: { fontSize: 19, flexShrink: 1, fontWeight: "700", color: colors.text },
+  brand: { fontSize: 19, flexShrink: 1, fontWeight: "600", color: colors.text },
   icons: { flexDirection: "row", gap: 6 },
   body: { flex: 1 },
   login: {
@@ -369,7 +368,7 @@ const styles = StyleSheet.create({
   },
   center: { flex: 1, justifyContent: "center" },
   demo: {
-    paddingHorizontal: 20,
+    paddingHorizontal: space.xl,
     color: colors.muted,
     fontSize: 10,
     letterSpacing: 1,

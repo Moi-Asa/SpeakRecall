@@ -154,7 +154,7 @@ export default function Registration() {
   }
   return (
     <View style={ui.page}>
-      <Text style={ui.title}>{t("フレーズ追加")}</Text>
+      <Text accessibilityRole="header" style={ui.title}>{t("フレーズ追加")}</Text>
       {stage === "saved" ? (
         <>
           <Text style={ui.text}>{t("保存しました")}</Text>
@@ -181,8 +181,8 @@ export default function Registration() {
             {manual && (
               <Text style={ui.note}>
                 {lib.demo
-                  ? t("デモは手動登録です。日本語と英語の両方を入力してください。AI英訳はログイン後に利用できます。")
-                  : t("手動登録 · 日本語と英語の両方を入力してください。")}
+                  ? t("日本語と英語を入力してください。")
+                  : t("日本語と英語を入力してください。")}
               </Text>
             )}
             {stage === "input" && !manual ? (

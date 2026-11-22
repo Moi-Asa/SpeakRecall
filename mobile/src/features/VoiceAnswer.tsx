@@ -288,7 +288,7 @@ export default function VoiceAnswer({
           }}
         />
         <Text style={ui.note} accessibilityLiveRegion="polite">{t(phase==='recording'?'録音中 · 最大15秒':phase==='transcribing'?'送信・文字起こし中…':phase==='evaluating'?'AI評価中…':phase==='access'?'利用権限を確認中…':deviceSpeechModule()?'最大15秒 · 端末内認識':'最大15秒 · 音声はOpenAIへ送信')}</Text>
-        {!busy&&!access?.enabled&&<Text style={ui.note}>{t(reason)}</Text>}
+        {!busy&&!error&&!access?.enabled&&<Text style={ui.note}>{t(reason)}</Text>}
         {!!text&&!busy&&!!error&&<Button label={t("この英文を評価")} onPress={()=>{void run(()=>assess(text,epoch.current));}}/>}
         <Notice message={error}/>
         {denied&&<LinkButton label={t('マイクの設定を開く')} onPress={()=>{void Linking.openSettings();}}/>}

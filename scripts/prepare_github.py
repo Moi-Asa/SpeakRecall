@@ -36,7 +36,7 @@ def candidate(path):
   return len(parts)>2 and parts[1] in {'src','tests','assets'} and p.suffix in {'.ts','.tsx','.mjs','.cjs','.json','.png','.md'}
  if len(parts)>2 and parts[:2] in {('backend','app'),('backend','tests'),('frontend','src'),('frontend','public'),('frontend','tests')}:return True
  if parts[:2]==('scripts','evals') and p.suffix=='.json':return True
- if parts[0] in {'supabase','scripts'}:return p.suffix in {'.sql','.py','.md'}
+ if parts[0] in {'supabase','scripts'}:return p.suffix in {'.sql','.py','.md','.mjs'}
  if len(parts)==2 and parts[0]=='backend':return p.suffix in {'.md','.txt'} or p.name in {'Dockerfile','.dockerignore','.gitignore','.env.example'}
  if len(parts)==2 and parts[0]=='frontend':return p.suffix in {'.json','.ts','.md'} or p.name in {'index.html','.gitignore','.env.example'}
  return False

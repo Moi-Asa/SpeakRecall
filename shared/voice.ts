@@ -1,3 +1,4 @@
+import {designTokens} from './designTokens.ts';
 import { practiceReducer } from "./domain/practiceModel.ts";
 import type { PracticeState, BinaryRating } from "./domain/practiceModel.ts";
 export type VoiceAccess = {
@@ -39,7 +40,7 @@ export function applyVoiceRating(
 }
 
 export function voiceGradeColor(label: string): string | undefined {
-  return ({ Perfect: '#4ade80', Good: '#facc15', Bad: '#f87171' } as Record<string, string>)[label];
+  return ({ Perfect: designTokens.colors.perfect, Good: designTokens.colors.good, Bad: designTokens.colors.bad } as Record<string, string>)[label];
 }
 
 export type DemoVoiceQuestion = {

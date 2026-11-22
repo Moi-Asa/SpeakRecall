@@ -73,3 +73,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   );
 }
 export const useAppearance = () => useContext(Context);
+/** Local component previews only; never changes a device accessibility setting. */
+export function AppearancePreview({children,reduceMotion,solid}:{children:ReactNode;reduceMotion:boolean;solid:boolean}){
+ const current=useAppearance();return <Context.Provider value={{reduceMotion:current.reduceMotion||reduceMotion,glass:current.glass&&!solid}}>{children}</Context.Provider>;
+}

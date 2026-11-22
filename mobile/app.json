@@ -17,6 +17,9 @@
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "SpeakRecallは写真ライブラリを使用しません。組み込みのファイル処理ライブラリが写真用APIを含むため、この説明を記載しています。"
       }
     },
     "plugins": [

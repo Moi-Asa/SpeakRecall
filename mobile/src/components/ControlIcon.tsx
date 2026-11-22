@@ -1,5 +1,7 @@
+import {useState} from "react";
+import {colors,control,radius} from "./ui";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { GlassView } from "expo-glass-effect";
+import {GlassSurface} from "./GlassSurface";
 import { SymbolView } from "expo-symbols";
 import type { SFSymbol } from "expo-symbols";
 import { useAppearance } from "./Appearance";
@@ -25,13 +27,15 @@ export function ControlIcon({
   disabled?: boolean;
   loading?: boolean;
 }) {
-  const { glass } = useAppearance();
+  const { reduceMotion } = useAppearance();
+  const [focused,setFocused]=useState(false);
+  size=Math.max(control.minimum,size);
   const icon =
     Platform.OS === "ios" ? (
       <SymbolView
         name={name}
-        size={size > 44 ? 32 : 21}
-        tintColor={active ? "#ff7357" : "#f5f5f7"}
+        size={size > control.minimum ? control.largeIcon : control.icon}
+        tintColor={active ? colors.active : colors.text}
         style={[styles.symbol, size > 44 && { width: 36, height: 36 }]}
       />
     ) : (
@@ -41,16 +45,18 @@ export function ControlIcon({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled, busy:loading }}
-      disabled={disabled}
+      accessibilityState={{ disabled:disabled||loading, busy:loading }}
+      disabled={disabled||loading}
       onPress={onPress}
+      onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
       style={({ pressed }) => [
         styles.button,
         { width: size, height: size },
-        (pressed || disabled) && styles.pressed,
+        pressed&&styles.pressed, focused&&styles.focused,
+        (disabled||loading)&&styles.disabled,
       ]}
     >
-      {loading ? <ActivityIndicator color="#f5f5f7"/> : icon}
+      {loading ? reduceMotion?<Text style={styles.text}>…</Text>:<ActivityIndicator color={colors.text}/> : icon}
       {!!badge && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge > 99 ? "99+" : badge}</Text>
@@ -58,42 +64,30 @@ export function ControlIcon({
       )}
     </Pressable>
   );
-  return glass ? (
-    <GlassView
-      colorScheme="dark"
-      glassEffectStyle="regular"
-      isInteractive
-      style={[styles.surface, { borderRadius: size / 2 }]}
-    >
-      {content}
-    </GlassView>
-  ) : (
-    <View style={[styles.surface, styles.solid, { borderRadius: size / 2 }]}>
-      {content}
-    </View>
-  );
+  return <GlassSurface style={[styles.surface,{borderRadius:size/2}]}>{content}</GlassSurface>;
 }
 const styles = StyleSheet.create({
   surface: { borderRadius: 24, overflow: "hidden" },
-  solid: { backgroundColor: "#19191d", borderWidth: 1, borderColor: "#38383f" },
   button: {
     width: 44,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-  pressed: { opacity: 0.65 },
+  pressed: { backgroundColor:colors.pressed },
+  focused:{borderWidth:2,borderColor:colors.focus,borderRadius:radius.pill},
+  disabled:{opacity:0.45},
   symbol: { width: 23, height: 23 },
-  text: { fontSize: 22, color: "#f5f5f7" },
-  active: { color: "#ff7357" },
+  text: { fontSize: 22, color: colors.text },
+  active: { color: colors.active },
   badge: {
     position: "absolute",
     top: 1,
     right: 1,
-    backgroundColor: "#f5f5f7",
+    backgroundColor: colors.text,
     borderRadius: 8,
     minWidth: 14,
     paddingHorizontal: 2,
   },
-  badgeText: { fontSize: 9, color: "#0c0c0e", textAlign: "center" },
+  badgeText: { fontSize: 9, color: colors.background, textAlign: "center" },
 });

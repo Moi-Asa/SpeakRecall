@@ -1,5 +1,27 @@
 # ASA-72 — TestFlight αテスト
 
+## 再開状況（2026-11-21）
+
+本人がApple Developer承認済みと回答し、App Store Connectログインも完了。
+Apple側で明示的App ID `com.moiasa.speakrecall` を登録し、App Store ConnectにSpeakRecall（iOS、日本語、SKU SpeakRecall-iOS）を作成済み。数字のアプリIDは `6837630604`。mobile/eas.json の submit.production.ios.ascAppId に設定し、変更前は backups/asa72-20261121/eas.json に保存。
+
+- EAS whoami: speakrecall。既存iOSビルドは0件。
+- モバイル型検査、26件のテスト、iOS exportが成功。
+- export検査は検出されたサーバー秘密情報なし。ただしネイティブIPAの検証を代替しない。
+- 元作業ルート全体をEAS_PROJECT_ROOTにするアーカイブ検査は自動承認レビューで拒否。mobile/sharedの許可ファイルだけを exports/asa72-20261121/build-source にコピーし、環境ファイル・バックエンド・審査情報を除外した。専用アーカイブ78ファイルの内容検査を実施済み。
+- productionの公開設定3項目がEASから読み込まれた。remote buildNumberを1で初期化。
+- ビルドは署名設定前で停止（Credentials are not set up）。IPA作成・アップロード・実機配布は未実施。
+- 本人に下記の対話コマンドを依頼済み。Appleパスワード・2FAはチャットへ送らない。
+
+```powershell
+cd C:\Users\asahi\speakrecall\exports\asa72-20261121\build-source\mobile
+$env:EAS_NO_VCS='1'
+$env:EAS_PROJECT_ROOT='C:\Users\asahi\speakrecall\exports\asa72-20261121\build-source'
+npx.cmd eas-cli@27.7.1 build --platform ios --profile production
+```
+
+署名完了後に対象ビルドの成功を確認し、そのIDを指定してsubmitする。追加課金・新しい規約は本人確認。5人のテスターや実機結果は未収集、Issueは未完了。
+
 ## 現在の状態（2026-11-10）
 
 **配布準備中。ASA-72は未完了。** Apple Developer Programは本人回答で未登録。署名済みIPA、TestFlightへのアップロード、本人の実機確認、5人のフィードバック収集はまだ実施していない。Expo Goの動作確認とJS exportだけで合格にしない。
@@ -93,3 +115,42 @@ npx.cmd eas-cli@27.7.1 submit --platform ios --profile production --id <確認�
 
 - https://docs.expo.dev/submit/testflight/
 - https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/
+
+## 2026-11-21 署名済みビルド成功
+
+本人の対話操作後、EAS build:listでproduction / store / iOS 0.1.0 build 2のfinishedを確認。
+ビルドID: bac2d4c4-ffba-4de9-b90d-627ad0f68a8f
+https://expo.dev/accounts/speakrecall/projects/speakrecall-mobile/builds/bac2d4c4-ffba-4de9-b90d-627ad0f68a8f
+
+このIDを指定しTestFlightへsubmitを試行。App Store Connectの提出用資格情報が未設定のため、非対話モードでは停止（App Store Connect API Keys cannot be set up in --non-interactive mode）。アップロードは未完了。本人へ同じIDを指定した対話submitを依頼。秘密鍵・Appleパスワードはチャットやリポジトリに保存しない。
+
+## 2026-11-21 TestFlight送信完了
+
+本人が署名・App Store Connect APIキー設定を対話操作。EAS submit:listで以下を確認：
+- 提出ID 8a509e20-8755-4731-be01-b94c05c8d85d、status finished
+- App Store Connectアプリ6837630604
+- 対象ビルド bac2d4c4-ffba-4de9-b90d-627ad0f68a8f、0.1.0 (2)
+- 送信完了 2026-11-21 18:12 JST
+
+Appleへのアップロード成功。直後のTestFlight画面にはまだビルド未表示。Apple側反映・処理、内部グループ追加、本人の実機インストールは未確認。送信成功を配布・実機合格と扱わない。
+
+## 2026-11-21 ビルド2のApple検証エラー対応
+
+アップロード自体は成功したが、AppleはITMS-90683でビルド2を拒否。NSPhotoLibraryUsageDescriptionが不足と本人のメール内容で確認。expo-file-systemのiOS LegacyコードにPHAsset/PHPhotoLibraryへの参照がある。アプリ自身に写真取得機能はない。
+
+mobile/app.json の ios.infoPlist に「写真ライブラリを使用しないが、組み込みライブラリが写真用APIを含む」という実態に合う説明を追加。写真アクセス要求・画像選択機能は追加していない。元設定はbackups/asa72-20261121/app-before-photo-purpose.jsonへ保存。
+検査済み専用ビルドソースにも反映し、expo config --type introspectで写真・マイク・音声認識の3キーが生成されることを検証。実IPAのApple検証は次ビルドで確認する。
+EASは既存署名とApp Store Connectキーを使いbuildNumberを2→3へ更新。修正版ビルドを開始。
+
+## 修正版ビルド3の提出
+
+EAS build e36e0bfd-f64e-45c1-89d9-3f993357bb4d がFINISHED。0.1.0 (3)を提出ID f582a10c-ac44-4cc4-8e0b-321250f6ecc7 で同一アプリへアップロード成功。
+Appleの処理・静的検証結果は待機中。再提出直後のメール確認ではビルド2の通知のみで、新しい不備通知・ビルド3の合格通知はまだない。
+
+Apple側iOS一覧でビルド3の「処理中」と、ビルド2の「失敗」を実確認。EAS提出完了だけで合格とは扱わない。
+内部テストグループInternal Alphaは作成済み（自動配信OFF）。まだテスター0・ビルド0、招待メールは未送信。
+
+## ビルド3：Apple検証通過・本人招待
+
+Appleの選択画面で0.1.0 (3)「テスト準備完了・期限切れまで90日」を確認。Internal Alphaへ追加成功（1ビルド）。App Store ConnectのAccount Holder本人1名だけを追加し、「招待済み」とグループ1テスターを確認。他の利用者は招待していない。実機インストール・実機動作は本人確認待ち。
+今回のITMS-90683不足は修正版で解消。一般公開審査の合格やアプリ全体の実機合格とは区別する。

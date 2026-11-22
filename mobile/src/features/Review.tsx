@@ -1,14 +1,17 @@
+import {GlassButton} from '../components/GlassButton';
+import {MotionText,AmbientResponse} from '../components/MotionText';
+import {ReviewRating} from '../components/ReviewRating';
 import {practicePresentation} from '../../../shared/domain/practicePresentation';
 import {answerTarget,targetGuide,answerGuide} from '../../../shared/domain/answerTarget';
 import {voiceNuance,voiceFeedbackDetails,voiceGradeColor,type VoiceAssessment} from '../../../shared/voice';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import * as Crypto from "expo-crypto";
 import { extendReviewDeck } from "../lib/reviewDeck";
@@ -34,7 +37,7 @@ import {
   removeCheckpoint,
 } from "../lib/checkpoint";
 import { useLibrary } from "../lib/library";
-import { Button, LinkButton, Notice, ui, colors } from "../components/ui";
+import { Button, LinkButton, Notice, ui, colors, LoadingState, typography } from "../components/ui";
 
 export function Practice({
   card,
@@ -46,9 +49,11 @@ export function Practice({
   onDone: () => void;
 }) {
  useUiLanguage();
+ const {height:viewportHeight}=useWindowDimensions();
   const library = useLibrary(),
     owner = library.owner!,
     kind = scheduled ? "review" : "individual";
+  const [showGuide,setShowGuide]=useState(false),[ambient,setAmbient]=useState(0);
   const [voiceResult,setVoiceResult]=useState<{key:string;result:VoiceAssessment;text:string}|null>(null);
   const [state, setState] = useState<PracticeState | null>(null),
     [busy, setBusy] = useState(true),
@@ -181,7 +186,7 @@ export function Practice({
   if (!state)
     return (
       <View style={ui.page}>
-        {busy && <ActivityIndicator color={colors.text} />}
+        {busy && <LoadingState/>}
         <Notice message={t(error)} />
         {Boolean(error) && (
           <Button
@@ -196,129 +201,54 @@ export function Practice({
   const exercise = state.exercise;
   const presentation=practicePresentation(state.kind,exercise,card.context);
   const focus=answerTarget(exercise.reference,state.lesson.manual?undefined:exercise.structure,card.materials?.target_forms,card.materials?.practice_type==='pattern');
+  const questionKey=`${state.attempts.length}-${exercise.id}`;
   return (
-    <View style={ui.page}>
-      <Text style={ui.note}>
-        {Math.min(state.attempts.length + 1, MAX_ATTEMPTS)} /{" "}
-        {state.lesson.manual ? 1 : MAX_ATTEMPTS}
-        {scheduled ? "" : t(" · 個別練習")}
-      </Text>
-      <ScrollView
-        contentContainerStyle={styles.question}
-        automaticallyAdjustKeyboardInsets
-      >
-        <Text style={ui.note}>{t("問題")}</Text>
-        <Text style={ui.note}>{t(presentation.instruction)}</Text>
-        {!!presentation.context&&<Text style={ui.note}>{presentation.context}</Text>}
-        {Boolean(exercise.partner) && (
-          <>
-            <Text style={ui.text}>{exercise.partner}</Text>
-          </>
-        )}
-        <Text accessibilityRole="header" style={styles.prompt}>
-          {exercise.prompt}
-        </Text>
+    <View style={[ui.page,styles.canvas]}>
+      <AmbientResponse signal={ambient}/>
+      <View style={[ui.row,{justifyContent:'space-between'}]}>
+        <Text style={ui.note}>{t('問題')} · {Math.min(state.attempts.length+1,MAX_ATTEMPTS)} / {state.lesson.manual?1:MAX_ATTEMPTS}</Text>
+        {!scheduled&&<Text style={ui.note}>{t('個別練習')}</Text>}
+      </View>
+      <ScrollView style={{flex:1,minHeight:0}} contentContainerStyle={[styles.question,viewportHeight<650&&styles.compactQuestion]} automaticallyAdjustKeyboardInsets>
+        <MotionText key={questionKey}>
+          {!!presentation.context&&<Text style={[styles.context,viewportHeight<650&&styles.compactContext]}>{presentation.context}</Text>}
+          {!!exercise.partner&&<Text style={[ui.text,styles.partner]}>{exercise.partner}</Text>}
+          <Text accessibilityRole="header" style={[styles.prompt,viewportHeight<650&&styles.compactPrompt]}>{exercise.prompt}</Text>
+        </MotionText>
+        {state.phase==='revealed'&&<MotionText key={`answer-${questionKey}`}>
+          <View style={[styles.answer,viewportHeight<650&&styles.compactAnswer]} accessibilityLiveRegion="polite">
+            {voiceResult?.key===questionKey&&<View style={{gap:4}}><Text style={[ui.section,{color:voiceGradeColor(voiceResult.result.label)}]}>AI: {t(voiceResult.result.label)}</Text><Text style={ui.note}>{voiceResult.text}</Text><VoiceFeedback result={voiceResult.result}/></View>}
+            <Text style={ui.note}>{t('模範英文')}</Text>
+            <Text accessibilityLanguage="en-US" style={[styles.reference,viewportHeight<650&&styles.compactReference]}>{focus.parts.map((part,index)=>part.target?<Text key={index} style={{fontWeight:'700',textDecorationLine:'underline'}}>{part.text}</Text>:part.text)}</Text>
+            {focus.label&&(viewportHeight>=650||showGuide)&&<Text style={ui.note}>{t('今回の表現')}: {focus.label}</Text>}
+          </View>
+        </MotionText>}
+        {showGuide&&<View style={{gap:8}}>
+          <Text style={ui.note}>{t(presentation.instruction)}</Text>
+          {state.phase==='revealed'&&<Text style={ui.note}>{t(focus.label?targetGuide:answerGuide)}</Text>}
+          {state.phase==='revealed'&&!!exercise.hint&&<Text style={ui.note}>{exercise.hint}</Text>}
+          {state.kind!=='original'&&<LinkButton label={t('別の問題に切り替える')} disabled={busy||!!pending.current} onPress={()=>{
+            const next=practiceReducer(state,{type:'change-question'});setState(next);setShowGuide(false);
+            void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t('中断位置を保存できません。'))});
+          }}/>}
+        </View>}
       </ScrollView>
-      {/* Voice assists scheduled Review; the existing binary flow remains available. */}
-      {scheduled && state.phase === "prompt" && (
-        <VoiceAnswer
-          key={state.exercise.id}
-          cardId={card.id}
-          exerciseId={state.exercise.id}
-          demoQuestion={library.demo?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:card.materials?.target_forms??[],practice_type:card.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined}
-          disabled={busy || !!pending.current || !library.canWrite}
-          onAssessment={(result,text)=>{
-            setVoiceResult({key:`${state.attempts.length}-${exercise.id}`,result,text});
-            const next=practiceReducer(state,{type:"reveal"});setState(next);
-            void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t("中断位置を端末に保存できません。"));});
-          }}
-        />
-      )}
-      {state.phase === "revealed" && (
-        <View style={ui.card}>
-          {voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<><Text style={[ui.section,{color:voiceGradeColor(voiceResult.result.label)}]}>AI: {t(voiceResult.result.label)}</Text><Text style={ui.note}>{voiceResult.text}</Text><VoiceFeedback result={voiceResult.result}/></>}
-          <Text style={ui.note}>{t("模範英文")}</Text>
-          <Text style={ui.text}>{focus.parts.map((part,index)=>part.target?<Text key={index} style={{fontWeight:"700",textDecorationLine:"underline"}}>{part.text}</Text>:part.text)}</Text>
-          {focus.label&&<Text style={ui.note}>{t("今回の表現")}: {focus.label}</Text>}
-          <Text style={ui.note}>{t(focus.label?targetGuide:answerGuide)}</Text>
-        </View>
-      )}
-      <Notice message={t(error)} />
-      {pending.current && Boolean(error) ? (
-        <Button
-          label={t("履歴の保存を再試行")}
-          loading={busy}
-          disabled={!library.canWrite}
-          onPress={() => {
-            void retry();
-          }}
-        />
-      ) : state.phase === "prompt" ? (
-        <Button
-          label={t("答えを見る")}
-          disabled={busy || !library.canWrite}
-          onPress={() => {
-            const next = practiceReducer(state, { type: "reveal" });
-            setState(next);
-            void setCheckpoint(
-              owner,
-              kind,
-              cardSnapshot,
-              scheduled,
-              sid.current,
-              next,
-            ).catch(() => {
-              if (active.current) setError(t("中断位置を端末に保存できません。"));
-            });
-          }}
-        />
-      ) : state.phase === "revealed" ? (
-        <View style={ui.row}>
-          <View style={ui.fill}>
-            <Button
-              label={t("まだ")}
-              quiet
-              loading={busy}
-              disabled={busy || !library.canWrite}
-              onPress={() => {
-                void rate("not_yet");
-              }}
-            />
-          </View>
-          <View style={ui.fill}>
-            <Button
-              label={t("言えた")}
-              loading={busy}
-              disabled={busy || !library.canWrite}
-              onPress={() => {
-                void rate("recalled");
-              }}
-            />
-          </View>
-        </View>
-      ) : (
-        <Text style={ui.text}>{t("保存済み")}</Text>
-      )}
-      {state.kind !== "original" && (
-        <LinkButton
-          label={t("別の問題に切り替える")}
-          disabled={busy || !!pending.current}
-          onPress={() => {
-            const next = practiceReducer(state, { type: "change-question" });
-            setState(next);
-            void setCheckpoint(
-              owner,
-              kind,
-              cardSnapshot,
-              scheduled,
-              sid.current,
-              next,
-            ).catch(() => {
-              if (active.current) setError(t("中断位置を保存できません。"));
-            });
-          }}
-        />
-      )}
+      <View style={styles.dock}>
+        <Notice message={t(error)}/>
+        {pending.current&&Boolean(error)?<Button label={t('履歴の保存を再試行')} loading={busy} disabled={!library.canWrite} onPress={()=>{void retry()}}/>:state.phase==='prompt'?<>
+          {scheduled&&<VoiceAnswer key={questionKey} cardId={card.id} exerciseId={exercise.id}
+            demoQuestion={library.demo?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:card.materials?.target_forms??[],practice_type:card.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined}
+            disabled={busy||!!pending.current||!library.canWrite} onAssessment={(result,text)=>{
+              setVoiceResult({key:questionKey,result,text});const next=practiceReducer(state,{type:'reveal'});setState(next);
+              void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t('中断位置を端末に保存できません。'))});
+            }}/>}
+          <GlassButton label={t('答えを見る')} primary disabled={busy||!library.canWrite} onPress={()=>{
+            const next=practiceReducer(state,{type:'reveal'});setState(next);
+            void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t('中断位置を端末に保存できません。'))});
+          }}/>
+        </>:state.phase==='revealed'?<ReviewRating key={questionKey} disabled={busy||!library.canWrite||!!pending.current} loading={busy} onGood={()=>setAmbient(value=>value+1)} onRate={value=>{void rate(value)}}/>:<Text style={ui.note}>{t('保存済み')}</Text>}
+        <LinkButton label={t(showGuide?'ヒントを閉じる':'学習のヒント')} disabled={busy} onPress={()=>setShowGuide(value=>!value)}/>
+      </View>
     </View>
   );
 }
@@ -383,7 +313,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
         />
       </View>
     );
-  if (!ids) return <ActivityIndicator color={colors.text} />;
+  if (!ids) return <LoadingState/>;
   const card = ids
     .slice(index)
     .map((id) => library.cards.find((c) => c.id === id))
@@ -391,7 +321,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   if (!card)
     return (
       <View style={ui.page}>
-        <Text style={ui.title}>
+        <Text accessibilityRole="header" style={ui.title}>
           {library.cards.length ? "All done!" : t("最初のフレーズを追加")}
         </Text>
         <Text style={ui.note}>
@@ -428,6 +358,12 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   );
 }
 const styles = StyleSheet.create({
+  canvas:{backgroundColor:colors.background,gap:8},
+  dock:{gap:8},context:{...typography.label,color:colors.muted,marginBottom:12},partner:{marginBottom:16},
+  answer:{gap:8,paddingTop:24},reference:{fontSize:22,lineHeight:30,color:colors.text},
+  compactQuestion:{paddingVertical:4,gap:6},
+  compactContext:{fontSize:12,lineHeight:18,marginBottom:4},compactAnswer:{paddingTop:12,gap:6},compactReference:{fontSize:18,lineHeight:24},
+  compactPrompt:{fontSize:24,lineHeight:32},
   question: {
     flexGrow: 1,
     justifyContent: "center",
@@ -435,8 +371,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   prompt: {
-    fontSize: 30,
-    lineHeight: 43,
+    ...typography.prompt,
     fontWeight: "600",
     color: colors.text,
   },

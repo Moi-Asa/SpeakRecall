@@ -1,4 +1,5 @@
-import {practicePresentation,practiceTitle} from '../../shared/domain/practicePresentation'
+import {MotionText,AmbientResponse} from './MotionText'
+import {practicePresentation} from '../../shared/domain/practicePresentation'
 import VoiceFeedback from './VoiceFeedback'
 import {historySaveQueue} from '../../shared/historySaveQueue'
 import type {PracticeState} from './practiceModel'
@@ -26,6 +27,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
  useUiLanguage();
   const [restored]=useState(()=>phrase&&sessionOwner?restoreSession(browserCheckpointStorage,sessionOwner,sessionKind,phrase,scheduledSession):null)
   const [state, dispatch] = useReducer(practiceReducer, phrase, (saved) => restored?.state??createInitialState('flashcard', saved,sessionKind==='review'&&scheduledSession))
+  const [showGuide,setShowGuide]=useState(false),[ambient,setAmbient]=useState(0)
   const [voiceResult,setVoiceResult]=useState<{key:string;result:VoiceAssessment;text:string}|null>(null)
   const [checkpointError,setCheckpointError]=useState(false)
   const [generationId]=useState(newId)
@@ -122,10 +124,11 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   useEffect(() => { heading.current?.focus() }, [state.attempts.length, state.phase])
 
   return (
-    <section className={compact?"practice review-practice":"practice"}>
+    <section className={`practice immersive-review ${compact?"review-practice":""}`}>
+      <AmbientResponse signal={ambient}/>
       {!compact&&<button className="back-button" onClick={onHome}>← {t("復習")}</button>}
-      <p className="form-note">{state.lesson.phraseId ? t("登録フレーズ") : t("サンプル練習")} · {state.phase === 'complete' ? t("完了") : t('{current}問目 / 最大{max}問',{current:state.attempts.length+1,max:state.lesson.manual?1:MAX_ATTEMPTS})}</p>
-      {!compact&&<h1 ref={heading} tabIndex={-1}>{t(state.phase === 'complete' ? '練習完了' : practiceTitle(exercise.title))}</h1>}
+      <p className="form-note practice-progress">{t("問題")} · {state.phase === 'complete' ? t("完了") : t('{current}問目 / 最大{max}問',{current:state.attempts.length+1,max:state.lesson.manual?1:MAX_ATTEMPTS})}</p>
+      {!compact&&state.phase==='complete'&&<h1 ref={heading} tabIndex={-1}>{t('練習完了')}</h1>}
       {state.phase === 'complete' && compact ? <p className="form-note">{t("練習を保存しています…")}</p> : state.phase === 'complete' ? (
         <div className="phrase-form">
           <p className="form-note">{state.lesson.manual ? t("カードの復習が完了しました。") : state.attempts.length >= MAX_ATTEMPTS ? t("今日はここまで。難しかった表現は、また練習しましょう。") : t("新しい場面での練習まで完了しました。")}</p>
@@ -149,12 +152,18 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
             {!aiAllowed&&!generationStarted&&<p className="form-note">{t("AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。")}</p>}
             {generationError && <p className="form-error" role="alert">{t(generationError)}</p>}
           </div>}
-          {<>{compact?<div className="review-question"><p className="question-label">{t("問題")}</p><p className="form-note practice-instruction">{t(presentation.instruction)}</p>{presentation.context&&<p className="form-note">{presentation.context}</p>}{exercise.partner&&<p lang="en">“{exercise.partner}”</p>}<h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>:<div className="phrase-source"><p className="form-note practice-instruction">{t(presentation.instruction)}</p>{presentation.context&&<><h2>{t("会話の場面")}</h2><p>{presentation.context}</p></>}{exercise.partner && <><h2>{t("相手の言葉")}</h2><p lang="en">“{exercise.partner}”</p></>}<h2>{t(state.kind==='conversation'?"あなたの番":"問題")}</h2><p className="practice-question">{exercise.prompt}</p>{state.phase==='revealed'&&exercise.hint && <><h2>{t("ヒント")}</h2><p>{exercise.hint}</p></>}</div>}
-          {state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="button button-secondary" disabled={generating || !!state.rating || reviewError} onClick={() => dispatch({type:'change-question'})}>{t("別の問題に切り替える")}</button>}
+          {<><MotionText key={`${state.attempts.length}-${exercise.id}`} className="review-question">
+            <p className="question-label">{t('問題')}</p>
+            {presentation.context&&<p className="form-note">{presentation.context}</p>}
+            {exercise.partner&&<p className="review-partner" lang="en">“{exercise.partner}”</p>}
+            <h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>
+          </MotionText>
+          {showGuide&&<div className="review-guide"><p className="form-note">{t(presentation.instruction)}</p>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>}
+          {showGuide && state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="text-button" disabled={generating || !!state.rating || reviewError} onClick={() => dispatch({type:'change-question'})}>{t("別の問題に切り替える")}</button>}
           {sessionKind==='review'&&phrase&&sessionOwner&&state.phase==='prompt'&&<WebVoiceAnswer key={`voice-${state.attempts.length}-${exercise.id}`} demoQuestion={sessionOwner==='local'?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:phrase.materials?.target_forms??[],practice_type:phrase.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined} onAssessment={(result,text)=>{setVoiceResult({key:`${state.attempts.length}-${exercise.id}`,result,text});dispatch({type:'reveal'})}} owner={sessionOwner} card={phrase.id} exercise={exercise.id} disabled={generating||reviewError} onRate={value=>{dispatch({type:'reveal'});dispatch({type:'rate',value,practicedAt:new Date().toISOString()})}}/>}
-          {state.phase==='revealed'&&voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<div role="status" className="voice-result"><strong style={{color:voiceGradeColor(voiceResult.result.label)}}>AI: {t(voiceResult.result.label)}</strong><p lang="en" className="voice-preview">{voiceResult.text}</p><VoiceFeedback result={voiceResult.result}/></div>}
-          <fieldset className="practice-controls" disabled={generating || reviewError}><SpeakingAnswer target={state.lesson.manual?undefined:exercise.structure} targetForms={phrase?.materials?.target_forms} flexibleTarget={phrase?.materials?.practice_type==='pattern'||!phrase} compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
-</fieldset></>}
+          {state.phase==='revealed'&&voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<MotionText className="voice-result"><div role="status"><strong style={{color:voiceGradeColor(voiceResult.result.label)}}>AI: {t(voiceResult.result.label)}</strong><p lang="en" className="voice-preview">{voiceResult.text}</p><VoiceFeedback result={voiceResult.result}/></div></MotionText>}
+          <fieldset className="practice-controls" disabled={generating || reviewError}><SpeakingAnswer showGuide={showGuide} onGood={()=>setAmbient(value=>value+1)} target={state.lesson.manual?undefined:exercise.structure} targetForms={phrase?.materials?.target_forms} flexibleTarget={phrase?.materials?.practice_type==='pattern'||!phrase} compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
+</fieldset><button type="button" className="text-button review-help" aria-expanded={showGuide} onClick={()=>setShowGuide(value=>!value)}>{t(showGuide?'ヒントを閉じる':'学習のヒント')}</button></>}
         </div>
       )}
       {checkpointError&&<p role="alert" className="form-error">{t("中断位置をこの端末に保存できません。この画面を閉じると途中から再開できない可能性があります。")}</p>}

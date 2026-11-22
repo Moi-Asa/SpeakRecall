@@ -20,3 +20,23 @@
 | 翌日も使いたいか・理由 | | | | | |
 | 重大バグ・再現条件 | | | | | |
 | 改善Issue URL | | | | | |
+
+## 本人実機：2026-11-21
+
+- TestFlight 0.1.0 (3)：本人がインストール・起動成功と報告。
+- Googleログイン：本人は「Google画面が開かない」と報告。追加確認ではSafariに127.0.0.1と接続不能のエラー。
+- Googleプロバイダーは公開設定で有効を確認。アプリの認証コードはspeakrecall://auth/callbackを指定。
+- 仮説：Supabaseのネイティブ戻り先許可漏れによりSite URLの開発用localhostへ戻った可能性。URL Configurationの実値は未確認、本人のSupabaseログイン待ち。認証制限の解除やコードの変更で迂回しない。
+- 実機ログイン成功は未確認。履歴・音声・AI評価なども未合格。
+
+## 認証戻り先の修正（本人承認後）
+
+Supabase画面でSite URL=http://127.0.0.1:5174、Redirect URLsはローカル2件と公開Webのみと確認。本人の実行直前承認を得てSite URLをhttps://speakrecall.onrender.comへ変更し、speakrecall://auth/callback と speakrecall://auth/callback?sb_flow_id=* を追加。既存3件は保持。再読み込み後もSite URLと計5件の保存を確認。
+アプリ再ビルド不要のサーバー設定変更。実機ログイン成功は本人の再試行待ち。
+
+## 2026-11-21 音声API認証エラーの修正
+
+本人が新規録音でも「音声認識のAPIキーが無効」と報告。ローカルの新キーはOpenAI音声APIに成功したが、Render保存値と完全一致していなかった。最初の更新ではデプロイ成功だけを確認し、保存値の検証が不足していた。
+同一の承認済みキーをRenderの対象行へ入力し直し、保存後の値とローカル有効キーの完全一致を値を出力せず確認。再デプロイはLive。
+本番 /api/v1/demo/voice/transcriptions に短い合成英語を1回送信しHTTP200・有効な文字起こしを確認。確認ID c722acc7-b8af-496c-bee5-d67e51c05a85。個人の録音・キー・トークンは資料へ保存していない。
+iPhone本人の再試行とAI評価の実機確認は引き続き必要。
