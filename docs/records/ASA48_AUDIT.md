@@ -29,7 +29,7 @@
 4. Gitのstatusがinspected、findingsが空であることを確認します。検出された場合はpushを中止し、該当キーの失効・再発行と履歴の対処を検討します。秘密値は共有しません。自動で履歴を書き換えることはありません。
 5. GitHub DesktopのChangesに.env・ログ・node_modules・仮想環境・distがないことと、GitHub上のPrivate表示を確認した後、Commit → Push originを行います。
 
-詳細な画面操作は[GITHUB_UPLOAD.md](GITHUB_UPLOAD.md)に記載しています。元のプロジェクトのコードを更新した場合は、`python scripts/prepare_github.py`で新しいアップロード用コピーを作ってから使用してください。
+詳細な画面操作は[GITHUB_UPLOAD.md](../GITHUB_UPLOAD.md)に記載しています。元のプロジェクトのコードを更新した場合は、`python scripts/prepare_github.py`で新しいアップロード用コピーを作ってから使用してください。
 
 ## テスト
 

@@ -30,6 +30,8 @@ def candidate(path):
  if sensitive_path(path):return False
  p=Path(path);parts=p.parts
  if len(parts)==1:return p.suffix=='.md' or p.name in {'.gitignore','render.yaml','render-material-cron.yaml','.easignore'}
+ if parts[0]=='docs':return p.suffix=='.md'
+ if parts==('.claude','launch.json'):return True
  if parts[0]=='shared':return p.suffix in {'.ts','.md','.json'}
  if parts[0]=='mobile':
   if len(parts)==2:return p.suffix in {'.json','.ts','.cjs','.md'} or p.name in {'.gitignore','.easignore','.env.example'}

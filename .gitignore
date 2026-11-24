@@ -47,3 +47,13 @@
 **/credentials.json
 /mobile/ios/
 /mobile/android/
+/.claude/settings.local.json
+
+# Local only: never part of the published source (see scripts/prepare_github.py candidate())
+/animation-blender/
+/animation-features/
+/promo/
+/plugin-submission/
+/backend/logs/
+/frontend/health.html
+/mobile/LICENSE

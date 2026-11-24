@@ -7,9 +7,9 @@ spec=importlib.util.spec_from_file_location('prepare_github',Path(__file__).reso
 prepare=importlib.util.module_from_spec(spec);spec.loader.exec_module(prepare)
 
 def test_upload_candidates_exclude_real_env_credentials_builds_and_screenshots():
- for name in ['backend/.env','frontend/.env.local','.env.production','frontend/node_modules/a.js','backend/.venv/a.py','frontend/dist/index.html','backend/logs/ai_failures.jsonl','backend/private.key','frontend/screenshot.png']:
+ for name in ['backend/.env','frontend/.env.local','.env.production','frontend/node_modules/a.js','backend/.venv/a.py','frontend/dist/index.html','backend/logs/ai_failures.jsonl','backend/private.key','frontend/screenshot.png','.claude/settings.local.json','docs/capture.png']:
   assert not prepare.candidate(name)
- for name in ['backend/.env.example','frontend/.env.example','frontend/src/App.tsx','frontend/public/favicon.svg','frontend/package-lock.json','supabase/migrations/20261103_asa26.sql','render.yaml','.gitignore']:
+ for name in ['backend/.env.example','frontend/.env.example','frontend/src/App.tsx','frontend/public/favicon.svg','frontend/package-lock.json','supabase/migrations/20261103_asa26.sql','render.yaml','.gitignore','CLAUDE.md','mobile/CLAUDE.md','docs/README.md','docs/records/ASA85-validation.md','scripts/check.mjs','.claude/launch.json']:
   assert prepare.candidate(name)
 
 def test_secret_detection_reports_rules_without_values():

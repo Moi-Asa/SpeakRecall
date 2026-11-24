@@ -1,6 +1,6 @@
 # ASA-82: 保存専用MCPの接続手順
 
-会話終了時の0～3件の自動抽出・登録については [CONVERSATION-CAPTURE.md](CONVERSATION-CAPTURE.md) を参照。
+会話終了時の0～3件の自動抽出・登録については [CONVERSATION-CAPTURE.md](../CONVERSATION-CAPTURE.md) を参照。
 
 ## 実装と制限
 
