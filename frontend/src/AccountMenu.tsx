@@ -1,3 +1,4 @@
+import {resetContextHints} from './contextHints';
 import LanguagePicker from './LanguagePicker';
 import McpConnection from './McpConnection'
 import {uiText as t,useUiLanguage} from "./uiLanguage";
@@ -33,7 +34,7 @@ export default function AccountMenu({owner,usage,cardCount,busy,onLogout}:Props)
  const identity=profile?.owner===owner?profile:null
  return <Disclosure title={t("アカウント")} triggerClassName="account-toggle" onOpen={()=>{setView('menu');setError('')}} triggerContent={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="9" r="3"/><path d="M5.5 19c.8-3.1 3-4.5 6.5-4.5s5.7 1.4 6.5 4.5"/></svg>}>
  {view!=='menu'&&<button type="button" className="text-button" onClick={()=>{setView('menu');setError('')}}>{t("← メニュー")}</button>}
- {view==='menu'?<section className="account-menu"><LanguagePicker/>
+ {view==='menu'?<section className="account-menu"><LanguagePicker/><button className="text-button" onClick={resetContextHints}>{t("操作ヒントをもう一度表示")}</button>
   <div className="account-identity"><p>{identity?.name||'SpeakRecall'}</p><p className="form-note">{owner?(identity?.email||t("ログイン中")):t("ログインしていません")}</p></div>
   <div className="account-menu-list"><button type="button" onClick={()=>setView('info')}>{t("アカウント情報")}<span aria-hidden="true">›</span></button><button type="button" onClick={()=>{setLesson(0);setView('tutorial')}}>{t("チュートリアル")}<span aria-hidden="true">›</span></button><button type="button" onClick={()=>setView('privacy')}>{t("プライバシー・データ削除")}<span aria-hidden="true">›</span></button>{owner&&<button type="button" disabled={busy} onClick={async()=>{setError('');if(!await onLogout())setError(t("ログアウトできませんでした。接続を確認して、もう一度お試しください。"))}}>{busy?t("ログアウト中…"):t("ログアウト")}</button>}</div>
   {error&&<p className="form-error" role="alert">{t(error)}</p>}

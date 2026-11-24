@@ -1,10 +1,10 @@
 # SpeakRecall iOS（ASA-69 / ASA-70）
 
-ASA-63でiOSの3画面をNative Tabsへ移行し、対応環境のLiquid GlassとSF Symbolsを使用しています。非対応環境では通常表示です。実機の確認項目は [ASA63-verification.md](../ASA63-verification.md) を参照してください。
+ASA-63でiOSの3画面をNative Tabsへ移行し、対応環境のLiquid GlassとSF Symbolsを使用しています。非対応環境では通常表示です。実機の確認項目は [ASA63-verification.md](../docs/records/ASA63-verification.md) を参照してください。
 
-ASA-71でReviewに有料向けの音声回答・転写確認・AI意味／文法／対象表現の評価を追加しました。初期状態は無効で、追加SQL・サーバー予算・管理者による音声Pro権限が必要です。デモは案内のみで録音しません。[実装・実測・有効化手順](../ASA71-verification.md)。音声の実機確認は開発ビルドで行います。
+ASA-71でReviewに有料向けの音声回答・転写確認・AI意味／文法／対象表現の評価を追加しました。初期状態は無効で、追加SQL・サーバー予算・管理者による音声Pro権限が必要です。デモは案内のみで録音しません。[実装・実測・有効化手順](../docs/records/ASA71-verification.md)。音声の実機確認は開発ビルドで行います。
 
-Windowsで開発するReact Native + Expo Routerアプリです。`frontend/`のWeb版と、FastAPI / Supabaseは維持します。Review・Add Phrase・Phrasesを実装し、Expo Goの「デモで試す」から端末内の学習を確認できます。通常の自己評価に加え、有料向け音声認識・AI評価のコードを実装していますが、開発ビルドでの録音の通し確認とApp Store配布は未実施です。学習機能の確認範囲は [ASA70-verification.md](../ASA70-verification.md) を参照してください。
+Windowsで開発するReact Native + Expo Routerアプリです。`frontend/`のWeb版と、FastAPI / Supabaseは維持します。Review・Add Phrase・Phrasesを実装し、Expo Goの「デモで試す」から端末内の学習を確認できます。通常の自己評価に加え、有料向け音声認識・AI評価のコードを実装していますが、開発ビルドでの録音の通し確認とApp Store配布は未実施です。学習機能の確認範囲は [ASA70-verification.md](../docs/records/ASA70-verification.md) を参照してください。
 
 ## まずiPhoneで初期画面を開く
 
@@ -150,4 +150,4 @@ Expo実行中に`npm ci`を実行すると、Metroの子プロセス（dotslash.
 
 ## ASA-72 TestFlight配布
 
-最新の配布手順・登録待ちの項目・実機テスト表は [ASA72-TestFlight.md](../ASA72-TestFlight.md) を参照してください。TestFlightではproduction（distribution=store）を使います。development/previewのinternal配布とは異なります。production環境の公開設定3項目は登録済みで、build numberはEASで管理します。Apple Developer Programは2026-11-10時点で未登録のためIPA作成とTestFlight配布は未実施です。
+最新の配布手順・登録待ちの項目・実機テスト表は [ASA72-TestFlight.md](../docs/records/ASA72-TestFlight.md) を参照してください。TestFlightではproduction（distribution=store）を使います。development/previewのinternal配布とは異なります。production環境の公開設定3項目は登録済みで、build numberはEASで管理します。Apple Developer Programは2026-11-10時点で未登録のためIPA作成とTestFlight配布は未実施です。

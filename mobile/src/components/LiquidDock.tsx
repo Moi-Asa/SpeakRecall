@@ -13,7 +13,7 @@ export function LiquidDock({items,selected,label}:{items:{id:string;label:string
  useEffect(()=>{
   x.stopAnimation();stretch.stopAnimation();stretch.setValue(1);
   if(reduceMotion||keyboard)x.setValue(index*unit);
-  else {Animated.spring(x,{toValue:index*unit,...tokens.motion.spring,overshootClamping:true,useNativeDriver:true}).start();Animated.sequence([Animated.timing(stretch,{toValue:1.025,duration:80,useNativeDriver:true}),Animated.timing(stretch,{toValue:1,duration:100,useNativeDriver:true})]).start()}
+  else {Animated.spring(x,{toValue:index*unit,...tokens.motion.dockSpring,overshootClamping:true,useNativeDriver:true}).start();Animated.sequence([Animated.timing(stretch,{toValue:1.025,duration:tokens.motion.stretchOut,useNativeDriver:true}),Animated.timing(stretch,{toValue:1,duration:tokens.motion.stretchBack,useNativeDriver:true})]).start()}
   return()=>{x.stopAnimation();stretch.stopAnimation()};
  },[index,unit,reduceMotion,keyboard,x,stretch]);
  if(keyboard)return null;

@@ -8,7 +8,7 @@ import {designTokens as tokens} from '../../../shared/designTokens';
 import {dismissSheet} from '../../../shared/glassInteraction';
 import {uiText as t,useUiLanguage} from '../lib/uiLanguage';
 
-export function GlassSheet({visible,title,onClose,children,dismissible=true}:{visible:boolean;title:string;onClose:()=>void;children:ReactNode;dismissible?:boolean}){
+export function GlassSheet({visible,title,onClose,children,dismissible=true}:{visible:boolean;title:string;onClose:()=>void;children:ReactNode;dismissible?:boolean;half?:boolean}){
  useUiLanguage();const {reduceMotion}=useAppearance(),opacity=useRef(new Animated.Value(1)).current,close=useRef<ComponentRef<typeof Pressable>|null>(null),y=useRef(new Animated.Value(0)).current,[focused,setFocused]=useState(false);
  const backdrop=useRef<{x:number;y:number}|null>(null);
  const current=useRef({onClose,dismissible,reduceMotion});

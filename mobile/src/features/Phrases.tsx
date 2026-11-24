@@ -1,13 +1,14 @@
-import {SwipePhraseRow} from "../components/SwipePhraseRow";
+import {ContextHint} from '../components/ContextHint';
+import {filterPhrases,phraseFilters,phraseFilterLabels,type PhraseFilter} from '../../../shared/phraseLibrary';
+import {PhraseList} from '../components/PhraseList';
 import {useDeletionQueue} from "../lib/useDeletionQueue";
 import {useAppearance} from "../components/Appearance";
+import {SafeAreaView} from 'react-native-screens/experimental';
 import {useFocusEffect} from 'expo-router';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  FlatList,
-  LayoutAnimation, AppState, AccessibilityInfo,
-  Pressable,
+  LayoutAnimation, AppState, AccessibilityInfo, Platform,
   StyleSheet,
   Text,
   View,
@@ -42,7 +43,6 @@ export default function Phrases() {
     [error, setError] = useState(""),
     [historyPage, setHistoryPage] = useState(emptyHistory),
     [showMaterials, setShowMaterials] = useState(false);
-  const swiped=useRef(false);
   const locked = useRef(false),
     request = useRef(0),
     card = lib.cards.find((c) => c.id === selected);
@@ -85,85 +85,41 @@ export default function Phrases() {
       setMode("history");
     });
   }
-  const {reduceMotion}=useAppearance();
-  const [revealed,setRevealed]=useState<string|null>(null);
+  const {reduceMotion}=useAppearance(),native=Platform.OS==='ios';
+  const [browsingDetail,setBrowsingDetail]=useState(false),[showSearch,setShowSearch]=useState(false),[showFilters,setShowFilters]=useState(false),[filter,setFilter]=useState<PhraseFilter>('all');
   const deletion=useDeletionQueue(lib.owner??'none',lib.remove,()=>{if(!reduceMotion)LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)});
   useFocusEffect(useCallback(()=>()=>deletion.queue.cancelPending(),[deletion.queue]));
   useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active')deletion.queue.cancelPending()});return()=>sub.remove()},[deletion.queue]);
   function stageDelete(item:StoredPhrase){
     if(!lib.canWrite)return;
-    setSelected(null);setRevealed(null);deletion.queue.stage(item);
+    setSelected(null);deletion.queue.stage(item);
     AccessibilityInfo.announceForAccessibility(t('削除しました。元に戻せます。'));
   }
-  const filtered = lib.cards.filter((c) => !deletion.hidden.has(c.id)&&
-    `${c.japanese} ${c.english}`
-      .toLocaleLowerCase()
-      .includes(query.toLocaleLowerCase()),
-  );
+  const visibleCards=lib.cards.filter(card=>!deletion.hidden.has(card.id));
+  const filtered=filterPhrases(visibleCards,query,filter);
   return (
-    <View style={ui.page}>
-      <View style={ui.row}>
+    <View style={[ui.page,native&&styles.native]}>
+      {!native&&!browsingDetail&&<View style={ui.row}>
         <Text accessibilityRole="header" style={ui.title}>{t("フレーズ一覧")}</Text>
         <Text style={ui.note}>{lib.cards.filter(item=>!deletion.hidden.has(item.id)).length}</Text>
-      </View>
-      <SearchField
+      </View>}
+      {!native&&!browsingDetail&&<View style={ui.row}><LinkButton label={t(showSearch?'検索を閉じる':'検索')} onPress={()=>{setShowSearch(value=>!value);if(showSearch)setQuery('')}}/><LinkButton label={t(showFilters?'絞り込みを閉じる':'絞り込み')} onPress={()=>setShowFilters(value=>!value)}/><Text style={ui.note}>{filter!=='all'?t(phraseFilterLabels[filter]):''}</Text></View>}
+      {!native&&!browsingDetail&&showSearch&&<SearchField
         label={t("フレーズを検索")}
         placeholder="Search"
         placeholderTextColor={colors.muted}
         value={query}
         onChangeText={setQuery}
-      />
-      <FlatList
-        data={filtered}
-        onScrollBeginDrag={()=>setRevealed(null)}
-        keyExtractor={(item) => item.id}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={
-          <EmptyState title={t("該当するフレーズがありません。")}/>
-        }
-        renderItem={({ item }) => (
-          <SwipePhraseRow onSwipeStart={()=>{swiped.current=true}} open={revealed===item.id} enabled={lib.canWrite} onOpen={value=>setRevealed(value?item.id:null)} onDelete={()=>stageDelete(item)} label={t('{phrase}を削除',{phrase:item.japanese})}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${item.japanese} · ${item.english}`}
-              accessibilityActions={[{name:'delete',label:t('削除する')}]}
-              onAccessibilityAction={event=>{if(event.nativeEvent.actionName==='delete'){open(item);setMode('delete')}}}
-              onPressIn={()=>{swiped.current=false}}
-              onPress={() => {if(!swiped.current)open(item)}}
-              style={styles.pair}
-            >
-              <Text numberOfLines={2} style={styles.jp}>
-                {item.japanese}
-              </Text>
-              <Text numberOfLines={2} style={styles.en}>
-                {item.english}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('{phrase}の操作',{phrase:item.japanese})}
-              style={styles.menu}
-              onPressIn={()=>{swiped.current=false}}
-              onPress={() => {if(!swiped.current)open(item)}}
-            >
-              <Text style={ui.text}>···</Text>
-              {["pending", "processing", "failed"].includes(
-                item.materialStatus ?? "",
-              ) && (
-                <Text style={ui.note}>
-                  {item.materialStatus === "failed" ? "!" : "◌"}
-                </Text>
-              )}
-            </Pressable>
-          </SwipePhraseRow>
-        )}
-      />
-      {deletion.state.entries.length>0&&<View style={styles.undo} accessibilityLiveRegion="polite">
+      />}
+      {!native&&!browsingDetail&&showFilters&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>{phraseFilters.map(value=><LinkButton key={value} label={`${filter===value?'✓ ':''}${t(phraseFilterLabels[value])}`} onPress={()=>setFilter(value)}/>)}</View>}
+      {(!native||!browsingDetail)&&<View style={native&&styles.inset}><ContextHint id="swipe" enabled={!browsingDetail&&visibleCards.length>0}/></View>}
+      {native||filtered.length||browsingDetail?<PhraseList key={lib.owner} cards={filtered} allCards={native?visibleCards:lib.cards} filter={filter} onFilter={setFilter} onQuery={setQuery} enabled={lib.canWrite} onOpen={open} onDelete={stageDelete} onDetailChange={setBrowsingDetail} onPractice={item=>{open(item);setMode('practice')}} onEdit={item=>{open(item);setJp(item.japanese);setEn(item.english);setContext(item.context);setMode('edit')}}/>:<EmptyState title={t(visibleCards.length?'該当するフレーズがありません。':'最初のフレーズを追加')}/>}
+      {deletion.state.entries.length>0&&<UndoPlace native={native}><View style={styles.undo} accessibilityLiveRegion="polite">
         <Text style={ui.note}>{deletion.undoCount?t('削除しました。元に戻せます。'):t('削除中…')}</Text>
         {deletion.undoCount>0&&<LinkButton label={t('元に戻す')} onPress={()=>deletion.queue.undoAll()} onFocus={()=>deletion.queue.pause()} onBlur={()=>deletion.queue.resume()}/>}
-      </View>}
+      </View></UndoPlace>}
       <Notice message={deletion.state.error?t('削除できませんでした。元の位置に戻しました。'):''}/>
-      <Sheet
+      <Sheet dismissible={!busy}
         visible={!!card}
         title={
           mode === "practice"
@@ -384,8 +340,16 @@ export default function Phrases() {
     </View>
   );
 }
+/** The undo bar stays above the system tab bar while the list scrolls beneath it. */
+function UndoPlace({native,children}:{native:boolean;children:ReactNode}){
+  return native?<SafeAreaView edges={{bottom:true}} pointerEvents="box-none" style={styles.undoPlace}><View pointerEvents="box-none" style={styles.undoInset}>{children}</View></SafeAreaView>:<>{children}</>;
+}
 const styles = StyleSheet.create({
-  undo:{padding:12,borderRadius:12,backgroundColor:colors.surface,gap:4},
+  native:{gap:0},
+  inset:{paddingHorizontal:20},
+  undoPlace:{position:"absolute",left:0,right:0,bottom:0},
+  undoInset:{padding:16},
+  undo:{paddingHorizontal:16,paddingVertical:4,minHeight:52,borderRadius:26,backgroundColor:colors.pressed,gap:4,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
   row: {
     flexDirection: "row",
     borderBottomWidth: 1,

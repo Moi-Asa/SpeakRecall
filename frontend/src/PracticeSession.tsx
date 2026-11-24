@@ -1,3 +1,5 @@
+import ContextHint from './ContextHint';
+import PracticeProgress from './PracticeProgress';
 import {MotionText,AmbientResponse} from './MotionText'
 import {practicePresentation} from '../../shared/domain/practicePresentation'
 import VoiceFeedback from './VoiceFeedback'
@@ -17,7 +19,7 @@ import LearningChoiceEditor from './LearningChoiceEditor'
 import type { PhraseSuggestion,LearningChoice,ClassificationProposal } from './api'
 import SpeakingAnswer from './SpeakingAnswer'
 import WebVoiceAnswer from './WebVoiceAnswer'
-import { ratings, createInitialState, practiceReducer, MAX_ATTEMPTS } from './practiceModel'
+import { ratings, createInitialState, practiceReducer, expectedQuestions, MAX_ATTEMPTS } from './practiceModel'
 
 import type { StoredPhrase, SavedAttempt } from './phraseStorage'
 
@@ -117,6 +119,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
     }
   }
   const heading = useRef<HTMLHeadingElement>(null)
+  const progressTotal=expectedQuestions(state)
   const exercise = state.exercise
   const presentation=practicePresentation(state.kind,exercise,phrase?.context)
 
@@ -127,7 +130,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
     <section className={`practice immersive-review ${compact?"review-practice":""}`}>
       <AmbientResponse signal={ambient}/>
       {!compact&&<button className="back-button" onClick={onHome}>← {t("復習")}</button>}
-      <p className="form-note practice-progress">{t("問題")} · {state.phase === 'complete' ? t("完了") : t('{current}問目 / 最大{max}問',{current:state.attempts.length+1,max:state.lesson.manual?1:MAX_ATTEMPTS})}</p>
+      <PracticeProgress current={state.phase==='complete'?progressTotal:state.attempts.length+1} total={progressTotal} label={`${t("問題")} · ${state.phase === 'complete' ? t("完了") : t('{current}問目 / 最大{max}問',{current:state.attempts.length+1,max:state.lesson.manual?1:MAX_ATTEMPTS})}`}/>
       {!compact&&state.phase==='complete'&&<h1 ref={heading} tabIndex={-1}>{t('練習完了')}</h1>}
       {state.phase === 'complete' && compact ? <p className="form-note">{t("練習を保存しています…")}</p> : state.phase === 'complete' ? (
         <div className="phrase-form">
@@ -152,7 +155,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
             {!aiAllowed&&!generationStarted&&<p className="form-note">{t("AI教材の追加にはSupabase設定・ログインと利用枠が必要です。手動カードの練習は続けられます。")}</p>}
             {generationError && <p className="form-error" role="alert">{t(generationError)}</p>}
           </div>}
-          {<><MotionText key={`${state.attempts.length}-${exercise.id}`} className="review-question">
+          {<><ContextHint key={`review-hint-${state.attempts.length}-${exercise.id}`} id="review" enabled={state.phase==='prompt'}/><MotionText key={`${state.attempts.length}-${exercise.id}`} className="review-question">
             <p className="question-label">{t('問題')}</p>
             {presentation.context&&<p className="form-note">{presentation.context}</p>}
             {exercise.partner&&<p className="review-partner" lang="en">“{exercise.partner}”</p>}

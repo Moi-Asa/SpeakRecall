@@ -1,17 +1,28 @@
 // Keep UIKit's native Liquid Glass tabs and native navigation/accessibility behavior.
+import {useMemo} from 'react';
+import {useWindowDimensions} from 'react-native';
+import {usePathname} from 'expo-router';
 import {NativeTabs} from 'expo-router/native-tabs';
+import {dueCards} from '../../../shared/domain/reviewQueue';
+import {useLibrary} from '../lib/library';
+import {ReviewAccessory} from './ReviewAccessory';
 import {uiText as t,useUiLanguage} from '../lib/uiLanguage';
 import {colors} from './ui';
-export function NativeLiquidDock({owner}:{owner:string}){useUiLanguage();return (
+import {useAppearance} from './Appearance';
+export function NativeLiquidDock({owner}:{owner:string}){useUiLanguage();const {glass}=useAppearance(),{cards}=useLibrary(),due=useMemo(()=>dueCards(cards).length,[cards]);
+ // The review tab already shows the count, and short screens need the height.
+ const reviewing=usePathname().startsWith('/review'),tall=useWindowDimensions().height>=650;
+ return (
         <NativeTabs
           key={owner}
           tintColor={colors.text}
-          backgroundColor={colors.surface}
+          {...(glass?{}:{backgroundColor:colors.surface})}
           labelStyle={{ fontSize: 11 }}
           iconColor={{ default: colors.muted, selected: colors.text }}
-          minimizeBehavior="never"
+          minimizeBehavior="onScrollDown"
           sidebarAdaptable={false}
         >
+          {due>0&&!reviewing&&tall&&<NativeTabs.BottomAccessory><ReviewAccessory count={due}/></NativeTabs.BottomAccessory>}
           <NativeTabs.Trigger
             name="review"
             disableAutomaticContentInsets
@@ -30,7 +41,7 @@ export function NativeLiquidDock({owner}:{owner:string}){useUiLanguage();return 
             disableAutomaticContentInsets
             contentStyle={{ backgroundColor: colors.background }}
           >
-            <NativeTabs.Trigger.Label>{t("フレーズ追加")}</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Label>{t("追加")}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon sf="plus.circle" />
           </NativeTabs.Trigger>
           <NativeTabs.Trigger

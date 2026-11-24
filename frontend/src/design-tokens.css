@@ -1,8 +1,8 @@
 /* Generated from shared/designTokens.ts. Run node scripts/generate_design_css.mjs. */
 :root {
-  --color-background: #080809;
-  --color-surface: #151517;
-  --color-input: #101012;
+  --color-background: #000000;
+  --color-surface: #141416;
+  --color-input: #0c0c0e;
   --color-text: #f4f4f5;
   --color-muted: #b5b5bd;
   --color-border: #303035;
@@ -26,17 +26,23 @@
   --type-button-line: 22px;
   --type-section-size: 18px;
   --type-section-line: 26px;
-  --type-title-size: 30px;
-  --type-title-line: 38px;
-  --type-prompt-size: 30px;
-  --type-prompt-line: 42px;
+  --type-title-size: 34px;
+  --type-title-line: 41px;
+  --type-prompt-size: 34px;
+  --type-prompt-line: 46px;
   --radius: 16px;
   --radius-input: 12px;
   --radius-sheet: 24px;
   --control-min: 44px;
   --control-height: 48px;
-  --motion-enter: 180ms;
-  --motion-ambient: 480ms;
+  --motion-press: 140ms;
+  --motion-dock: 380ms;
+  --motion-morph: 420ms;
+  --motion-swipe: 300ms;
+  --motion-wipe: 420ms;
+  --motion-easing: cubic-bezier(.2,.8,.2,1);
+  --motion-enter: 220ms;
+  --motion-ambient: 650ms;
   --motion-offset: 6px;
   --press-scale: 0.98;
   --glass-fill: #1b1b1e;

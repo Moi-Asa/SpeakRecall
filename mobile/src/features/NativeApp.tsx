@@ -1,3 +1,4 @@
+import {resetContextHints} from '../lib/contextHints';
 import LanguagePicker from '../components/LanguagePicker';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
@@ -29,6 +30,7 @@ import {
 } from "../components/ui";
 import type { ReactNode } from "react";
 import { ControlIcon } from "../components/ControlIcon";
+import { LearningRing } from "../components/LearningRing";
 
 export default function NativeApp({ children }: { children: ReactNode }) {
  useUiLanguage();
@@ -55,6 +57,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
       ["pending", "processing"].includes(c.materialStatus ?? ""),
     ),
     failed = lib.cards.filter((c) => c.materialStatus === "failed");
+  const statsReady = lib.demo || remoteStats?.owner === lib.owner;
   const completed = lib.cards.reduce(
     (n, c) => n + (c.completedSessions?.length ?? 0),
     0,
@@ -109,7 +112,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
                   active={stats.today_completed}
                   onPress={() => setPanel("stats")}
                 />
-                <ControlIcon
+                {pending.length + failed.length > 0 && <ControlIcon
                   label={t("教材の準備状況")}
                   name={
                     failed.length
@@ -121,7 +124,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
                   fallback={failed.length ? "!" : pending.length ? "◌" : "✓"}
                   badge={pending.length + failed.length}
                   onPress={() => setPanel("materials")}
-                />
+                />}
               </>
             )}
             <ControlIcon
@@ -183,7 +186,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             </View>
           </>
         )}
-        <Sheet
+        <Sheet half
           visible={panel === "account"}
           title={t("アカウント")}
           onClose={() => setPanel("")}
@@ -192,7 +195,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             {session?.user.email ??
               (lib.demo ? t("デモアカウント") : t("ログインしていません"))}
           </Text>
-          <LanguagePicker/>
+          <LanguagePicker/><LinkButton label={t('操作ヒントをもう一度表示')} onPress={()=>{resetContextHints();setPanel('')}}/>
           {lib.usage && (
             <Text style={ui.note}>
               {Math.max(0, lib.usage.limit - lib.usage.used)} generations left
@@ -260,7 +263,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
               {t("デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。")}</Text>
           )}
         </Sheet>
-        <Sheet
+        <Sheet half
           visible={panel === "materials"}
           title={t("教材")}
           onClose={() => setPanel("")}
@@ -290,48 +293,20 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             }}
           />
         </Sheet>
-        <Sheet
+        <Sheet half
           visible={panel === "stats"}
           title={t("学習記録")}
           onClose={() => setPanel("")}
         >
           <Notice message={t(statsError)} />
-          {!lib.demo && remoteStats?.owner !== lib.owner ? (
-            <LoadingState/>
-          ) : (
-            <>
-              <Text style={ui.title}>{stats.current_streak} day streak</Text>
-              <Text style={ui.note}>
-                {lib.demo ? t("この端末の記録") : t("保存済みの学習履歴")} ·{" "}
-                {stats.today_completed
-                  ? t("今日は学習済み")
-                  : t("今日の学習を始めましょう")}
-              </Text>
-            </>
-          )}
-          {(Object.keys(counts) as (keyof typeof counts)[]).map(
-            (name, index) => (
-              <View key={name} style={{ gap: 6 }}>
-                <View style={ui.row}>
-                  <Text style={ui.text}>{name}</Text>
-                  <Text style={ui.note}>{counts[name]}</Text>
-                </View>
-                <View style={styles.track}>
-                  <View
-                    style={{
-                      height: 7,
-                      width: `${lib.cards.length ? (100 * counts[name]) / lib.cards.length : 0}%`,
-                      backgroundColor: [
-                        "#777780",
-                        "#f6bd60",
-                        "#85b7ef",
-                        "#85c7a1",
-                      ][index],
-                    }}
-                  />
-                </View>
-              </View>
-            ),
+          <LearningRing counts={counts} streak={statsReady ? stats.current_streak : null} todayDone={stats.today_completed}/>
+          {statsReady && (
+            <Text style={ui.note}>
+              {lib.demo ? t("この端末の記録") : t("保存済みの学習履歴")} ·{" "}
+              {stats.today_completed
+                ? t("今日は学習済み")
+                : t("今日の学習を始めましょう")}
+            </Text>
           )}
           <Text style={ui.note}>
             {t("最長")}{stats.longest_streak} {t("日 · 学習した日")}{stats.active_days} {t("日")}</Text>
@@ -348,13 +323,13 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 940,
     alignSelf: "center",
-    paddingHorizontal: space.xl,
+    paddingHorizontal: 20,
     gap: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  brand: { fontSize: 19, flexShrink: 1, fontWeight: "600", color: colors.text },
+  brand: { fontSize: 17, letterSpacing: -0.3, flexShrink: 1, fontWeight: "700", color: colors.text },
   icons: { flexDirection: "row", gap: 6 },
   body: { flex: 1 },
   login: {
@@ -373,11 +348,5 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1,
     paddingVertical: 2,
-  },
-  track: {
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.border,
-    overflow: "hidden",
   },
 });

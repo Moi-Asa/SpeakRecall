@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-screens/experimental";
 
-export function ScreenFrame({ children }: { children: ReactNode }) {
+/** `bleed` lets a native scroll view run beneath the system glass tab bar. */
+export function ScreenFrame({ children, bleed = false }: { children: ReactNode; bleed?: boolean }) {
+  if (bleed && Platform.OS === "ios")
+    return <View style={styles.screen}>{children}</View>;
   const content = <View style={styles.content}>{children}</View>;
   // Native screen insets include the system tab bar, not just the home indicator.
   return Platform.OS === "ios" ? (
@@ -21,7 +24,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 900,
     alignSelf: "center",
-    paddingHorizontal: space.xl,
+    paddingHorizontal: 20,
     paddingTop: space.md,
     paddingBottom: space.md,
   },

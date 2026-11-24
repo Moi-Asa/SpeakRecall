@@ -1,4 +1,8 @@
-import {GlassButton} from '../components/GlassButton';
+import {ContextHint} from '../components/ContextHint';
+import {SymbolView} from 'expo-symbols';
+import {AnswerCover,AnswerReveal} from '../components/AnswerCover';
+import {Celebration,CelebrationPaper} from '../components/Celebration';
+import {PracticeProgress} from '../components/PracticeProgress';
 import {MotionText,AmbientResponse} from '../components/MotionText';
 import {ReviewRating} from '../components/ReviewRating';
 import {practicePresentation} from '../../../shared/domain/practicePresentation';
@@ -7,6 +11,7 @@ import {voiceNuance,voiceFeedbackDetails,voiceGradeColor,type VoiceAssessment} f
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,7 +25,7 @@ import { applyVoiceRating } from "../../../shared/voice";
 import {
   createInitialState,
   practiceReducer,
-  MAX_ATTEMPTS,
+  expectedQuestions,
 } from "../../../shared/domain/practiceModel";
 import type {
   PracticeState,
@@ -205,24 +210,24 @@ export function Practice({
   return (
     <View style={[ui.page,styles.canvas]}>
       <AmbientResponse signal={ambient}/>
-      <View style={[ui.row,{justifyContent:'space-between'}]}>
-        <Text style={ui.note}>{t('問題')} · {Math.min(state.attempts.length+1,MAX_ATTEMPTS)} / {state.lesson.manual?1:MAX_ATTEMPTS}</Text>
+      <View style={ui.row}>
+        <PracticeProgress current={state.attempts.length+(state.phase==="complete"?0:1)} total={expectedQuestions(state)}/>
         {!scheduled&&<Text style={ui.note}>{t('個別練習')}</Text>}
       </View>
+      <ContextHint id="review" enabled={state.phase==='prompt'}/>
       <ScrollView style={{flex:1,minHeight:0}} contentContainerStyle={[styles.question,viewportHeight<650&&styles.compactQuestion]} automaticallyAdjustKeyboardInsets>
         <MotionText key={questionKey}>
           {!!presentation.context&&<Text style={[styles.context,viewportHeight<650&&styles.compactContext]}>{presentation.context}</Text>}
           {!!exercise.partner&&<Text style={[ui.text,styles.partner]}>{exercise.partner}</Text>}
           <Text accessibilityRole="header" style={[styles.prompt,viewportHeight<650&&styles.compactPrompt]}>{exercise.prompt}</Text>
         </MotionText>
-        {state.phase==='revealed'&&<MotionText key={`answer-${questionKey}`}>
+        {state.phase==='revealed'&&<AnswerReveal key={`answer-${questionKey}`}>
           <View style={[styles.answer,viewportHeight<650&&styles.compactAnswer]} accessibilityLiveRegion="polite">
             {voiceResult?.key===questionKey&&<View style={{gap:4}}><Text style={[ui.section,{color:voiceGradeColor(voiceResult.result.label)}]}>AI: {t(voiceResult.result.label)}</Text><Text style={ui.note}>{voiceResult.text}</Text><VoiceFeedback result={voiceResult.result}/></View>}
-            <Text style={ui.note}>{t('模範英文')}</Text>
-            <Text accessibilityLanguage="en-US" style={[styles.reference,viewportHeight<650&&styles.compactReference]}>{focus.parts.map((part,index)=>part.target?<Text key={index} style={{fontWeight:'700',textDecorationLine:'underline'}}>{part.text}</Text>:part.text)}</Text>
-            {focus.label&&(viewportHeight>=650||showGuide)&&<Text style={ui.note}>{t('今回の表現')}: {focus.label}</Text>}
+            <Text accessibilityLanguage="en-US" accessibilityLabel={`${t('模範英文')}: ${exercise.reference}`} style={[styles.reference,viewportHeight<650&&styles.compactReference]}>{focus.parts.map((part,index)=>part.target?<Text key={index} style={styles.target}>{part.text}</Text>:part.text)}</Text>
+            {focus.label&&(viewportHeight>=650||showGuide)&&<View style={styles.chip}><Text accessibilityLabel={`${t('今回の表現')}: ${focus.label}`} style={styles.chipText}>{focus.label}</Text></View>}
           </View>
-        </MotionText>}
+        </AnswerReveal>}
         {showGuide&&<View style={{gap:8}}>
           <Text style={ui.note}>{t(presentation.instruction)}</Text>
           {state.phase==='revealed'&&<Text style={ui.note}>{t(focus.label?targetGuide:answerGuide)}</Text>}
@@ -242,18 +247,19 @@ export function Practice({
               setVoiceResult({key:questionKey,result,text});const next=practiceReducer(state,{type:'reveal'});setState(next);
               void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t('中断位置を端末に保存できません。'))});
             }}/>}
-          <GlassButton label={t('答えを見る')} primary disabled={busy||!library.canWrite} onPress={()=>{
+          <AnswerCover label={t('答えを見る')} disabled={busy||!library.canWrite} onReveal={()=>{
             const next=practiceReducer(state,{type:'reveal'});setState(next);
             void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t('中断位置を端末に保存できません。'))});
           }}/>
         </>:state.phase==='revealed'?<ReviewRating key={questionKey} disabled={busy||!library.canWrite||!!pending.current} loading={busy} onGood={()=>setAmbient(value=>value+1)} onRate={value=>{void rate(value)}}/>:<Text style={ui.note}>{t('保存済み')}</Text>}
-        <LinkButton label={t(showGuide?'ヒントを閉じる':'学習のヒント')} disabled={busy} onPress={()=>setShowGuide(value=>!value)}/>
+        <View style={{alignItems:'center'}}><LinkButton label={t(showGuide?'ヒントを閉じる':'学習のヒント')} disabled={busy} onPress={()=>setShowGuide(value=>!value)}/></View>
       </View>
     </View>
   );
 }
 export default function Review({ onAdd }: { onAdd: () => void }) {
  useUiLanguage();
+  const viewport = useWindowDimensions();
   const library = useLibrary(),
     [ids, setIds] = useState<string[] | null>(null),
     [index, setIndex] = useState(0),
@@ -318,33 +324,40 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     .slice(index)
     .map((id) => library.cards.find((c) => c.id === id))
     .find(Boolean);
+  if (!card && library.cards.length)
+    return (
+      <View style={ui.page}>
+        {finished.current.size>0&&<CelebrationPaper wide={viewport.width>viewport.height}/>}
+        <ScrollView style={ui.fill} contentContainerStyle={[styles.done,viewport.width>viewport.height&&styles.doneWide]}>
+          <Celebration size={Math.min(viewport.width-40,viewport.width>viewport.height?Math.max(96,viewport.height-270):viewport.height*.42,360)}/>
+          <View style={styles.doneText}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.doneTitle}>All done!</Text>
+            <Text style={[ui.text,styles.doneNote]}>{t("今日の復習は完了です。")}</Text>
+          </View>
+        </ScrollView>
+        <Button label="＋ Add Phrase" onPress={onAdd} />
+      </View>
+    );
   if (!card)
     return (
       <View style={ui.page}>
         <Text accessibilityRole="header" style={ui.title}>
-          {library.cards.length ? "All done!" : t("最初のフレーズを追加")}
+          {t("最初のフレーズを追加")}
         </Text>
         <Text style={ui.note}>
-          {library.cards.length
-            ? t("今日の復習は完了です。")
-            : t("日本語と英語を保存して、声に出す練習を始めましょう。")}
+          {t("日本語と英語を保存して、声に出す練習を始めましょう。")}
         </Text>
+        <ContextHint id="navigation" enabled/>
         <Button label="＋ Add Phrase" onPress={onAdd} />
       </View>
     );
+  const remaining = ids.slice(index).filter((id) => library.cards.some((c) => c.id === id)).length;
   return (
-    <View style={ui.page}>
-      <Text style={ui.note}>
-        {
-          ids
-            .slice(index)
-            .filter((id) => library.cards.some((c) => c.id === id)).length
-        }{" "}
-        {ids.slice(index).filter((id) => library.cards.some((c) => c.id === id))
-          .length === 1
-          ? "phrase left"
-          : "phrases left"}
-      </Text>
+    <View style={[ui.page,{gap:4}]}>
+      <View accessible accessibilityLabel={t("残り{count}フレーズ",{count:remaining})} style={styles.remaining}>
+        {Platform.OS==="ios"?<SymbolView name="rectangle.stack" size={15} tintColor={colors.muted}/>:<Text style={ui.note}>▤</Text>}
+        <Text style={[ui.note,{fontVariant:["tabular-nums"]}]}>{remaining}</Text>
+      </View>
       <Practice
         key={card.id}
         card={card}
@@ -358,12 +371,16 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   );
 }
 const styles = StyleSheet.create({
+  done:{flexGrow:1,alignItems:'center',justifyContent:'center',gap:16},doneWide:{flexDirection:'row',gap:32},doneText:{alignItems:'center',gap:8,flexShrink:1},
+  doneTitle:{fontSize:56,lineHeight:64,fontWeight:'800',letterSpacing:-2,textAlign:'center',color:colors.text},doneNote:{textAlign:'center',color:colors.muted},
   canvas:{backgroundColor:colors.background,gap:8},
   dock:{gap:8},context:{...typography.label,color:colors.muted,marginBottom:12},partner:{marginBottom:16},
-  answer:{gap:8,paddingTop:24},reference:{fontSize:22,lineHeight:30,color:colors.text},
+  answer:{gap:8,paddingTop:24},reference:{fontSize:27,lineHeight:36,color:colors.text},target:{fontWeight:'800',textDecorationLine:'underline'},
+  chip:{alignSelf:'flex-start',borderRadius:999,borderWidth:1,borderColor:colors.controlBorder,paddingHorizontal:12,paddingVertical:5},chipText:{...typography.label,color:colors.text},
+  remaining:{flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:6},
   compactQuestion:{paddingVertical:4,gap:6},
-  compactContext:{fontSize:12,lineHeight:18,marginBottom:4},compactAnswer:{paddingTop:12,gap:6},compactReference:{fontSize:18,lineHeight:24},
-  compactPrompt:{fontSize:24,lineHeight:32},
+  compactContext:{fontSize:12,lineHeight:18,marginBottom:4},compactAnswer:{paddingTop:12,gap:6},compactReference:{fontSize:20,lineHeight:27},
+  compactPrompt:{fontSize:26,lineHeight:34},
   question: {
     flexGrow: 1,
     justifyContent: "center",
@@ -372,7 +389,8 @@ const styles = StyleSheet.create({
   },
   prompt: {
     ...typography.prompt,
-    fontWeight: "600",
+    fontWeight: "700",
+    letterSpacing: -0.4,
     color: colors.text,
   },
 });

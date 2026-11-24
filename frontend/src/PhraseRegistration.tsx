@@ -1,3 +1,5 @@
+import GlassButton from './GlassButton';
+import ContextHint from './ContextHint';
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import LoadingLabel from './LoadingLabel'
 import Disclosure from './Disclosure'
@@ -15,17 +17,18 @@ import { generateMaterials, suggestExpressions, generateJapanesePrompt } from '.
 import type { ExpressionOption, ExpressionSuggestions, PhraseSuggestion, LearningChoice, JapanesePrompt } from './api'
 import type { PhraseDraft, StoredPhrase } from './phraseStorage'
 import type {GenerationInput} from './generationQueue'
+import {spentQuota} from '../../shared/aiQuota'
+import type {ApiUsage} from '../../shared/apiContract'
 
-type Props = { onQueue?: (input:GenerationInput)=>Promise<StoredPhrase>; onSave: (phrase: PhraseDraft, saveId?: string) => StoredPhrase | Promise<StoredPhrase>; onPractice: (phrase: StoredPhrase) => void; onHome: () => void; aiAllowed?: boolean; manualDefault?: boolean }
+type Props = { onQueue?: (input:GenerationInput)=>Promise<StoredPhrase>; onSave: (phrase: PhraseDraft, saveId?: string) => StoredPhrase | Promise<StoredPhrase>; onPractice: (phrase: StoredPhrase) => void; onHome: () => void; aiAllowed?: boolean; usage?: ApiUsage|null; manualDefault?: boolean }
 export default function PhraseRegistration(props:Props){
- useUiLanguage();
- const [mode,setMode]=useState<'ai'|'manual'>(props.manualDefault?'manual':'ai')
- return <><div className="mode-switch" role="group" aria-label={t("登録方法")}><button type="button" aria-pressed={mode==='ai'} disabled={props.aiAllowed===false} onClick={()=>setMode('ai')}>{t("AIで作成")}</button><button type="button" aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>{t("手動で登録")}</button></div>{mode==='manual'?<ManualCardForm onSave={props.onSave} onPractice={props.onPractice} onHome={props.onHome}/>:<AIRegistration {...props}/>}</>
+ const {language}=useUiLanguage(),spent=spentQuota(props.usage);
+ const [mode,setMode]=useState<'ai'|'manual'>(props.manualDefault?'manual':'ai'),[draft,setDraft]=useState('')
+ return <><div className="mode-switch" role="group" aria-label={t("登録方法")}><button type="button" aria-pressed={mode==='ai'} disabled={props.aiAllowed===false} onClick={()=>setMode('ai')}>{t("AIで作成")}</button><button type="button" aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>{t("手動で登録")}</button></div>{spent&&<p className="quota-note" role="status">{t('今月のAI枠 {used} / {limit} · {date}に戻ります',{used:spent.used,limit:spent.limit,date:spent.reset[language]})}</p>}{mode==='manual'?<ManualCardForm onSave={props.onSave} onPractice={props.onPractice} onHome={props.onHome}/>:<AIRegistration {...props} input={draft} setInput={setDraft}/>}</>
 }
-function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
+function AIRegistration({ onSave, onPractice, onHome, onQueue, input, setInput }: Props & {input:string;setInput:(value:string)=>void}) {
  useUiLanguage();
   const [step, setStep] = useState<'input' | 'confirm' | 'learning' | 'saved'>('input')
-  const [input,setInput]=useState('')
   const [language,setLanguage]=useState<InputLanguage>('auto')
   const [other,setOther]=useState('')
   const [fromEnglish,setFromEnglish]=useState(false)
@@ -144,7 +147,7 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
           <p className="form-note">{t("短文や日英混在の判定はここで変更できます。両方入力すると、AIに言い換えさせず確認へ進みます。")}</p><p className="form-note">{t("ManualはAI枠を使いません。AI枠は保存時に1枚分を使用し、教材の再試行では追加消費しません。")}</p></Disclosure>
           {input.trim()&&detectLanguage(input).ambiguous&&language==='auto'&&<p className="form-note">{t("短文や日英混在の場合は、上の補助項目で判定を変更できます。")}</p>}
           {error && <p id="phrase-error" className="form-error" role="alert">{t(error)}</p>}
-          <button className="button button-primary" disabled={loading} aria-busy={loading}><LoadingLabel busy={loading}>{loading ? t("準備中…") : t(registrationActionLabel(input,language,other))}</LoadingLabel></button>
+          <GlassButton primary type="submit" loading={loading}>{loading ? t("準備中…") : t(registrationActionLabel(input,language,other))}</GlassButton>
         </form>
       ) : step === 'confirm' ? (
         <form className="phrase-form" onSubmit={save} noValidate aria-busy={loading}>
@@ -154,20 +157,20 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue }: Props) {
           {fromEnglish&&english.trim()!==promptBasis&&<div><p className="form-note">{t("英文を編集しました。日本語設問も対応しているか確認してください。")}</p><button className="text-button" type="button" disabled={loading} onClick={()=>{void prepareJapanese(english.trim())}} aria-busy={loading}><LoadingLabel busy={loading}>{t("日本語設問を作り直す")}</LoadingLabel></button><label className="form-note"><input type="checkbox" checked={pairReviewed} onChange={e=>setPairReviewed(e.target.checked)} disabled={loading}/>{t("変更後の英文と日本語設問の対応を確認しました")}</label></div>}
           <Disclosure title={t("表現のポイント・詳細設定")}>{promptNote&&(!fromEnglish||english.trim()===promptBasis)&&<p className="form-note">{promptNote}</p>}          {options.length > 0 && <Disclosure title={t("別の英語表現を選ぶ（任意）")}><fieldset className="rating-group" disabled={loading}><legend>{t("覚えたい表現を選んでください")}</legend>{options.map((option, index) => <label className="rating-option expression-option" key={option.english}><input type="radio" name="expression" checked={selected === option.english} onChange={() => { setSelected(option.english); setEnglish(option.english); setError('') }} /><span><strong lang="en">{option.english}</strong><small>{index === 0 ? t("メイン表現 · ") : ''}{option.explanation}</small></span></label>)}</fieldset></Disclosure>}{context.trim()&&<div className="phrase-source"><h2>{t("会話の場面")}</h2><p>{context}</p></div>}<ExpressionInsight key={selected} value={selectedInsight(chosen,english)}/>{chosen&&<p>{chosen.explanation}</p>}<button className="button button-secondary" type="button" disabled={loading} onClick={customizeLearning}>{t("学び方を変更する")}</button></Disclosure>
           {error && <p className="form-error" role="alert">{t(error)}</p>}
-          <div className="actions"><button className="button button-primary" disabled={loading} aria-busy={loading}><LoadingLabel busy={loading}>{loading ? t("保存中…") : t("保存")}</LoadingLabel></button><button className="text-button" type="button" disabled={loading} onClick={() => { setError(''); setStep('input') }}>{t("入力内容を修正")}</button></div>
+          <div className="actions"><GlassButton primary type="submit" loading={loading}>{loading ? t("保存中…") : t("保存")}</GlassButton><button className="text-button" type="button" disabled={loading} onClick={() => { setError(''); setStep('input') }}>{t("入力内容を修正")}</button></div>
         </form>
       ) : step==='learning'&&choice?(
         <form className="phrase-form" onSubmit={save} noValidate aria-busy={loading}>
           <div className="phrase-source"><p>{japanese}</p><p lang="en">{english}</p></div>
           <p className="form-note">{t("通常は保存時にAIが分類と学習対象を決めます。ここでは自分で指定できます。追加のAI呼び出しはありません。")}</p><Disclosure title={t("学び方を編集する")}><LearningChoiceEditor value={choice} onChange={setChoice} disabled={loading}/></Disclosure>
           {error&&<p role="alert" className="form-error">{t(error)}</p>}
-          <button className="button button-primary" disabled={loading} aria-busy={loading}><LoadingLabel busy={loading}>{loading?t("保存中…"):t("この学び方で保存する")}</LoadingLabel></button>
+          <GlassButton primary type="submit" loading={loading}>{loading?t("保存中…"):t("この学び方で保存する")}</GlassButton>
           <button className="button button-secondary" type="button" disabled={loading} onClick={()=>{setStep('confirm');setChoice(null);setError('')}}>{t("英文を修正")}</button>
         </form>
       ) : saved && (
         <div className="phrase-form">
           <div className="phrase-source saved-phrase-summary"><h2>{t("保存したフレーズ")}</h2><p lang="en">{saved.english}</p><p>{saved.japanese}</p>{saved.materials&&<Disclosure title={t("表現のポイント・学習する構文")}><p>{saved.explanation}</p><p lang="en">{saved.materials.target_structure}</p></Disclosure>}</div>
-          <ExpressionInsight value={savedInsight(saved.materials?.expressionInsight,saved.english)}/><p className="form-note" role="status" aria-live="polite" aria-atomic="true">{t("フレーズを保存しました。")}{["pending","processing"].includes(saved.materialStatus??"")?t("練習問題を準備中です。元のフレーズはすぐに練習できます。"):""}</p>
+          <ContextHint id="generation"/><ExpressionInsight value={savedInsight(saved.materials?.expressionInsight,saved.english)}/><p className="form-note" role="status" aria-live="polite" aria-atomic="true">{t("フレーズを保存しました。")}{["pending","processing"].includes(saved.materialStatus??"")?t("練習問題を準備中です。元のフレーズはすぐに練習できます。"):""}</p>
           <div className="actions"><button className="button button-primary" onClick={() => onPractice(saved)}>{t("このフレーズを練習")}</button><button className="button button-secondary" onClick={() => { setInput('');setOther('');setLanguage('auto');setFromEnglish(false);setPromptBasis('');setPairReviewed(false);setPromptNote('');setJapanese(''); setContext(''); setEnglish(''); setOptions([]); setSelected(''); setSaved(null); setGenerationId(newId()); saveIds.current.clear(); cache.suggestions.clear(); cache.materials.clear();cache.japanese.clear(); setChoice(null);setError(''); setStep('input') }}>{t("続けて追加")}</button></div>
         </div>
       )}

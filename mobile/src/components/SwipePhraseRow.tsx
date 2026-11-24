@@ -1,3 +1,4 @@
+import {designTokens as tokens} from '../../../shared/designTokens';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,PanResponder,Platform,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {ReactNode} from 'react';
@@ -14,7 +15,7 @@ export function SwipePhraseRow({children,open,enabled,onOpen,onDelete,onSwipeSta
   targetValue.current=target;
   x.stopAnimation();
   if(current.current.reduceMotion)x.setValue(target);
-  else Animated.spring(x,{toValue:target,stiffness:280,damping:30,mass:0.7,overshootClamping:true,useNativeDriver:Platform.OS!=='web'}).start();
+  else Animated.spring(x,{toValue:target,...tokens.motion.swipeSpring,overshootClamping:true,useNativeDriver:Platform.OS!=='web'}).start();
  };
  const gesture=useMemo(()=>PanResponder.create({
   onMoveShouldSetPanResponder:(_,g)=>current.current.enabled&&g.numberActiveTouches===1&&horizontalIntent(g.dx,g.dy),

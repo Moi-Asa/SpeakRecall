@@ -182,3 +182,9 @@ function adaptivePlan(state:PracticeState,random:number):PracticePlan{
  const exercise=chooseDifferent(pool,state.exercise.id,random)??state.lesson.initial
  return {stage:kind==='original'?'recall':kind==='variation'?'fluency':'transfer',kind,exercise,variationCursor:pool.indexOf(exercise)}
 }
+/** Display only: how many questions this session will take if the rest go well. Mirrors adaptivePlan, which decides. */
+export function expectedQuestions(state:PracticeState):number{
+ const clean=state.attempts.every(attempt=>attempt.rating==='recalled')
+ const planned=state.lesson.manual?1:!clean?MAX_ATTEMPTS:state.mastery==='mastering'?1:2
+ return Math.max(planned,state.attempts.length+(state.phase==='complete'?0:1))
+}

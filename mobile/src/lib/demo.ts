@@ -1,9 +1,15 @@
 import {savePhrase,readPhrases,PHRASE_STORAGE_KEY} from '../../../shared/domain/phraseStorage.ts'
 import type {StoredPhrase,StorageAccess} from '../../../shared/domain/phraseStorage.ts'
-import type {PhraseSuggestion} from '../../../shared/domain/apiTypes.ts'
+import type {ExpressionSuggestions,PhraseSuggestion} from '../../../shared/domain/apiTypes.ts'
 export function memoryCards(cards:StoredPhrase[]=[]):StorageAccess{
  const values=new Map<string,string>([[PHRASE_STORAGE_KEY,JSON.stringify({version:1,phrases:cards})]])
  return {getItem:key=>values.get(key)??null,setItem:(key,value)=>{values.set(key,value)}}
+}
+/** A fixed sample so the AI flow can be tried without a network or AI request. */
+export const demoSuggestion:{japanese:string}&ExpressionSuggestions={
+ japanese:'思ったより簡単だった。',
+ main:{english:'It was easier than I expected.',explanation:'予想と実際を比べる、自然な言い方です。',insight:{keyExpression:'than I expected',coreImage:'予想していた程度と、実際の程度を比べる。',usageNote:'easier や better など、比べる言葉と一緒に使います。',example:null}},
+ alternatives:[{english:'It turned out to be easier than I thought.',explanation:'やってみて分かった、という結果が伝わります。',insight:null}],
 }
 export function demoCards(){
  const storage=memoryCards(),structure='Could you …, please?'

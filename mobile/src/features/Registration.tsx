@@ -1,12 +1,19 @@
+import {GlassButton} from '../components/GlassButton';
+import {AmbientResponse,MotionText} from '../components/MotionText';
+import {ContextHint} from '../components/ContextHint';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useRef, useState } from "react";
 import { Keyboard, ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
-import { registrationPlan,registrationActionLabel } from "../../../shared/domain/registrationLanguage";
+import { detectLanguage,registrationPlan,registrationActionLabel } from "../../../shared/domain/registrationLanguage";
 import type { InputLanguage } from "../../../shared/domain/registrationLanguage";
 import { selectedInsight } from "../../../shared/domain/expressionInsight";
 import type { ExpressionOption } from "../../../shared/domain/apiTypes";
 import { useLibrary } from "../lib/library";
+import { demoSuggestion } from "../lib/demo";
+import { spentQuota } from "../../../shared/aiQuota";
+import { QuotaNote } from "../components/QuotaNote";
+import { Segmented } from "../components/Segmented";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
 
 export default function Registration() {
@@ -17,7 +24,7 @@ export default function Registration() {
     [context, setContext] = useState(""),
     [jp, setJp] = useState(""),
     [en, setEn] = useState(""),
-    [manual, setManual] = useState(lib.demo),
+    [manual, setManual] = useState(false),
     [savedStatus, setSavedStatus] = useState(""),
     [stage, setStage] = useState<"input" | "confirm" | "saved">("input"),
     [options, setOptions] = useState<ExpressionOption[]>([]),
@@ -30,9 +37,14 @@ export default function Registration() {
     id = useRef(Crypto.randomUUID()),
     origin = useRef(""),
     fromEnglish = useRef(false);
+  // The demo shows the AI flow with one fixed sample; nothing is sent or generated.
+  const sample = lib.demo && !manual,
+    aiInput = sample ? demoSuggestion.japanese : input;
   const quota = lib.usage
     ? Math.max(0, lib.usage.limit - lib.usage.used)
     : null;
+  const spent = lib.demo || manual ? null : spentQuota(lib.usage),
+    offerManual = !!spent && stage === "input";
   async function run(name: string, task: () => Promise<void>) {
     if (operation.current) return;
     operation.current = true;
@@ -56,6 +68,18 @@ export default function Registration() {
     id.current = Crypto.randomUUID();
     setReviewed(false);
   }
+  // Keeps what was typed when AI creation is unavailable.
+  function useManual() {
+    const text = input.trim(),
+      english = (language === "auto" ? detectLanguage(text).language : language) === "en";
+    if (!jp && !en && text.length <= (english ? 2000 : 1000)) {
+      if (english) setEn(text);
+      else setJp(text);
+    }
+    setManual(true);
+    setError("");
+    changed();
+  }
   function reset() {
     setInput("");
     setJp("");
@@ -76,6 +100,15 @@ export default function Registration() {
               ? "デモでは英訳を生成しません。英語欄にも英文を入力してください。"
               : "手動登録ではEnglish欄にも英文を入力してください。",
           );
+        setStage("confirm");
+        return;
+      }
+      if (sample) {
+        fromEnglish.current = false;
+        setJp(demoSuggestion.japanese);
+        setEn(demoSuggestion.main.english);
+        setOptions([demoSuggestion.main, ...demoSuggestion.alternatives]);
+        setSelected(demoSuggestion.main);
         setStage("confirm");
         return;
       }
@@ -127,7 +160,7 @@ export default function Registration() {
         !reviewed
       )
         throw Error("変更した英語と日本語の対応を確認してください。");
-      if (manual)
+      if (manual || sample)
         await lib.create(
           {
             japanese,
@@ -157,11 +190,11 @@ export default function Registration() {
       <Text accessibilityRole="header" style={ui.title}>{t("フレーズ追加")}</Text>
       {stage === "saved" ? (
         <>
-          <Text style={ui.text}>{t("保存しました")}</Text>
+          <AmbientResponse signal={1}/><MotionText live><Text style={ui.text}>{t("保存しました")}</Text></MotionText><ContextHint id="generation" enabled={!manual&&!sample}/>
           <Text style={ui.text}>{jp}</Text>
           <Text style={ui.text}>{en}</Text>
           <Text style={ui.note}>
-            {manual
+            {manual || sample
               ? t("Reviewから声に出して練習できます。")
               : savedStatus === "failed"
                 ? t("フレーズは保存済みですが、教材を準備できませんでした。Phrasesから再試行できます。")
@@ -173,6 +206,23 @@ export default function Registration() {
         </>
       ) : (
         <>
+          {stage === "input" && (
+            <Segmented
+              label={t("登録方法")}
+              value={manual ? "manual" : "ai"}
+              options={[
+                { value: "ai", label: t("AIで作成") },
+                { value: "manual", label: t("手動で登録") },
+              ]}
+              disabled={!!busy}
+              onChange={(value) => {
+                setManual(value === "manual");
+                setError("");
+                changed();
+              }}
+            />
+          )}
+          {spent && <QuotaNote quota={spent} />}
           <ScrollView
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
@@ -189,9 +239,9 @@ export default function Registration() {
               <Field
                 label={t("覚えたいフレーズ · 日本語 / 英語")}
                 placeholder="結局行かなかった"
-                value={input}
+                value={aiInput}
                 maxLength={2000}
-                editable={!busy}
+                editable={!busy && !sample}
                 onChangeText={(value) => {
                   setInput(value);
                   changed();
@@ -225,6 +275,9 @@ export default function Registration() {
                 ) : null}
               </>
             )}
+            {sample && stage === "input" && (
+              <Text style={ui.note}>{t("デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。")}</Text>
+            )}
             {stage === "confirm" &&
               !manual &&
               fromEnglish.current &&
@@ -256,24 +309,27 @@ export default function Registration() {
             )}
           </ScrollView>
           <Notice message={t(error)} />
-          <Button
+          <GlassButton primary
             label={
-              stage === "input"
+              offerManual
+                ? t("手動で登録")
+                : stage === "input"
                 ? manual
                   ? t("日英ペアを確認")
-                  : t(registrationActionLabel(input,language))
-                : manual
+                  : t(registrationActionLabel(aiInput,language))
+                : manual || sample
                   ? t("保存する")
                   : t("保存して教材を準備")
             }
             loading={!!busy}
             disabled={
               !lib.canWrite ||
-              (!manual && quota === 0) ||
+              (!manual && quota === 0 && !offerManual) ||
               (manual && (!jp.trim() || !en.trim()))
             }
             onPress={() => {
-              void (stage === "input" ? prepare() : save());
+              if (offerManual) useManual();
+              else void (stage === "input" ? prepare() : save());
             }}
           />
           <View style={ui.row}>
@@ -281,7 +337,7 @@ export default function Registration() {
               label={
                 stage === "confirm" && options.length > 1
                   ? t("別の表現・登録設定")
-                  : t("登録方法・場面")
+                  : t("登録設定")
               }
               disabled={!!busy}
               onPress={() => setDetails(true)}
@@ -296,7 +352,7 @@ export default function Registration() {
           </View>
         </>
       )}
-      <Sheet
+      <Sheet dismissible={!busy}
         visible={details}
         title={t("登録設定")}
         onClose={() => setDetails(false)}
@@ -304,22 +360,21 @@ export default function Registration() {
         {!manual && (
           <>
             <Text style={ui.note}>{t("入力の言語")}</Text>
-            {(["auto", "ja", "en"] as const).map((value) => (
-              <Button
-                key={value}
-                quiet
-                label={
-                  { auto: t("自動判定"), ja: t("日本語"), en: t("英語") }[value] +
-                  (language === value ? " ✓" : "")
-                }
-                disabled={!!busy}
-                onPress={() => {
-                  setLanguage(value);
-                  setStage("input");
-                  changed();
-                }}
-              />
-            ))}
+            <Segmented
+              label={t("入力の言語")}
+              value={language}
+              options={[
+                { value: "auto", label: t("自動判定") },
+                { value: "ja", label: t("日本語") },
+                { value: "en", label: t("英語") },
+              ]}
+              disabled={!!busy}
+              onChange={(value) => {
+                setLanguage(value);
+                setStage("input");
+                changed();
+              }}
+            />
           </>
         )}
         <Text style={ui.note}>
@@ -329,30 +384,6 @@ export default function Registration() {
               ? t("AI利用枠を確認中")
               : `${quota} generations left`}
         </Text>
-        <Button
-          quiet
-          label={manual ? t("手動登録 ✓") : t("手動登録にする")}
-          disabled={!!busy}
-          onPress={() => {
-            setManual(true);
-            setStage("input");
-            changed();
-            setDetails(false);
-          }}
-        />
-        {!lib.demo && (
-          <Button
-            quiet
-            label={!manual ? t("AIで教材を作る ✓") : t("AIで教材を作る")}
-            disabled={!!busy}
-            onPress={() => {
-              setManual(false);
-              setStage("input");
-              changed();
-              setDetails(false);
-            }}
-          />
-        )}
         <Field
           label={t("使う場面（任意）")}
           value={context}

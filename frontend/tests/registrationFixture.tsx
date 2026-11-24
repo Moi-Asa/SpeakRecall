@@ -38,7 +38,7 @@ const storage={getItem:(key:string)=>values.get(key)??null,setItem:(key:string,v
 let failSave=new URLSearchParams(location.search).has('failSave')
 export function Fixture() {
   const [phrase,setPhrase]=useState<StoredPhrase>()
-  return <div className="app"><main className="main"><p className="form-note">ASA-53 モック検証 · 実API呼び出しなし</p>{phrase?<PracticeSession phrase={phrase} onHome={()=>setPhrase(undefined)}/>:<PhraseRegistration onSave={(draft,saveId)=>{calls.saveCalls++;const stored=savePhrase(storage,draft,saveId);calls.cards=readPhrases(storage).length;refresh();if(failSave){failSave=false;throw new Error('Mock lost save response')}return stored}} onHome={()=>{}} onPractice={setPhrase}/>}</main></div>
+  return <div className="app"><main className="main"><p className="form-note">ASA-53 モック検証 · 実API呼び出しなし</p>{phrase?<PracticeSession phrase={phrase} onHome={()=>setPhrase(undefined)}/>:<PhraseRegistration {...(new URLSearchParams(location.search).has('quota')?{aiAllowed:false,manualDefault:true,usage:{month:'2026-11-01',limit:30,used:30,api_calls:0,input_tokens:0,output_tokens:0}}:{})} onSave={(draft,saveId)=>{calls.saveCalls++;const stored=savePhrase(storage,draft,saveId);calls.cards=readPhrases(storage).length;refresh();if(failSave){failSave=false;throw new Error('Mock lost save response')}return stored}} onHome={()=>{}} onPractice={setPhrase}/>}</main></div>
 }
 createRoot(document.getElementById('root')!).render(<Fixture />)
 
