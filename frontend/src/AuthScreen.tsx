@@ -2,8 +2,10 @@ import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {useState} from 'react'
 import type {FormEvent} from 'react'
 import {supabase,oauthReturnMessage} from './auth'
-import {googleLogin} from './authSession'
+import {appleLogin,googleLogin} from './authSession'
 const inviteOnly=import.meta.env.PROD||import.meta.env.VITE_INVITE_ONLY==='true'
+// Hidden until the Apple web credentials are set up in Supabase.
+const appleReady=import.meta.env.VITE_APPLE_LOGIN==='true'
 export default function AuthScreen(){
  useUiLanguage();
  const [signup,setSignup]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(oauthReturnMessage)
@@ -12,6 +14,12 @@ export default function AuthScreen(){
   setBusy(true);setMessage('')
   try{await googleLogin(supabase.auth,window.location.origin)}
   catch(error){setMessage(error instanceof Error?error.message:'Googleログインを開始できませんでした。');setBusy(false)}
+ }
+ async function apple(){
+  if(!supabase||busy)return
+  setBusy(true);setMessage('')
+  try{await appleLogin(supabase.auth,window.location.origin)}
+  catch(error){setMessage(error instanceof Error?error.message:'Appleログインを開始できませんでした。');setBusy(false)}
  }
  async function submit(event:FormEvent){
   event.preventDefault();if(!supabase||busy)return;setBusy(true);setMessage('')
@@ -31,9 +39,9 @@ export default function AuthScreen(){
     <li>{t("フレーズを登録")}</li><li>{t("声に出して復習")}</li><li>{t("別の場面で練習")}</li>
    </ol>
   </div>
-  {inviteOnly&&<p className="auth-invite form-note" id="auth-invite">{t("現在は招待制のα版です。Google・メールのどちらも、招待されたメールアドレスでログインしてください。一般向けの新規登録は受け付けていません。")}</p>}
+  {inviteOnly&&<p className="auth-invite form-note" id="auth-invite">{t("現在は招待制のα版です。どの方法でも、招待されたメールアドレスでログインしてください。一般向けの新規登録は受け付けていません。")}</p>}
   <h2 className="auth-login-title">{t(signup?'アカウントを作成':'ログインして始める')}</h2>
-  <div className="actions"><button type="button" className="button button-primary" disabled={busy} aria-describedby={inviteOnly?'auth-invite':undefined} onClick={()=>{void google()}}>{t("Googleでログイン")}</button></div>
+  <div className="actions"><button type="button" className="button button-primary" disabled={busy} aria-describedby={inviteOnly?'auth-invite':undefined} onClick={()=>{void google()}}>{t("Googleでログイン")}</button>{appleReady&&<button type="button" className="button button-primary" disabled={busy} aria-describedby={inviteOnly?'auth-invite':undefined} onClick={()=>{void apple()}}>{t("Appleでサインイン")}</button>}</div>
   <p className="form-note auth-divider">{t("またはメールでログイン")}</p>
   <form className="phrase-form" onSubmit={submit} aria-describedby={inviteOnly?'auth-invite':undefined}>
    <div className="field"><label htmlFor="auth-email">{t("メールアドレス")}</label><input id="auth-email" type="email" autoComplete="email" value={email} required onChange={e=>setEmail(e.target.value)} disabled={busy}/></div>

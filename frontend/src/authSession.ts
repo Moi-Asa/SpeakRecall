@@ -6,9 +6,9 @@ export function oauthCallbackMessage(url:string):string{
  const query=new URLSearchParams(parsed.search),hash=new URLSearchParams(parsed.hash.slice(1))
  const code=query.get('error_code')??hash.get('error_code')??query.get('error')??hash.get('error')
  if(!code)return ''
- if(['signup_disabled','user_not_found'].includes(code))return 'このGoogleアカウントの登録・招待を確認できませんでした。招待済みのアカウントでログインしてください。'
- if(code==='access_denied')return 'Googleログインがキャンセルされたか、認証を許可されませんでした。もう一度お試しください。'
- return 'Google認証を完了できませんでした。戻り先URLとアカウントの設定を確認して、もう一度ログインしてください。'
+ if(['signup_disabled','user_not_found'].includes(code))return 'このアカウントの登録・招待を確認できませんでした。招待済みのメールアドレスでログインしてください。'
+ if(code==='access_denied')return 'ログインがキャンセルされたか、認証を許可されませんでした。もう一度お試しください。'
+ return '認証を完了できませんでした。戻り先URLとアカウントの設定を確認して、もう一度ログインしてください。'
 }
 
 export async function googleLogin(auth:Pick<Auth,'signInWithOAuth'>,origin:string){
@@ -16,6 +16,13 @@ export async function googleLogin(auth:Pick<Auth,'signInWithOAuth'>,origin:strin
   const {error}=await auth.signInWithOAuth({provider:'google',options:{redirectTo:origin,queryParams:{prompt:'select_account'}}})
   if(error)throw new Error()
  }catch{throw new Error('Googleログインを開始できませんでした。接続とGoogle認証の設定を確認して、もう一度お試しください。')}
+}
+
+export async function appleLogin(auth:Pick<Auth,'signInWithOAuth'>,origin:string){
+ try{
+  const {error}=await auth.signInWithOAuth({provider:'apple',options:{redirectTo:origin,scopes:'email'}})
+  if(error)throw new Error()
+ }catch{throw new Error('Appleログインを開始できませんでした。接続とApple認証の設定を確認して、もう一度お試しください。')}
 }
 
 export function watchSession(auth:Pick<Auth,'getSession'|'onAuthStateChange'>,onUser:(id:string|null)=>void,onError:()=>void){

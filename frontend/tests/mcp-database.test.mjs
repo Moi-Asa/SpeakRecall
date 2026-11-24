@@ -247,3 +247,44 @@ test('worker completion attaches applications/conversations without changing the
  assert.equal(card.material_status,'ready');assert.equal(card.english,materials.english)
  assert.equal(card.materials.variations.length,5);assert.equal(card.materials.conversations.length,2)
 })
+// Keep last: it applies the Claude migration to the shared database.
+test('Claude grants stay separate from ChatGPT, keep old grants and mark the import source',async()=>{
+ await db.exec('reset role')
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261114_mcp_materials.sql',import.meta.url),'utf8'))
+ await db.exec('set role service_role')
+ const old=await grant(a,'1'.repeat(64),'2'.repeat(64))
+ await db.exec('reset role')
+ const migration=await readFile(new URL('../../supabase/migrations/20261124_claude_connector.sql',import.meta.url),'utf8')
+ await db.exec(migration);await db.exec(migration)
+ await db.exec('set role service_role')
+ assert.equal((await save(old,{english:'Old grant still saves.',japanese:'既存の接続で保存できる。'})).status,'saved')
+ const begin=async client=>{const id=randomUUID();assert.equal((await rpc('begin_client',[id,challenge,'state',resource,client])).status,'pending');return id}
+ const id=await begin('claude')
+ assert.deepEqual(await rpc('details',[id]),{status:'pending',client:'claude'})
+ assert.deepEqual(await rpc('decide',[id,a,true,'3'.repeat(64)]),{status:'approved',state:'state',client:'claude'})
+ assert.deepEqual(await rpc('details',[id]),{status:'expired'})
+ // ChatGPT cannot redeem Claude's code, and the failed attempt does not consume it.
+ assert.equal((await rpc('exchange',['3'.repeat(64),challenge,resource,'4'.repeat(64)])).status,'invalid_grant')
+ assert.equal((await rpc('exchange_client',['3'.repeat(64),challenge,resource,'4'.repeat(64),null])).status,'invalid_grant')
+ assert.equal((await rpc('exchange_client',['3'.repeat(64),challenge,resource,'4'.repeat(64),'claude'])).status,'issued')
+ assert.equal((await rpc('exchange_client',['3'.repeat(64),challenge,resource,'5'.repeat(64),'claude'])).status,'invalid_grant')
+ const chat=randomUUID();await rpc('begin',[chat,challenge,'state',resource])
+ assert.equal((await rpc('decide',[chat,a,true,'6'.repeat(64)])).client,'chatgpt')
+ assert.equal((await rpc('exchange_client',['6'.repeat(64),challenge,resource,'7'.repeat(64),'claude'])).status,'invalid_grant')
+ assert.equal((await rpc('exchange',['6'.repeat(64),challenge,resource,'7'.repeat(64)])).status,'issued')
+ await assert.rejects(rpc('begin_client',[randomUUID(),challenge,'state',resource,'other']))
+ const result=await save('4'.repeat(64),{english:'Saved from Claude.',japanese:'Claudeから保存した。'})
+ assert.equal(result.status,'saved');assert.equal(result.generation_status,'pending')
+ const sources=(await db.query('select english,import_source,source from public.cards order by english')).rows
+ assert.deepEqual(sources,[{english:'Old grant still saves.',import_source:'chatgpt',source:'ai'},{english:'Saved from Claude.',import_source:'claude',source:'ai'}])
+ // The same phrase from another client is still a duplicate, so it is charged once.
+ assert.equal((await save('7'.repeat(64),{english:'Saved from Claude.',japanese:'Claudeから保存した。'})).status,'duplicate')
+ await rpc('revoke',[a])
+ for(const token of ['2','4','7'])assert.equal((await save(token.repeat(64),{english:'After revoke.',japanese:'解除後。'})).status,'unauthorized')
+ for(const role of ['anon','authenticated']){
+  await db.exec('reset role;set role '+role)
+  await assert.rejects(rpc('begin_client',[randomUUID(),challenge,'state',resource,'claude']),/permission denied/)
+  await assert.rejects(rpc('exchange_client',['8'.repeat(64),challenge,resource,'9'.repeat(64),'claude']),/permission denied/)
+ }
+ await db.exec('reset role;set role service_role')
+})

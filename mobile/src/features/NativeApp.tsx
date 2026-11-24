@@ -15,6 +15,7 @@ import { useSession } from "../lib/session";
 import { useLibrary } from "../lib/library";
 import { configReady, isExpoGo, supabase } from "../lib/supabase";
 import { googleLogin } from "../lib/googleLogin";
+import { AppleLoginButton } from "../components/AppleLoginButton";
 import {
   masteryCounts,
   localLearningStats,
@@ -152,9 +153,10 @@ export default function NativeApp({ children }: { children: ReactNode }) {
                 void run(googleLogin);
               }}
             />
+            <AppleLoginButton disabled={busy} onPress={(task) => void run(task)} />
             {(isExpoGo || Platform.OS === "web") && (
               <Text style={ui.note}>
-                {t("Googleログインは開発ビルドまたはTestFlight配布版で利用します。今はデモで学習画面を試せます。")}</Text>
+                {t("ログインは開発ビルドまたはTestFlight配布版で利用します。今はデモで学習画面を試せます。")}</Text>
             )}
             <Button
               quiet

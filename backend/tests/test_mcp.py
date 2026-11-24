@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from app.cloud import CloudUser, SupabaseGateway
 from app.main import create_app
-from app.mcp import CLIENT, CALLBACK, SCOPE, challenge, digest
+from app.mcp import CLIENT, CALLBACK, CLAUDE_CLIENT, CLAUDE_CALLBACK, SCOPE, challenge, digest
 from app.phrases import failure
 from tests.test_cloud import config
 
@@ -33,6 +33,7 @@ def authorization(**changes):
 @pytest.fixture
 def gateway(monkeypatch):
     calls = []
+    started = {}
     async def user(self, request):
         if request.headers.get('Authorization') != 'Bearer own-supabase-session':
             raise failure(401, 'sign_in_required', 'Login required')
@@ -43,10 +44,14 @@ def gateway(monkeypatch):
         assert user is None  # MCP's opaque credential is NEVER a Supabase JWT.
         calls.append((name, body))
         action = name.removeprefix('speakrecall_mcp_')
-        if action == 'begin': return {'status': 'pending', 'id': body['p_id']}
-        if action == 'details': return {'status': 'pending'}
-        if action == 'decide': return {'status': 'approved' if body['p_approve'] else 'denied', 'state': 'client-state'}
-        if action == 'exchange': return {'status': 'issued'}
+        if action in ('begin', 'begin_client'):
+            started[body['p_id']] = body.get('p_client')
+            return {'status': 'pending', 'id': body['p_id']}
+        # A database without the Claude migration returns no client.
+        client = {'client': started[body['p_id']]} if action in ('details', 'decide') and started.get(body['p_id']) else {}
+        if action == 'details': return {'status': 'pending', **client}
+        if action == 'decide': return {'status': 'approved' if body['p_approve'] else 'denied', 'state': 'client-state', **client}
+        if action in ('exchange', 'exchange_client'): return {'status': 'issued'}
         if action == 'owner': return {'user_id': OWNER}
         if action == 'save': return {'status': 'saved', 'card_id': CARD}
         return {}
@@ -164,3 +169,67 @@ def test_opaque_mcp_token_cannot_use_general_card_api(monkeypatch):
     original = httpx.AsyncClient
     monkeypatch.setattr(httpx,'AsyncClient',lambda **kw: original(transport=httpx.MockTransport(lambda request: httpx.Response(401)),**kw))
     assert client().get('/api/v1/cards',headers=headers()).status_code == 401
+
+def claude(**changes):
+    return authorization(client_id=CLAUDE_CLIENT, redirect_uri=CLAUDE_CALLBACK, **changes)
+
+
+@pytest.mark.parametrize('omitted', [(), ('resource',), ('scope',), ('resource', 'scope')])
+def test_claude_flow_returns_only_to_claude_and_binds_the_code(gateway, omitted):
+    c = client()
+    params = {k: v for k, v in claude().items() if k not in omitted}
+    r = c.get('/oauth/authorize', params=params, follow_redirects=False)
+    assert r.status_code == 303
+    request_id = r.headers['location'].split('=')[-1]
+    name, body = gateway[-1]
+    assert name == 'speakrecall_mcp_begin_client'
+    assert body['p_client'] == 'claude' and body['p_resource'] == RESOURCE
+    own = {'Authorization': 'Bearer own-supabase-session'}
+    details = c.get(f'/api/v1/mcp/consent/{request_id}', headers=own).json()
+    assert details['client_name'] == 'Claude' and details['redirect_uri'] == CLAUDE_CALLBACK
+    redirect = c.post('/api/v1/mcp/consent', headers=own, json={'request_id': request_id, 'approve': True}).json()['redirect_url']
+    assert redirect.startswith(CLAUDE_CALLBACK + '?')
+    data = {'grant_type': 'authorization_code', 'client_id': CLAUDE_CLIENT, 'redirect_uri': CLAUDE_CALLBACK,
+            'code': parse_qs(urlparse(redirect).query)['code'][0], 'code_verifier': 'v'*43}
+    if 'resource' not in omitted:
+        data['resource'] = RESOURCE
+    token = c.post('/oauth/token', data=data)
+    assert token.status_code == 200 and token.json()['scope'] == SCOPE
+    name, body = gateway[-1]
+    assert name == 'speakrecall_mcp_exchange_client' and body['p_client'] == 'claude'
+
+
+@pytest.mark.parametrize('change', [
+    {'redirect_uri': CALLBACK}, {'redirect_uri': CLAUDE_CALLBACK + '/x'}, {'redirect_uri': 'http://localhost:3118/callback'},
+    {'resource': 'https://evil.example/mcp'}, {'scope': 'openid'}, {'code_challenge_method': 'plain'}, {'state': ''},
+])
+def test_claude_authorization_rejects_other_callbacks_and_targets(gateway, change):
+    r = client().get('/oauth/authorize', params={**claude(), **change}, follow_redirects=False)
+    assert r.status_code == 400 and 'location' not in r.headers
+    assert gateway == []
+
+
+def test_chatgpt_client_cannot_use_claudes_callback(gateway):
+    c = client()
+    assert c.get('/oauth/authorize', params=authorization(redirect_uri=CLAUDE_CALLBACK), follow_redirects=False).status_code == 400
+    data = {'grant_type': 'authorization_code', 'client_id': CLIENT, 'redirect_uri': CLAUDE_CALLBACK,
+            'resource': RESOURCE, 'code': 'c'*43, 'code_verifier': 'v'*43}
+    assert c.post('/oauth/token', data=data).json() == {'error': 'invalid_grant'}
+    assert gateway == []
+
+
+def test_repeated_resource_and_unknown_stored_client_are_rejected(gateway, monkeypatch):
+    c = client()
+    assert c.get('/oauth/authorize', params=[*claude().items(), ('resource', RESOURCE)], follow_redirects=False).status_code == 400
+    async def rpc(self, name, body, user=None):
+        return {'status': 'pending', 'client': 'unknown'}
+    monkeypatch.setattr(SupabaseGateway, 'rpc', rpc)
+    r = c.get(f'/api/v1/mcp/consent/{uuid4()}', headers={'Authorization': 'Bearer own-supabase-session'})
+    assert r.status_code == 503
+
+
+def test_claude_origin_is_allowed_but_still_needs_the_token(gateway):
+    c = client()
+    call = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}
+    assert c.post('/mcp', headers={**headers(), 'Origin': 'https://claude.ai'}, json=call).status_code == 200
+    assert c.post('/mcp', headers={'Origin': 'https://claude.ai'}, json=call).status_code == 401
