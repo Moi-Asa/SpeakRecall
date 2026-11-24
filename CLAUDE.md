@@ -31,10 +31,10 @@ node scripts/check.mjs backend        # backend / web / mobile を選べる
 
 ## 変えると影響が大きい仕様
 
-- 出題は1フレーズ最大3問。評価は「まだ／言えた」の2択。AI評価だけで履歴や習熟度を更新しない。
+- 出題は1フレーズ最大4問、「言えた」が2回続いたら終了（習得済みは最初の1問で言えたら終了）。評価は「まだ／言えた」の2択。AI評価だけで履歴や習熟度を更新しない。
 - 復習間隔は 1→3→7日、失敗で1日。習熟度は learning → practicing → mastering。
 - 習熟度と間隔の規則は `shared/domain/mastery.ts`・`reviewSchedule.ts` と、SQLの
-  `speakrecall_attempts_v3`（`supabase/migrations/20261109_asa65.sql`）の両方にある。片方だけ変えない。
+  `speakrecall_attempts_v3`（`supabase/migrations/20261125_four_questions.sql`）の両方にある。片方だけ変えない。
 - 表現の一致判定も `shared/domain/targetMatching.ts` と `backend/app/target_matching.py` の2か所にある。
 - 日付の区切りは日本時間。
 - 保存はUUIDで冪等。再送・二重タップ・アカウント切替中の応答を考慮した処理を外さない。

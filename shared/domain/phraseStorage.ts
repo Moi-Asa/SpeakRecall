@@ -9,6 +9,7 @@ import type {PracticeType} from './practiceTypes'
 import {hasValidLearningReferences} from './variationValidation.ts'
 import type {PhraseSuggestion} from './apiTypes.ts'
 import {newId} from './ids.ts'
+import {MAX_ATTEMPTS} from './practiceModel.ts'
 import {nextReview} from './reviewSchedule.ts'
 
 export type PhraseDraft={japanese:string;context:string;english:string;explanation:string;materials:PhraseSuggestion|null;source?:'manual'|'ai'}
@@ -72,7 +73,7 @@ export function saveLocalAttempts(storage:StorageAccess,id:string,attempts:Saved
  const sid=attempts[0]?.session_id
  const priorSession=sid?original.reviewSessions?.[sid]:undefined
  if(binary){
-  if(!sid||attempts.length<1||attempts.length>3||new Set(attempts.map(a=>a.event_id)).size!==attempts.length||attempts.some(a=>a.session_id!==sid||typeof a.is_recalled!=='boolean'||a.self_rating!==(a.is_recalled?'recalled':'not_yet')))throw new Error('Invalid binary session')
+  if(!sid||attempts.length<1||attempts.length>MAX_ATTEMPTS||new Set(attempts.map(a=>a.event_id)).size!==attempts.length||attempts.some(a=>a.session_id!==sid||typeof a.is_recalled!=='boolean'||a.self_rating!==(a.is_recalled?'recalled':'not_yet')))throw new Error('Invalid binary session')
   if(priorSession&&priorSession.scheduled!==schedule)throw new Error('Conflicting session')
  }
  const previous=new Map((original.attempts??[]).map(item=>[item.event_id,item]))

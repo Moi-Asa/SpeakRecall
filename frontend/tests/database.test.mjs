@@ -15,7 +15,8 @@ before(async()=>{
  await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa57.sql',import.meta.url),'utf8')).trimStart())
  await db.exec((await readFile(new URL('../../supabase/migrations/20261105_asa60.sql',import.meta.url),'utf8')).trimStart())
  await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa65.sql',import.meta.url),'utf8'))
- await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa66.sql',import.meta.url),'utf8'))
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa66.sql',import.meta.url),'utf8'))
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261125_four_questions.sql',import.meta.url),'utf8'))
 })
 beforeEach(async()=>{await db.exec('reset role;update public.alpha_config set private_enabled=false;update public.profiles set alpha_access=false;truncate public.deletion_requests,public.cards,public.review_history,public.ai_requests,public.ai_jobs,public.ai_usage cascade')})
 after(async()=>{await db.close()})
@@ -275,12 +276,24 @@ test('ASA65 aggregate includes earlier misses and requires complete session snap
  assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
  await assert.rejects(binarySave([binaryAttempt(true,sid)],true,true),/event_conflict/)
 })
-test('ASA65 malformed flags, duplicate ids, >3 questions and non-owned metadata are rejected',async()=>{
+test('ASA65 malformed flags, duplicate ids, >4 questions and non-owned metadata are rejected',async()=>{
  await binaryCard()
- for(const rows of [[{...binaryAttempt(),is_recalled:false}],[binaryAttempt(),binaryAttempt()],[0,1,2,3].map(i=>binaryAttempt(true,binarySid,i)),[{...binaryAttempt(),reference:'Forged'}]])await assert.rejects(binarySave(rows),/invalid_attempts|invalid_question/)
+ for(const rows of [[{...binaryAttempt(),is_recalled:false}],[binaryAttempt(),binaryAttempt()],[0,1,2,3,4].map(i=>binaryAttempt(true,binarySid,i)),[{...binaryAttempt(),reference:'Forged'}]])await assert.rejects(binarySave(rows),/invalid_attempts|invalid_question/)
  assert.equal((await db.query('select count(*)::int n from public.practice_attempts')).rows[0].n,0)
  await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261109_asa65.sql',import.meta.url),'utf8'))
  await asUser(a);assert.equal((await db.query('select mastery_level from public.cards')).rows[0].mastery_level,'learning')
+})
+
+test('four questions are saved one by one, scheduled once, and the migration can be applied twice',async()=>{
+ // Earlier tests replay the older migration, so start from the current one.
+ await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261125_four_questions.sql',import.meta.url),'utf8'))
+ await binaryCard();const rows=[false,false,true,true].map((ok,i)=>binaryAttempt(ok,binarySid,i))
+ for(let n=1;n<=4;n++)await binarySave(rows.slice(0,n),n===4)
+ await binarySave(rows)
+ assert.equal((await db.query('select count(*)::int n from public.practice_attempts')).rows[0].n,4)
+ assert.deepEqual((await db.query('select rating from public.review_history')).rows,[{rating:'not_yet'}])
+ await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261125_four_questions.sql',import.meta.url),'utf8'))
+ await asUser(a);await binarySave(rows);assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
 })
 
 const queuePayload={japanese:'何とか終わった',english:'I managed to finish it.',context:''}

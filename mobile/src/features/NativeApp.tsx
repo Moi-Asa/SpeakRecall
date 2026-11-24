@@ -30,6 +30,7 @@ import {
   colors, LoadingState, space,
 } from "../components/ui";
 import type { ReactNode } from "react";
+import { CelebrationLayer } from "../components/Celebration";
 import { ControlIcon } from "../components/ControlIcon";
 import { LearningRing } from "../components/LearningRing";
 
@@ -257,7 +258,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           onClose={() => setPanel("")}
         >
           <Text style={ui.text}>
-            {t("Add Phraseで日本語と英語を保存します。Reviewでは問題を見て声に出し、答えを確認して「まだ」「言えた」を選びます。1フレーズ最大3問です。")}</Text>
+            {t("Add Phraseで日本語と英語を保存します。Reviewでは問題を見て声に出し、答えを確認して「まだ」「言えた」を選びます。1フレーズ最大4問です。")}</Text>
           <Text style={ui.text}>
             {t("Phrasesでは検索・個別練習・編集・削除と学習履歴の確認ができます。")}</Text>
           {lib.demo && (
@@ -314,6 +315,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             {t("最長")}{stats.longest_streak} {t("日 · 学習した日")}{stats.active_days} {t("日")}</Text>
         </Sheet>
       </View>
+      <CelebrationLayer/>
     </SafeAreaView>
   );
 }

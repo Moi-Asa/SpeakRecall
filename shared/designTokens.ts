@@ -7,8 +7,8 @@ export const designTokens = {
     error: '#ffb4ac', errorSurface: '#261719', active: '#ff7357',
     perfect: '#4ade80', good: '#facc15', bad: '#f87171',
   },
-  /** Fireworks on the finished review only. Never used for state or text. */
-  celebration: ['#ffd166', '#ff7357', '#ff8ac4', '#b69cff'],
+  /** Light on the finished review only. Never used for state or text. */
+  celebration: ['#ffd166', '#ff7357', '#ff8ac4', '#b69cff', '#6ec3ff'],
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
   radius: { small: 8, input: 12, card: 16, sheet: 24, pill: 999 },
   type: {
@@ -21,7 +21,7 @@ export const designTokens = {
     prompt: { fontSize: 34, lineHeight: 46 },
   },
   control: { minimum: 44, height: 48, icon: 21, largeIcon: 32 },
-  motion: { enter: 220, wipe: 420, bloom: 1300, confetti: 3200, ambient: 650, press: 140, dock: 380, morph: 420, swipe: 300, stretchOut: 80, stretchBack: 140, easing: "cubic-bezier(.2,.8,.2,1)", dockSpring: {stiffness:340,damping:29,mass:0.7}, swipeSpring: {stiffness:430,damping:34,mass:0.7}, offset: 6, pressScale: 0.98, spring: { stiffness: 280, damping: 30, mass: 0.7 }, sheetThreshold: 72 },
+  motion: { enter: 220, wipe: 420, bloom: 2600, halo: 7000, edge: 3600, ambient: 650, press: 140, dock: 380, morph: 420, swipe: 300, stretchOut: 80, stretchBack: 140, easing: "cubic-bezier(.2,.8,.2,1)", dockSpring: {stiffness:340,damping:29,mass:0.7}, swipeSpring: {stiffness:430,damping:34,mass:0.7}, offset: 6, pressScale: 0.98, spring: { stiffness: 280, damping: 30, mass: 0.7 }, sheetThreshold: 72 },
   glass: { fill: '#1b1b1e', border: '#4a4a50', highlight: '#ffffff12', blur: 12, shadow: '#00000055' },
   layer: { dock: 20, sheet: 100 },
   safeArea: { dockGap: 10, sheetGap: 12 },

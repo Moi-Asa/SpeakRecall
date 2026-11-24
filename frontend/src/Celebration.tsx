@@ -1,14 +1,19 @@
 import type {CSSProperties} from 'react'
-import {papers,paperTimes,sparks} from '../../shared/celebration'
+import {glints,ring,spectrum,waves} from '../../shared/celebration'
 import {designTokens} from '../../shared/designTokens'
 const vars=(value:Record<string,string|number>)=>value as CSSProperties
-/** A firework that opens once, then stays still. `burst` also throws paper. */
+const {bloom,halo,edge}=designTokens.motion,[,,pink,lilac]=designTokens.celebration
+const during=(start:number,end:number)=>({animationDelay:`${start*bloom}ms`,animationDuration:`${(end-start)*bloom}ms`})
+/** A ring of light that ignites once and comes to rest. `burst` adds waves, sparks and light along the screen edge. */
 export default function Celebration({burst}:{burst:boolean}){
- return <div className="celebration" aria-hidden="true">
-  {burst&&<div className="celebration-papers">{papers.map((piece,index)=><i key={index} className="celebration-paper" style={vars({width:piece.width,height:piece.height,background:piece.color,animationDuration:`${designTokens.motion.confetti}ms`,'--turn':`${piece.turn}deg`,'--flip':`${piece.flip}deg`,...Object.fromEntries(paperTimes.flatMap((_,step)=>[[`--x${step}`,`${piece.x[step]}px`],[`--y${step}`,`${piece.y[step]}px`]]))})}/>)}</div>}
-  <svg viewBox="-.5 -.5 1 1">
-   {sparks.map((spark,index)=><g key={index} transform={`rotate(${spark.angle})`}><rect className="celebration-spark" x={-spark.width/2} y={-spark.to-spark.length/2} width={spark.width} height={spark.length} rx={spark.width/2} fill={spark.color} style={vars({'--from':`${spark.to-spark.from}px`,animationDelay:`${spark.start*designTokens.motion.bloom}ms`,animationDuration:`${(spark.end-spark.start)*designTokens.motion.bloom}ms`})}/></g>)}
-   <path className="celebration-check" d="M-.075 .005L-.025 .055L.078 -.05"/>
-  </svg>
- </div>
+ const light=vars({'--spectrum':spectrum().join(),'--flash':`${pink}aa,${lilac}33,${lilac}00`,'--bloom':`${bloom}ms`,'--halo':`${halo}ms`,'--edge':`${edge}ms`})
+ return <>{burst&&<div className="celebration-edge" aria-hidden="true" style={light}><i/><i/></div>}<div className="celebration" aria-hidden="true" style={light}>
+  {burst&&<div className="celebration-flight">
+   {waves.map((wave,index)=><i key={index} className="celebration-wave" style={vars({inset:`${(1-ring.diameter)*50}%`,borderColor:designTokens.celebration[index+1],'--to':wave.to,...during(wave.start,wave.end)})}/>)}
+   {glints.map((glint,index)=><i key={index} className="celebration-glint" style={vars({width:`${glint.size*100}cqw`,height:`${glint.size*glint.length*100}cqw`,background:glint.color,'--angle':`${glint.angle}deg`,'--twist':`${glint.twist}deg`,'--from':`${-glint.from*100}cqw`,'--to':`${-glint.to*100}cqw`,...during(glint.start,glint.end)})}/>)}
+  </div>}
+  <i className="celebration-flash"/>
+  <div className="celebration-ring"><div>{ring.layers.map(layer=><i key={layer.width} style={vars({inset:`${(1-ring.diameter-layer.width)*50}%`,opacity:layer.opacity,filter:`blur(${layer.blur*100}cqw)`,'--line':`${layer.width*100}cqw`})}/>)}</div></div>
+  <svg viewBox="-.5 -.5 1 1"><path className="celebration-check" d="M-.085 .005L-.028 .062L.088 -.057"/></svg>
+ </div></>
 }

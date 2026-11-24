@@ -1,7 +1,7 @@
 import {ContextHint} from '../components/ContextHint';
 import {SymbolView} from 'expo-symbols';
 import {AnswerCover,AnswerReveal} from '../components/AnswerCover';
-import {Celebration,CelebrationPaper} from '../components/Celebration';
+import {Celebration} from '../components/Celebration';
 import {PracticeProgress} from '../components/PracticeProgress';
 import {MotionText,AmbientResponse} from '../components/MotionText';
 import {ReviewRating} from '../components/ReviewRating';
@@ -327,9 +327,8 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   if (!card && library.cards.length)
     return (
       <View style={ui.page}>
-        {finished.current.size>0&&<CelebrationPaper wide={viewport.width>viewport.height}/>}
         <ScrollView style={ui.fill} contentContainerStyle={[styles.done,viewport.width>viewport.height&&styles.doneWide]}>
-          <Celebration size={Math.min(viewport.width-40,viewport.width>viewport.height?Math.max(96,viewport.height-270):viewport.height*.42,360)}/>
+          <Celebration size={Math.min(viewport.width-40,viewport.width>viewport.height?Math.max(96,viewport.height-270):viewport.height*.42,360)} burst={finished.current.size>0}/>
           <View style={styles.doneText}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.doneTitle}>All done!</Text>
             <Text style={[ui.text,styles.doneNote]}>{t("今日の復習は完了です。")}</Text>

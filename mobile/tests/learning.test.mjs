@@ -12,10 +12,10 @@ test('demo includes five usable applications, two conversations, and an isolated
  const cards=demoCards(),lesson=createLesson(cards[0]);assert.equal(cards.length,2);assert.equal(lesson.manual,false);assert.equal(lesson.variations.length,5);assert.equal(lesson.conversations.length,2);assert.equal(createLesson(cards[1]).manual,true)
  const memory=memoryCards(cards);savePhrase(memory,{japanese:'こんにちは',english:'Hello.',context:'',explanation:'',materials:null,source:'manual'},'new-demo-card');assert.equal(readPhrases(memory).length,3);assert.equal(demoCards().length,2)
 })
-test('native review uses the same maximum three questions and two-success finish',()=>{
+test('native review uses the same maximum four questions and two-success finish',()=>{
  const card=demoCards()[0];let state=createInitialState('flashcard',card,true)
  state=answer(state,'recalled');assert.notEqual(state.phase,'complete');state=answer(state,'recalled');assert.equal(state.phase,'complete');assert.equal(state.attempts.length,2)
- state=createInitialState('flashcard',card,true);for(let i=0;i<MAX_ATTEMPTS;i++)state=answer(state,'not_yet');assert.equal(MAX_ATTEMPTS,3);assert.equal(state.phase,'complete');assert.equal(state.attempts.length,3)
+ state=createInitialState('flashcard',card,true);for(let i=0;i<MAX_ATTEMPTS;i++)state=answer(state,'not_yet');assert.equal(MAX_ATTEMPTS,4);assert.equal(state.phase,'complete');assert.equal(state.attempts.length,4)
 })
 test('resume produces identical event IDs, timestamps, metadata and an idempotent completed session',()=>{
  const card=demoCards()[0],memory=memoryCards([card]),checkpoints=memoryCards();let state=answer(createInitialState('flashcard',card,true),'recalled')

@@ -54,10 +54,10 @@ test('manual switching resets Show answer, retains category, consumes no attempt
   }
  }
 })
-for(const sequence of [['good','good'],['again','hard','again'],['good','hard','good'],['hard','hard','hard']])test(`completion: ${sequence.join('→')}`,()=>{
+for(const sequence of [['good','good'],['good','hard','good','good'],['again','hard','again','hard'],['good','hard','good','again'],['hard','hard','hard','hard']])test(`completion: ${sequence.join('→')}`,()=>{
  let state=createInitialState('flashcard',card)
  for(const rating of sequence)state=answer(state,rating)
- assert.equal(MAX_ATTEMPTS,3);assert.equal(state.phase,'complete');assert.equal(state.attempts.length,sequence.length)
+ assert.equal(MAX_ATTEMPTS,4);assert.equal(state.phase,'complete');assert.equal(state.attempts.length,sequence.length)
  assert.equal(reduce(state,{type:'change-question'}),state)
 })
 test('Again returns to the original while history records the actual switched pair',()=>{

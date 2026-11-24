@@ -60,7 +60,7 @@ export const legacyRatings = [
 export const ratings = [{value:'not_yet',label:'まだ',description:'思い出せなかった'}, {value:'recalled',label:'言えた',description:'自分で言えた'}] as const
 export type BinaryRating = typeof ratings[number]['value']
 export type Rating = BinaryRating | typeof legacyRatings[number]['value']
-export const MAX_ATTEMPTS = 3
+export const MAX_ATTEMPTS = 4
 
 // Input-independent routing: no transcript, audio, or UI values are needed.
 export function routePractice(stage: unknown, rating: unknown, _evaluation: unknown, attempts: number): PracticeStage {
@@ -175,7 +175,8 @@ function adaptivePlan(state:PracticeState,random:number):PracticePlan{
  const done=()=>({stage:'complete' as const,exercise:state.exercise,kind:state.kind,variationCursor:state.variationCursor})
  const count=state.attempts.length+1
  const clean=state.attempts.every(a=>a.rating==='recalled')&&state.rating==='recalled'
- if(state.lesson.manual||count>=MAX_ATTEMPTS||(state.mastery==='mastering'&&clean)||(state.mastery==='practicing'&&clean&&count>=2)||(state.mastery==='learning'&&clean&&count>=2))return done()
+ const streak=state.rating==='recalled'&&state.attempts.at(-1)?.rating==='recalled'
+ if(state.lesson.manual||count>=MAX_ATTEMPTS||(state.mastery==='mastering'&&clean)||streak)return done()
  let kind:ExerciseKind=state.rating==='not_yet'?(state.kind==='conversation'?'variation':'original'):(state.kind==='original'?'variation':'conversation')
  let pool=kind==='conversation'?state.lesson.conversations:kind==='variation'?state.lesson.variations:[state.lesson.initial]
  if(!pool.length){kind='original';pool=[state.lesson.initial]}
@@ -184,7 +185,9 @@ function adaptivePlan(state:PracticeState,random:number):PracticePlan{
 }
 /** Display only: how many questions this session will take if the rest go well. Mirrors adaptivePlan, which decides. */
 export function expectedQuestions(state:PracticeState):number{
+ const count=state.attempts.length
+ if(state.phase==='complete')return count
  const clean=state.attempts.every(attempt=>attempt.rating==='recalled')
- const planned=state.lesson.manual?1:!clean?MAX_ATTEMPTS:state.mastery==='mastering'?1:2
- return Math.max(planned,state.attempts.length+(state.phase==='complete'?0:1))
+ if(state.lesson.manual||state.mastery==='mastering'&&clean)return count+1
+ return Math.min(MAX_ATTEMPTS,count+(state.attempts.at(-1)?.rating==='recalled'?1:2))
 }

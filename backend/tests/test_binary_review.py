@@ -11,7 +11,8 @@ def payload():
         'exercise_id':'card-sentence','input_mode':'flashcard','answer':None,'ai_result':None,
         'prompt':'テスト','reference':'Test.','practiced_at':'2026-11-09T01:00:00Z'}]}
 
-def test_binary_history_routes_owned_rpc_without_ai(monkeypatch):
+@pytest.mark.parametrize('questions',[1,4])
+def test_binary_history_routes_owned_rpc_without_ai(monkeypatch,questions):
     calls=[]
     async def user(self,request):return CloudUser(str(uuid4()),'user-jwt')
     async def rpc(self,name,body,**kwargs):calls.append((name,body,kwargs))
@@ -19,7 +20,7 @@ def test_binary_history_routes_owned_rpc_without_ai(monkeypatch):
     monkeypatch.setattr(SupabaseGateway,'user',user)
     monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
     monkeypatch.setattr(SupabaseGateway,'begin',no_ai)
-    data=payload()
+    data=payload();data['attempts']=[{**data['attempts'][0],'event_id':str(uuid4())} for _ in range(questions)]
     response=TestClient(create_app(config())).post(f'/api/v1/cards/{uuid4()}/attempts',json=data)
     assert response.status_code==200
     assert calls[0][0]=='speakrecall_attempts_v3'
@@ -27,13 +28,13 @@ def test_binary_history_routes_owned_rpc_without_ai(monkeypatch):
     assert calls[0][1]['p_attempts'][0]['session_id']==data['attempts'][0]['session_id']
     assert calls[0][2]['user'].token=='user-jwt'
 
-@pytest.mark.parametrize('change',['version','flag','missing_session','mixed_session','four_questions'])
+@pytest.mark.parametrize('change',['version','flag','missing_session','mixed_session','five_questions'])
 def test_binary_history_rejects_mixed_or_ambiguous_records(change):
     data=payload()
     if change=='version':data['history_version']=2
     if change=='flag':data['attempts'][0]['is_recalled']=False
     if change=='missing_session':del data['attempts'][0]['session_id']
     if change=='mixed_session':data['attempts'].append(payload()['attempts'][0])
-    if change=='four_questions':data['attempts']*=4
+    if change=='five_questions':data['attempts']*=5
     response=TestClient(create_app(config())).post(f'/api/v1/cards/{uuid4()}/attempts',json=data)
     assert response.status_code==422

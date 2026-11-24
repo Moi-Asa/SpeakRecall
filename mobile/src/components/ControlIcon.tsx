@@ -57,14 +57,15 @@ export function ControlIcon({
       ]}
     >
       {loading ? reduceMotion?<Text style={styles.text}>…</Text>:<ActivityIndicator color={colors.text}/> : icon}
-      {!!badge && (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge > 99 ? "99+" : badge}</Text>
-        </View>
-      )}
     </Pressable>
   );
-  return <GlassSurface style={[styles.surface,{borderRadius:size/2}]}>{content}</GlassSurface>;
+  // The glass clips to its circle, so the count sits outside it. The button's label already says what it counts.
+  return <View style={{width:size,height:size}}>
+    <GlassSurface style={[styles.surface,{borderRadius:size/2}]}>{content}</GlassSurface>
+    {!!badge && <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.badge}>
+      <Text maxFontSizeMultiplier={1.2} style={styles.badgeText}>{badge > 99 ? "99+" : badge}</Text>
+    </View>}
+  </View>;
 }
 const styles = StyleSheet.create({
   surface: { borderRadius: 24, overflow: "hidden" },
@@ -82,12 +83,13 @@ const styles = StyleSheet.create({
   active: { color: colors.active },
   badge: {
     position: "absolute",
-    top: 1,
-    right: 1,
+    top: -5,
+    right: -5,
     backgroundColor: colors.text,
-    borderRadius: 8,
-    minWidth: 14,
-    paddingHorizontal: 2,
+    borderRadius: radius.pill,
+    minWidth: 20,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
   },
-  badgeText: { fontSize: 9, color: colors.background, textAlign: "center" },
+  badgeText: { fontSize: 11, lineHeight: 16, fontWeight: "700", fontVariant: ["tabular-nums"], color: colors.background, textAlign: "center" },
 });

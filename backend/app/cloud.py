@@ -79,7 +79,7 @@ class AttemptsInput(BaseModel):
     def consistent_binary_session(self):
         binary=any(item.self_rating in ('recalled','not_yet') or item.is_recalled is not None or item.session_id is not None for item in self.attempts)
         if binary:
-            if self.history_version!=3 or len(self.attempts)>3: raise ValueError('Binary history requires version 3 and at most three questions')
+            if self.history_version!=3 or len(self.attempts)>4: raise ValueError('Binary history requires version 3 and at most four questions')
             session=self.attempts[0].session_id
             if session is None: raise ValueError('Session required')
             for item in self.attempts:

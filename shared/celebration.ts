@@ -1,24 +1,18 @@
 import {designTokens} from './designTokens.ts';
-const [gold,coral,pink,lilac]=designTokens.celebration,ink=designTokens.colors.text;
-const hues=[gold,coral,pink,lilac];
-/** One firework, in fractions of its own diameter. `start` and `end` are fractions of the bloom. */
-export type Spark={angle:number;from:number;to:number;length:number;width:number;color:string;start:number;end:number};
-const ring=(count:number,offset:number,spark:(index:number)=>Omit<Spark,'angle'>):Spark[]=>Array.from({length:count},(_,index)=>({angle:(index+offset)*360/count,...spark(index)}));
-export const sparks:Spark[]=[
- ...ring(24,0,()=>({from:.08,to:.215,length:.07,width:.009,color:ink,start:.08,end:.5})),
- ...ring(24,.5,index=>({from:.1,to:index%2?.3:.315,length:index%2?.09:.12,width:.012,color:hues[index%4],start:.16,end:.66})),
- ...ring(24,0,index=>({from:.14,to:index%2?.4:.385,length:.016,width:.016,color:ink,start:.26,end:.78})),
- ...ring(24,.5,index=>({from:.16,to:index%2?.435:.465,length:index%2?.018:.026,width:index%2?.018:.026,color:hues[(index+1)%4],start:.3,end:.88})),
- ...ring(12,.5,index=>({from:.2,to:.49,length:.01,width:.01,color:hues[(index+2)%4],start:.4,end:1})),
-];
-/** Paper that bursts once from the firework. Positions are pixels from its centre, y down. */
-export type Paper={x:number[];y:number[];turn:number;flip:number;width:number;height:number;color:string};
-export const paperTimes=[0,.12,.28,.5,.75,1];
+const hues=designTokens.celebration,ink=designTokens.colors.text;
+/** A closed loop of the celebration colours, starting at any of them. */
+export const spectrum=(start:number=0):string[]=>Array.from({length:hues.length+1},(_,index)=>hues[(index+start)%hues.length]);
+/** The ring of light, in fractions of the celebration's size. Widest and softest first. */
+export const ring={diameter:.56,layers:[{width:.12,blur:.09,opacity:.55},{width:.05,blur:.026,opacity:.95},{width:.014,blur:0,opacity:1}]} as const;
+/** Light around the screen edge: three phases of the same loop, so fading between them reads as flow. */
+export const edgePhases=[0,2,4].map(spectrum);
+/** Shock waves: they leave the ring and thin out as they grow. */
+export const waves=[{start:.1,end:.5,to:2.5},{start:.17,end:.68,to:3.2},{start:.26,end:.86,to:3.9}] as const;
+/** Sparks carried outwards by the wave. Distances are fractions of the size; `twist` is degrees of drift. */
+export type Glint={angle:number;from:number;to:number;twist:number;size:number;length:number;color:string;start:number;end:number};
 /** Fixed pseudo-random spread: every device draws the same burst. */
 const spread=(seed:number)=>{const value=Math.sin(seed*127.1)*43758.5453;return value-Math.floor(value)};
-export const papers:Paper[]=Array.from({length:40},(_,index)=>{
- const side=index%2?1:-1,speed=.35+spread(index+1)*.65,reach=side*speed*250,lift=150+spread(index+41)*230,fall=760+spread(index+81)*220;
- const out=[0,.42,.7,.86,.95,1];
- return {x:out.map((part,step)=>Math.round(reach*part+Math.sin(step*2+index)*(step>2?12:0))),y:paperTimes.map(time=>Math.round(-lift*Math.sin(Math.min(1,time/.28)*Math.PI/2)*(1-Math.max(0,time-.28))+fall*Math.max(0,time-.28)/.72*Math.max(.35,time))),
-  turn:side*(180+spread(index+121)*540),flip:540+spread(index+161)*900,width:6+Math.round(spread(index+201)*5),height:10+Math.round(spread(index+241)*8),color:[...hues,ink][index%5]};
+export const glints:Glint[]=Array.from({length:56},(_,index)=>{
+ const far=spread(index+1),start=.1+spread(index+61)*.1;
+ return {angle:index*360/56+spread(index+121)*6,from:ring.diameter*.5,to:.42+far*.62,twist:(index%2?1:-1)*(4+spread(index+181)*18),size:.005+spread(index+241)*.007,length:index%3?1:4+far*5,color:index%4===0?ink:hues[index%hues.length],start,end:start+.4+far*.4};
 });

@@ -11,8 +11,8 @@ const progress=level=>({level,successDays:0,failureSessions:0,lastSuccessDay:nul
 const start=level=>createInitialState('flashcard',{...card,mastery:progress(level)},true,0)
 const answer=(s,ok)=>reduce(reduce(s,{type:'reveal'}),{type:'rate',value:ok?'recalled':'not_yet',practicedAt:now.toISOString()})
 const memory=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}}
-test('only two current ratings; maximum remains three at user request',()=>{
- assert.deepEqual(ratings.map(r=>r.label),['まだ','言えた']);assert.equal(MAX_ATTEMPTS,3)
+test('only two current ratings; maximum is four at user request',()=>{
+ assert.deepEqual(ratings.map(r=>r.label),['まだ','言えた']);assert.equal(MAX_ATTEMPTS,4)
 })
 for(const [level,kind] of [['learning','original'],['practicing','variation'],['mastering','conversation']])test(`${level} starts ${kind} with answer closed and independent`,()=>{
  const state=start(level);assert.equal(state.kind,kind);assert.equal(state.phase,'prompt');assert.equal(state.recallContext,'independent');assert.equal(state.exercise.hint,undefined)
@@ -24,14 +24,22 @@ test('old Good/Hard history never infers new mastery',()=>{
 test('mastered successful conversation ends after one; a miss steps down without changing persisted mastery',()=>{
  assert.equal(answer(start('mastering'),true).phase,'complete')
  let s=answer(start('mastering'),false);assert.equal(s.kind,'variation');assert.equal(s.mastery,'mastering');assert.equal(s.phase,'prompt')
- s=answer(s,false);assert.equal(s.kind,'original');s=answer(s,true);assert.equal(s.phase,'complete');assert.equal(s.attempts.length,3)
+ s=answer(s,false);assert.equal(s.kind,'original');s=answer(s,true);assert.equal(s.phase,'prompt');s=answer(s,true);assert.equal(s.phase,'complete');assert.equal(s.attempts.length,4)
 })
-test('learning succeeds in two; practicing succeeds in two; three misses stop and repeated actions cannot append',()=>{
+test('learning succeeds in two; practicing succeeds in two; four misses stop and repeated actions cannot append',()=>{
  for(const level of ['learning','practicing']){
   let s=answer(start(level),true);assert.equal(s.phase,'prompt');s=answer(s,true);assert.equal(s.phase,'complete');assert.equal(s.attempts.length,2)
   s=start(level);for(let i=0;i<3;i++)s=answer(s,false)
+  assert.equal(s.phase,'prompt');s=answer(s,false)
   assert.equal(s.phase,'complete');assert.equal(answer(s,false),s)
  }
+})
+test('two recalled in a row finish at any point; a miss between them does not count',()=>{
+ const run=sequence=>{let s=start('learning');for(const mark of sequence)s=answer(s,mark==='o');return s}
+ for(const [sequence,phase] of [['oo','complete'],['xo','prompt'],['xoo','complete'],['ox','prompt'],['oxo','prompt'],['oxoo','complete'],['xxoo','complete'],['oxox','complete'],['xxxx','complete']]){
+  const s=run(sequence);assert.equal(s.phase,phase,sequence);assert.equal(s.attempts.length,sequence.length)
+ }
+ let mastered=answer(start('mastering'),false);mastered=answer(mastered,true);assert.equal(mastered.phase,'prompt');assert.equal(answer(mastered,true).phase,'complete')
 })
 test('no grade before reveal; switching closes answer and does not record an assessment',()=>{
  let s=start('practicing');assert.equal(reduce(s,{type:'rate',value:'recalled'}),s)

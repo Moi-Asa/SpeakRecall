@@ -70,7 +70,7 @@ test('current sessions default to flashcard with fresh histories', () => {
 for (const mode of ['flashcard', 'voice']) {
   test(`${mode} shares routing and retains mode in every attempt, completion and restart`, () => {
     let state = createInitialState(mode)
-    for (const rating of ['again', 'hard', 'good']) {
+    for (const rating of ['again', 'hard', 'good', 'again']) {
       state = reduce(state, {type:'reveal'})
       state = reduce(state, {type:'rate', value:rating})
       state = reduce(state, {type:'next'})
@@ -78,14 +78,14 @@ for (const mode of ['flashcard', 'voice']) {
       assert.equal(state.attempts.at(-1).mode, mode)
     }
     assert.equal(state.phase, 'complete')
-    assert.deepEqual(state.attempts.map(item=>item.rating), ['again','hard','good'])
+    assert.deepEqual(state.attempts.map(item=>item.rating), ['again','hard','good','again'])
     assert.ok(state.attempts.every(item => item.exerciseId && item.structure && item.mode === mode))
     assert.equal(reduce(state, {type:'next'}), state)
     const restarted = reduce(state, {type:'restart'})
     assert.equal(restarted.mode, mode)
     assert.equal(restarted.phase, 'prompt')
     assert.deepEqual(restarted.attempts, [])
-    assert.equal(state.attempts.length, 3)
+    assert.equal(state.attempts.length, 4)
   })
 }
 
@@ -107,8 +107,8 @@ test('Again or Hard between Goods breaks the streak', () => {
     let state=answer(initialState,'good')
     state=answer(state,middle)
     state=reduce(reduce(state,{type:'reveal'}),{type:'rate',value:'good'})
-    assert.equal(state.phase,'complete')
-    assert.equal(state.completionReason,'limit')
+    assert.equal(state.phase,'revealed')
+    assert.equal(state.completionReason,null)
   }
 })
 test('changing a radio selection on one question cannot count as two Goods', () => {
