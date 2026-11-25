@@ -28,12 +28,21 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
+        "CFBundleDevelopmentRegion": "ja",
+        "CFBundleLocalizations": [
+          "ja"
+        ],
         "NSPhotoLibraryUsageDescription": "SpeakRecallは写真ライブラリを使用しません。組み込みのファイル処理ライブラリが写真用APIを含むため、この説明を記載しています。"
       }
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "SpeakRecallはFace IDを使用しません。ログイン情報を安全に保存する部品がFace ID用APIを含むため、この説明を記載しています。"
+        }
+      ],
       "expo-apple-authentication",
       "expo-web-browser",
       "expo-font",

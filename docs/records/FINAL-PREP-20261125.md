@@ -13,6 +13,15 @@
 
 問題なしと判断したもの: ChatGPT連携の設定（閉じている間は読み込まない。失われた応答の再取得、アカウント切替）、見本の二重追加（決まったID）、Appleの確認の中止と失敗、別アカウントへの切替、復習の間隔の端末側の計算（SQLと154組で一致）。
 
+## ビルドでしか直せない設定
+
+設定を展開して調べ、2つ直した。変更前は `backups/before-plist-20261125/`。
+
+- アプリの言語が英語扱いだった。`CFBundleDevelopmentRegion` と `CFBundleLocalizations` を `ja` にした（iOSが出す部分とApp Storeの言語欄のため）。アプリ内の英語表示の切替は変わらない。
+- 使わないFace IDの説明が英語の初期値だった。日本語に替えた。消すと、ビルド2のITMS-90683と同じ理由で拒否されるおそれがある。
+- 開発用のローカルネットワークの説明は、公開用のビルドで部品が消す（`expo-dev-launcher` の処理で確認）。
+- 復習の通知は1.0.0に入れず、1.1で考える。
+
 ## ビルドなしの更新
 
 `expo-updates` 58.0.21を追加（`runtimeVersion` はバージョン、チャンネルは `production`）。[OTA_UPDATE.md](../OTA_UPDATE.md)。ロックファイルの変化は追加した4つだけ。
@@ -25,4 +34,4 @@ Expoの確認（`expo install --check`）は、SDK 58の細かい更新（例: e
 
 ## 未確認
 
-`expo-updates` を含むビルドの作成、更新の配信、iPhone実機、Renderでの鍵の確認結果。
+`expo-updates` を含むビルドの作成、更新の配信、iPhone実機。iOSが出す部分の言語、App Storeの言語欄。
