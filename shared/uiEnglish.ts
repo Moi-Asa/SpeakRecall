@@ -1,4 +1,10 @@
 const english: Record<string,string> = {
+  "英語で会話の練習をしたいです。短い英語で話しかけて、まちがいはそのつど短く教えてください。": "I want to practice conversation in English. Talk to me in short English sentences and briefly point out my mistakes as we go.",
+  "SpeakRecallを使って英会話の練習をしよう。「今日はここまで」と言ったら、役立つ表現を最大3件選んでSpeakRecallに保存して。": "Let's practise English with SpeakRecall. When I say “That's all for today,” choose up to 3 useful expressions and save them to SpeakRecall.",
+  "ChatGPTで話す": "Talk in ChatGPT",
+  "ChatGPT連携": "ChatGPT",
+  "ChatGPTにSpeakRecallを追加": "Add SpeakRecall to ChatGPT",
+  "会話からの保存は、ChatGPTにSpeakRecallを接続した人だけが使えます。": "Saving from a conversation is available only if SpeakRecall is connected in ChatGPT.",
   "今月あと{count}枚作れます": "{count} AI cards left this month",
   "準備中 {pending} · 失敗 {failed}": "{pending} preparing · {failed} failed",
   "＋ フレーズ追加": "＋ Add Phrase",

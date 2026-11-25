@@ -163,3 +163,16 @@ test("failed queued saves can retry the same id without exposing server details 
   assert.deepEqual(calls[0], calls[1]);
   assert.equal(result.english, input.english);
 });
+
+test("the ChatGPT saving setting sends only the choice and never guesses it", async () => {
+  const calls = [];
+  let answer = { enabled: true, mode: "conversation_end", max_phrases: 3 };
+  const api = createNativeApi("https://example.com", async () => ({ owner: "a", accessToken: "t" }), async (url, init) => {
+    calls.push([url, init.method, init.body]);
+    return { ok: true, status: 200, json: async () => answer };
+  });
+  assert.equal(await api.setCapturePreference(true), true);
+  assert.deepEqual(calls, [["https://example.com/api/v1/mcp/capture-preferences", "PUT", '{"enabled":true}']]);
+  answer = { enabled: "true", mode: "conversation_end", max_phrases: 3 };
+  await assert.rejects(api.capturePreference());
+});

@@ -16,6 +16,7 @@ import { useSession } from "../lib/session";
 import { useLibrary } from "../lib/library";
 import { configReady, isExpoGo, supabase } from "../lib/supabase";
 import { googleLogin } from "../lib/googleLogin";
+import ChatGptPanel from "./ChatGptPanel";
 import { aiConsent } from "../lib/aiConsent";
 import { aiConsentText } from "../../../shared/aiConsent";
 import { AppleLoginButton } from "../components/AppleLoginButton";
@@ -212,6 +213,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             </Text>
           )}
           <LinkButton label={t("プライバシー・アカウント削除")} onPress={()=>{setDeleteConfirm(false);setDeleteMessage('');setPanel('privacy');}}/>
+          <LinkButton label={t("ChatGPT連携")} onPress={() => setPanel("chatgpt")} />
           <LinkButton label={t("使い方")} onPress={() => setPanel("tutorial")} />
           {__DEV__ && <LinkButton
             label={t("接続を確認")}
@@ -244,6 +246,9 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             />
           )}
           <Notice message={t(error)} />
+        </Sheet>
+        <Sheet half visible={panel === "chatgpt"} title={t("ChatGPT連携")} onClose={() => setPanel("")}>
+          <ChatGptPanel key={lib.owner} />
         </Sheet>
         <Sheet visible={panel==='privacy'} title={t("プライバシー")} onClose={()=>setPanel('')}>
           <Text style={ui.text}>{t("認証と学習データはSupabase、サーバーはRender、教材生成とAI評価はOpenAIを利用します。登録フレーズ・教材・自己評価・日時・利用量を保存します。")}</Text>

@@ -4,7 +4,7 @@
 
 ### 初回だけONにする
 
-SpeakRecallの右上アカウント → アカウント情報 →「会話終了時の自動登録」をONにする。ChatGPTからの初回接続の同意画面にも同じ設定がある。初期状態はOFF。
+SpeakRecallの右上アカウント → アカウント情報 →「会話終了時の自動登録」をONにする。iOS版はアカウント → ChatGPT連携。ChatGPTからの初回接続の同意画面にも同じ設定がある。初期状態はOFF。
 
 次回からは、ChatGPTでSpeakRecallを選び、「Hello」「英会話しよう」などで始める。ChatGPTが`get_capture_preferences`で本人の設定を確認し、ONなら毎回の自動登録依頼を求めずに会話を開始する。「今日はここまで」で最大3件を保存する。
 

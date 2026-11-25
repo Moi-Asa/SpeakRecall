@@ -1,11 +1,6 @@
 import {sessionHeaders} from './session.ts'
-
-export function capturePreference(data:unknown):boolean{
- if(!data||typeof data!=='object')throw new Error('Invalid setting')
- const p=data as Record<string,unknown>
- if(typeof p.enabled!=='boolean'||p.mode!=='conversation_end'||p.max_phrases!==3)throw new Error('Invalid setting')
- return p.enabled
-}
+import {capturePreference} from '../../shared/capturePreference.ts'
+export {capturePreference}
 
 export async function readCapturePreference(owner:string,signal?:AbortSignal){
  const base=(import.meta.env?.VITE_API_BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')

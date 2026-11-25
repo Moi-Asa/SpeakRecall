@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import * as Crypto from "expo-crypto";
 import { extendReviewDeck } from "../lib/reviewDeck";
+import { openChatGpt } from "../lib/openChatGpt";
 import VoiceAnswer from "./VoiceAnswer";
 import { applyVoiceRating } from "../../../shared/voice";
 import {
@@ -376,7 +377,10 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
             <Text style={[ui.text,styles.doneNote]}>{skipped?t("記録できなかったフレーズが{count}件あります。",{count:skipped}):t("今日の復習は完了です。")}</Text>
           </View>
         </ScrollView>
-        <Button label={t("＋ フレーズ追加")} onPress={onAdd} />
+        <View style={styles.doneActions}>
+          {(!skipped||finished.current.size>0)&&<Button label={t("ChatGPTで話す")} onPress={()=>{void openChatGpt();}}/>}
+          <Button quiet={!skipped||finished.current.size>0} label={t("＋ フレーズ追加")} onPress={onAdd} />
+        </View>
       </View>
     );
   if (!card)
@@ -417,7 +421,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   );
 }
 const styles = StyleSheet.create({
-  done:{flexGrow:1,alignItems:'center',justifyContent:'center',gap:16},doneWide:{flexDirection:'row',gap:32},doneText:{alignItems:'center',gap:8,flexShrink:1},
+  doneActions:{gap:10},done:{flexGrow:1,alignItems:'center',justifyContent:'center',gap:16},doneWide:{flexDirection:'row',gap:32},doneText:{alignItems:'center',gap:8,flexShrink:1},
   doneTitle:{fontSize:56,lineHeight:64,fontWeight:'800',letterSpacing:-2,textAlign:'center',color:colors.text},doneNote:{textAlign:'center',color:colors.muted},
   canvas:{backgroundColor:colors.background,gap:8},
   dock:{gap:8},context:{...typography.label,color:colors.muted,marginBottom:12},partner:{marginBottom:16},

@@ -6,6 +6,7 @@ import type {
 } from "../../../shared/domain/phraseStorage.ts";
 import type { ExpressionSuggestions } from "../../../shared/domain/apiTypes.ts";
 import { normalizeCard, cardBody } from "../../../shared/domain/cardWire.ts";
+import { capturePreference } from "../../../shared/capturePreference.ts";
 import type { LearningStats } from "../../../shared/domain/learningStats.ts";
 import type { VoiceAccess, VoiceAssessment, DemoVoiceQuestion } from "../../../shared/voice.ts";
 export type NativeSession = { accessToken: string; owner: string };
@@ -144,6 +145,8 @@ export function createNativeApi(
         "POST",
         { request_id: id, exercise_id: exerciseId, transcript },
       )),
+    capturePreference: async (signal?: AbortSignal) => capturePreference(await request<unknown>('mcp/capture-preferences',true,signal)),
+    setCapturePreference: async (enabled: boolean) => capturePreference(await request<unknown>('mcp/capture-preferences',true,undefined,'PUT',{enabled})),
     deleteAccount: (signal?: AbortSignal) => request<{status:string}>('account/delete',true,signal,'POST',{confirm:true}),
     health: (signal?: AbortSignal) =>
       request<{ status: string }>("health", false, signal),
