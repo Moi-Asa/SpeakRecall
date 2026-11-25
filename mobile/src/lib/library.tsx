@@ -29,6 +29,7 @@ import type {
 } from "../../../shared/domain/phraseStorage";
 import { rememberAttempts } from "../../../shared/domain/rememberAttempts";
 import type { ApiUsage } from "../../../shared/apiContract";
+import { forgetVoiceAccess, voiceAccessKey } from "../../../shared/voiceAccessCache";
 
 type Snapshot = {
   owner: string | null;
@@ -41,6 +42,8 @@ type Snapshot = {
 type Library = Snapshot & {
   demo: boolean;
   canWrite: boolean;
+  /** Cards are on screen and the account check has not failed. Saving still waits for canWrite. */
+  canAnswer: boolean;
   api: NativeApi;
   enterDemo: () => void;
   leaveDemo: () => void;
@@ -67,6 +70,12 @@ const initial: Snapshot = {
 };
 const Context = createContext<Library | null>(null);
 const key = (owner: string) => `speakrecall.native.cards.v1.${owner}`;
+/** Removes everything remembered for an account that lost access. */
+function forget(owner: string) {
+  forgetVoiceAccess(owner);
+  void AsyncStorage.removeItem(voiceAccessKey(owner)).catch(() => {});
+  void AsyncStorage.removeItem(key(owner)).catch(() => {});
+}
 function parseCache(raw: string | null): StoredPhrase[] {
   if (!raw) return [];
   return readPhrases({ getItem: () => raw, setItem: () => {} });
@@ -134,7 +143,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           error: "招待されたアカウントを確認してください。",
         };
         setSnapshot(state.current);
-        void AsyncStorage.removeItem(key(expected)).catch(() => {});
+        forget(expected);
         return;
       }
       setSnapshot((previous) => ({
@@ -154,7 +163,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (current.current !== expected || epoch.current !== generation) return;
       const denied =
         cause instanceof NativeApiError && [401, 403].includes(cause.status);
-      if (denied) void AsyncStorage.removeItem(key(expected)).catch(() => {});
+      if (denied) forget(expected);
       setSnapshot((previous) => ({
         ...previous,
         owner: expected,
@@ -281,6 +290,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     ...(snapshot.owner === owner ? snapshot : { ...initial, owner }),
     demo: owner === "demo",
     canWrite: snapshot.owner === owner && snapshot.allowed,
+    canAnswer:
+      snapshot.owner === owner &&
+      (snapshot.allowed || (snapshot.ready && !snapshot.error)),
     api,
     enterDemo: () => {
       setDemo(true);

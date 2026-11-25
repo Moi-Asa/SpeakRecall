@@ -1,4 +1,5 @@
 import {decodePhraseStore} from './phraseStorage.ts'
+import {forgetVoiceAccess,voiceAccessKey} from '../../shared/voiceAccessCache.ts'
 import type {StoredPhrase} from './phraseStorage'
 import type {Usage} from './cloudApi'
 const key=(owner:string)=>`speakrecall.library.v1.${owner}`
@@ -13,4 +14,4 @@ export function cachedLibrary(storage:Storage,owner:string):{phrases:StoredPhras
 export function cacheLibrary(storage:Storage,owner:string,phrases:StoredPhrase[],usage:Usage|null){
  try{storage.setItem(key(owner),JSON.stringify({version:1,owner,phrases,usage}))}catch{/* Cache failure must not prevent cloud saves. */}
 }
-export function clearLibraryCache(storage:Storage,owner:string){try{storage.removeItem(key(owner))}catch{/* Storage may be disabled. */}}
+export function clearLibraryCache(storage:Storage,owner:string){forgetVoiceAccess(owner);try{storage.removeItem(key(owner));storage.removeItem(voiceAccessKey(owner))}catch{/* Storage may be disabled. */}}

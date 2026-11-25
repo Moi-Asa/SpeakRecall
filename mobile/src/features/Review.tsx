@@ -243,15 +243,15 @@ export function Practice({
         {pending.current&&Boolean(error)?<Button label={t('履歴の保存を再試行')} loading={busy} disabled={!library.canWrite} onPress={()=>{void retry()}}/>:state.phase==='prompt'?<>
           {scheduled&&<VoiceAnswer key={questionKey} cardId={card.id} exerciseId={exercise.id}
             demoQuestion={library.demo?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:card.materials?.target_forms??[],practice_type:card.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined}
-            disabled={busy||!!pending.current||!library.canWrite} onAssessment={(result,text)=>{
+            disabled={busy||!!pending.current||!library.canAnswer} onAssessment={(result,text)=>{
               setVoiceResult({key:questionKey,result,text});const next=practiceReducer(state,{type:'reveal'});setState(next);
               void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t('中断位置を端末に保存できません。'))});
             }}/>}
-          <AnswerCover label={t('答えを見る')} disabled={busy||!library.canWrite} onReveal={()=>{
+          <AnswerCover label={t('答えを見る')} disabled={busy||!library.canAnswer} onReveal={()=>{
             const next=practiceReducer(state,{type:'reveal'});setState(next);
             void setCheckpoint(owner,kind,cardSnapshot,scheduled,sid.current,next).catch(()=>{if(active.current)setError(t('中断位置を端末に保存できません。'))});
           }}/>
-        </>:state.phase==='revealed'?<ReviewRating key={questionKey} disabled={busy||!library.canWrite||!!pending.current} loading={busy} onGood={()=>setAmbient(value=>value+1)} onRate={value=>{void rate(value)}}/>:<Text style={ui.note}>{t('保存済み')}</Text>}
+        </>:state.phase==='revealed'?<ReviewRating key={questionKey} disabled={busy||!library.canAnswer||!!pending.current} loading={busy||!library.canWrite} onGood={()=>setAmbient(value=>value+1)} onRate={value=>{void rate(value)}}/>:<Text style={ui.note}>{t('保存済み')}</Text>}
         <View style={{alignItems:'center'}}><LinkButton label={t(showGuide?'ヒントを閉じる':'学習のヒント')} disabled={busy} onPress={()=>setShowGuide(value=>!value)}/></View>
       </View>
     </View>

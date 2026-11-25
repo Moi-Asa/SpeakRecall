@@ -14,6 +14,8 @@ import {
 import { File } from "expo-file-system";
 import * as Crypto from "expo-crypto";
 import { useIsFocused } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {forgetVoiceAccess,knownVoiceAccess,rememberVoiceAccess,savedVoiceAccess,voiceAccessKey} from "../../../shared/voiceAccessCache";
 import { useLibrary } from "../lib/library";
 import { Button, LinkButton, Notice, ui, colors } from "../components/ui";
 import { ControlIcon } from "../components/ControlIcon";
@@ -63,8 +65,9 @@ export default function VoiceAnswer({
     if((recorderState.metering??-160)>-40)lastSound.current=Date.now();
     else if(lastSound.current&&Date.now()-lastSound.current>=2000)void finish();
   },[recorderState.metering,recorderState.isRecording,recorderState.durationMillis]);
-  const [access, setAccess] = useState<VoiceAccess | null>(null),
-    [phase, setPhase] = useState("access"),
+  const owner=lib.owner!,[known]=useState(()=>knownVoiceAccess(owner));
+  const [access, setAccess] = useState<VoiceAccess | null>(known?.value??null),
+    [phase, setPhase] = useState(known?"idle":"access"),
     [text, setText] = useState(""),
     [liveText,setLiveText]=useState(""),
     [error, setError] = useState(""),
@@ -145,6 +148,7 @@ export default function VoiceAnswer({
       } catch {}
       discard();
       await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+      if(cause instanceof NativeApiError&&cause.code==='voice_pro_required'){forgetVoiceAccess(owner);void AsyncStorage.removeItem(voiceAccessKey(owner)).catch(()=>{});if(active.current)setAccess(null);}
       if (active.current)
         setError(
           cause instanceof Error ? cause.message : "接続を確認してください。",
@@ -162,12 +166,22 @@ export default function VoiceAnswer({
     return value;
   }
   useEffect(()=>{
-    const value=new AbortController();let alive=true;setPhase('access');
+    // Never interrupts a recording that started from the remembered answer.
+    const value=new AbortController(),checked=()=>setPhase(current=>current==='access'?'idle':current);
+    let alive=true,shown=Boolean(knownVoiceAccess(owner)),answered=false;
+    if(knownVoiceAccess(owner)?.fresh)return;
+    if(!shown&&!lib.demo)void AsyncStorage.getItem(voiceAccessKey(owner)).then(raw=>{
+      const saved=savedVoiceAccess(owner,raw);
+      if(alive&&saved&&!answered){shown=true;setAccess(saved);checked();}
+    }).catch(()=>{});
     void (lib.demo?lib.api.demoVoiceAccess(value.signal):lib.api.voiceAccess(value.signal)).then(result=>{
-      if(alive){setAccess(result);setPhase('idle');}
-    }).catch(()=>{if(alive){setAccess(null);setPhase('idle');setError('音声の利用権限を確認できません。通常の復習は続けられます。');}});
+      if(!alive)return;
+      answered=true;const raw=rememberVoiceAccess(owner,result);
+      if(raw&&!lib.demo)void AsyncStorage.setItem(voiceAccessKey(owner),raw).catch(()=>{});
+      setAccess(result);checked();
+    }).catch(()=>{if(alive&&!shown){answered=true;setAccess(null);checked();setError('音声の利用権限を確認できません。通常の復習は続けられます。');}});
     return()=>{alive=false;value.abort();};
-  },[lib.api,lib.demo,cardId,exerciseId]);
+  },[lib.api,lib.demo,owner,cardId,exerciseId]);
   async function finish() {
     if(deviceCapture.current){deviceCapture.current.stop();return;}
     if (!capture.current || locked.current) return;
@@ -212,7 +226,7 @@ export default function VoiceAnswer({
       setDenied(false);
       if (Platform.OS !== "ios")
         throw Error("音声回答はiPhoneで利用してください。");
-      if (!access?.enabled || !lib.canWrite)
+      if (!access?.enabled || !lib.canAnswer)
         throw Error("音声の利用権限と接続を確認してください。");
       const module=cloud?null:deviceSpeechModule();
       if(module){
@@ -278,7 +292,7 @@ export default function VoiceAnswer({
         <ControlIcon
           size={72}
           loading={busy}
-          disabled={disabled||busy||!access?.enabled}
+          disabled={disabled||busy||(phase!=='recording'&&!access?.enabled)}
           active={phase==='recording'}
           name={phase==='recording'?'stop.fill':'mic'}
           fallback={phase==='recording'?'■':'♩'}

@@ -14,6 +14,6 @@ export function ReviewRating({disabled,loading,onRate,onGood}:{disabled:boolean;
  return <View style={{gap:12,minHeight:compact?0:152}}>
   <Text style={[ui.note,{textAlign:'center'}]}>{t('答えを見る前に、言えましたか？')}</Text>
   <RatingChoices choice={choice} disabled={disabled} onChoose={choose} items={ratings.map(item=>({value:item.value,label:t(item.label),description:t(item.description)}))}/>
-  {choice&&<GlassButton iconOnly symbol="arrow.right" fallback="→" label={t('この評価で記録')} primary disabled={disabled} loading={loading} onPress={()=>{if(disabled||committed.current)return;committed.current=true;onRate(choice)}}/>}
+  {choice&&<GlassButton iconOnly symbol="arrow.right" fallback="→" label={t('この評価で記録')} primary disabled={disabled} loading={loading} onPress={()=>{if(disabled||loading||committed.current)return;committed.current=true;onRate(choice)}}/>}
  </View>;
 }
