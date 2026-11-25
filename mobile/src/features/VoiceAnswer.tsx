@@ -17,6 +17,7 @@ import { useIsFocused } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {forgetVoiceAccess,knownVoiceAccess,rememberVoiceAccess,savedVoiceAccess,voiceAccessKey} from "../../../shared/voiceAccessCache";
 import { useLibrary } from "../lib/library";
+import { aiConsent } from "../lib/aiConsent";
 import { Button, LinkButton, Notice, ui, colors } from "../components/ui";
 import { ControlIcon } from "../components/ControlIcon";
 import { AnimatedSymbol } from "../components/AnimatedSymbol";
@@ -220,6 +221,9 @@ export default function VoiceAnswer({
   async function start(cloud=false) {
     await run(async () => {
       const generation = epoch.current;
+      // Asked before recording, not after the learner has spoken.
+      await aiConsent.require(owner);
+      if (!active.current || generation !== epoch.current) return;
       setPhase("starting");
       setText("");
       setLiveText("");

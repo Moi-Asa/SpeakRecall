@@ -1,9 +1,11 @@
 export * from '../../shared/domain/apiTypes.ts'
 import type {HealthResponse,PhraseSuggestion,LearningChoice,ClassificationProposal,ExpressionSuggestions,PracticeType} from '../../shared/domain/apiTypes.ts'
 import {sessionHeaders} from './session.ts'
+import {requireAiConsent} from './aiConsent.ts'
 import {distinctVariations,hasValidLearningReferences} from './variationValidation.ts'
 const errors: Record<string, string> = {
-  monthly_quota: '今月のAIカード枠を使い切りました。Manual登録と復習は利用できます。',
+  service_quota: '今月のAI作成の受付を終了しました。手動登録と復習は引き続き利用できます。',
+ monthly_quota: '今月のAIカード枠を使い切りました。Manual登録と復習は利用できます。',
   cloud_not_configured: 'Supabaseの設定が必要です。手動登録はローカルモードで利用できます。',
   sign_in_required: 'ログインしてください。',
   generation_busy: '同じカードの生成が進行中です。',
@@ -25,6 +27,7 @@ const strings = (value: unknown, keys: string[]) => !!value && typeof value === 
   return typeof field === 'string' && field.trim().length > 0 && field.length <= 2000
 })
 async function post(path: string, body: object, signal: AbortSignal, jobId?: string, owner?:string) {
+  await requireAiConsent()
   let response: Response
   try { response = await fetch(`${baseUrl()}/api/v1/phrases/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json',...await sessionHeaders(owner),...(jobId?{'X-Generation-Id':jobId}:{}) }, body: JSON.stringify(body), signal }) }
   catch {

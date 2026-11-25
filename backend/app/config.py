@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     supabase_publishable_key: SecretStr = SecretStr('')
     supabase_service_role_key: SecretStr = SecretStr('')
     allow_local_ai: bool = False
+    # Accept a database that is not invite-only. Off by default, so a mistaken setting stays closed.
+    public_signup: bool = False
     material_worker_enabled: bool = False
     # Separate save-only OAuth tokens; never expose Supabase sessions to MCP clients.
     mcp_enabled: bool = False

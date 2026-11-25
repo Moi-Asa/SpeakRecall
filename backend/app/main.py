@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from app.config import Settings
 from app.japanese_prompt import EnglishPromptRequest,JapanesePromptResult
 from app.phrases import generate_japanese_prompt
-from app.cloud import SupabaseGateway, CardInput, ReviewInput, AttemptsInput, QueuedCardInput
+from app.cloud import SupabaseGateway, CardInput, ReviewInput, AttemptsInput, QueuedCardInput, AccountDeletionInput
 from app.diagnostics import PROMPT_VERSION, failure_info, write_failure
 from app.phrases import (GenerateRequest, MaterialsRequest, PhraseSuggestion, ConfirmedMaterials,
     ExpressionSuggestions, UsageLimiter, failure, generate_suggestion, suggest_expressions,
@@ -59,7 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def ready():
         if settings.environment=='production':
             status=await cloud.rpc('speakrecall_alpha_status',{'p_user':'00000000-0000-0000-0000-000000000000'})
-            if not status.get('private_enabled'):raise failure(503,'alpha_not_configured','Not ready')
+            if not status.get('private_enabled') and not settings.public_signup:raise failure(503,'alpha_not_configured','Not ready')
         return {'status':'ready'}
 
     @app.post('/api/v1/account/deletion-request')
@@ -67,6 +67,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user=await cloud.user(request,allow_deletion=True)
         await cloud.rpc('speakrecall_request_deletion',{},user=user)
         return {'status':'requested'}
+
+    @app.post('/api/v1/account/delete')
+    async def delete_account(request: Request, data: AccountDeletionInput):
+        # Only the verified owner of the session, and even when access was revoked.
+        user=await cloud.user(request,allow_deletion=True)
+        await cloud.delete_account(user)
+        return {'status':'deleted'}
 
     async def ai_request(request, payload, stage, provider, draft=False):
         if not settings.supabase_configured and settings.allow_local_ai:

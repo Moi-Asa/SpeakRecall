@@ -3,6 +3,7 @@ import LanguagePicker from '../components/LanguagePicker';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Linking,
   Platform,
   StyleSheet,
@@ -15,6 +16,8 @@ import { useSession } from "../lib/session";
 import { useLibrary } from "../lib/library";
 import { configReady, isExpoGo, supabase } from "../lib/supabase";
 import { googleLogin } from "../lib/googleLogin";
+import { aiConsent } from "../lib/aiConsent";
+import { aiConsentText } from "../../../shared/aiConsent";
 import { AppleLoginButton } from "../components/AppleLoginButton";
 import {
   masteryCounts,
@@ -166,6 +169,10 @@ export default function NativeApp({ children }: { children: ReactNode }) {
                 lib.enterDemo();
               }}
             />
+            <View style={styles.legal}>
+              <LinkButton label={t("利用規約")} onPress={() => { void Linking.openURL("https://speakrecall.onrender.com/about/terms.html"); }} />
+              <LinkButton label={t("プライバシー")} onPress={() => { void Linking.openURL("https://speakrecall.onrender.com/about/privacy.html"); }} />
+            </View>
             <Notice message={error || sessionError} />
           </View>
         ) : (
@@ -240,12 +247,20 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           <Text style={ui.text}>{t("認証と学習データはSupabase、サーバーはRender、教材生成とAI評価はOpenAIを利用します。登録フレーズ・教材・自己評価・日時・利用量を保存します。")}</Text>
           <Text style={ui.note}>{t("通常の自己評価は録音しません。対応するiOS配布ビルドでは端末内で音声を文字起こしし、確認した英文と問題をLunaへ送信します。クラウド認識を選ぶ場合やExpo Goでは最大15秒の音声もOpenAIへ送信します。録音は処理後に削除し、サーバーに永続保存しません。転写・評価は再送対策で最大15分保持する場合があります。外部サービスの保持は各社の方針に従います。")}</Text>
           <Text style={ui.note}>{t("デモの学習履歴は端末内に保存します。匿名音声デモの回数管理には、匿名化した接続元識別子・日時・処理種別・利用量を保存します。機密情報や個人情報を教材や音声に含めないでください。")}</Text>
+          <LinkButton label={t("プライバシーポリシー")} onPress={()=>{void Linking.openURL('https://speakrecall.onrender.com/about/privacy.html');}}/>
           <LinkButton label={t("OpenAIのデータ取り扱い")} onPress={()=>{void Linking.openURL('https://developers.openai.com/api/docs/guides/your-data');}}/>
           {session&&!lib.demo&&<>
-            <Text style={ui.note}>{t("削除依頼後、管理者がアカウントと関連するクラウド学習データを削除します。外部サービスの運用ログ・バックアップは各社の保持方針に従います。")}</Text>
-            {!deleteConfirm?<LinkButton label={t("アカウントとデータの削除を依頼")} onPress={()=>setDeleteConfirm(true)}/>:<>
-              <Text style={ui.text}>{t("アカウントと保存済みの学習データの削除を依頼しますか？")}</Text>
-              <Button label={t("削除を依頼する")} loading={busy} disabled={busy||!!deleteMessage} onPress={()=>{void run(async()=>{await lib.api.requestDeletion();setDeleteMessage(t("削除依頼を受け付けました。管理者が対応します。"));setDeleteConfirm(false);});}}/>
+            <LinkButton label={t(aiConsentText.withdraw)} disabled={busy} onPress={()=>{void run(async()=>{await aiConsent.withdraw(session.user.id);setDeleteMessage(t(aiConsentText.withdrawn));});}}/>
+            <Text style={ui.note}>{t("アカウントと関連するクラウド学習データは、すぐに削除されます。外部サービスの運用ログ・バックアップは各社の保持方針に従います。Appleでログインした場合は、iPhoneの設定からSpeakRecallとの連携も解除できます。")}</Text>
+            {!deleteConfirm?<LinkButton label={t("アカウントを削除")} onPress={()=>setDeleteConfirm(true)}/>:<>
+              <Text style={ui.text}>{t("アカウント、フレーズ、教材、学習履歴をすべて削除します。元に戻せません。")}</Text>
+              <Button quiet label={t("すべて削除する")} loading={busy} disabled={busy} onPress={()=>{void run(async()=>{
+                await lib.deleteAccount();
+                setDeleteConfirm(false);setPanel('');setDeleteMessage('');
+                await supabase!.auth.signOut({scope:'local'});
+                router.replace('/');
+                Alert.alert(t("アカウントを削除しました。"));
+              });}}/>
               <LinkButton label={t("キャンセル")} disabled={busy} onPress={()=>setDeleteConfirm(false)}/>
             </>}
           </>}
@@ -336,6 +351,7 @@ const styles = StyleSheet.create({
   brand: { fontSize: 17, letterSpacing: -0.3, flexShrink: 1, fontWeight: "700", color: colors.text },
   icons: { flexDirection: "row", gap: 6 },
   body: { flex: 1 },
+  legal: { flexDirection: "row", justifyContent: "center", gap: 16 },
   login: {
     flex: 1,
     justifyContent: "center",

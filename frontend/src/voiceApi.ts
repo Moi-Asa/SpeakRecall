@@ -1,4 +1,5 @@
 import {sessionHeaders} from './session.ts'
+import {requireAiConsent} from './aiConsent.ts'
 import type {VoiceAccess,VoiceAssessment,DemoVoiceQuestion} from '../../shared/voice.ts'
 export class VoiceError extends Error{
  code?:string
@@ -27,11 +28,13 @@ export function createVoiceApi(owner:string,headers=sessionHeaders,fetcher:typeo
  return {
   access:(signal:AbortSignal)=>request<VoiceAccess>(demoQuestion&&owner==='local'?'demo/voice/access':'review/voice/access',signal),
   async transcribe(card:string,exercise:string,id:string,audio:ArrayBuffer,signal:AbortSignal){
+   await requireAiConsent()
    const data=await request<{transcript:string}>(demoQuestion&&owner==='local'?`demo/voice/transcriptions/${encodeURIComponent(id)}`:`cards/${encodeURIComponent(card)}/voice/transcriptions/${encodeURIComponent(id)}?exercise_id=${encodeURIComponent(exercise)}`,signal,audio)
    if(typeof data?.transcript!=='string'||!data.transcript.trim()||data.transcript.length>500)throw new VoiceError('認識した英文を確認できません。録音し直してください。')
    return data
   },
   async evaluate(card:string,exercise:string,id:string,transcript:string,signal:AbortSignal){
+   await requireAiConsent()
    const value=await request<VoiceAssessment>(demoQuestion&&owner==='local'?'demo/voice/evaluations':`cards/${encodeURIComponent(card)}/voice/evaluations`,signal,{request_id:id,exercise_id:exercise,transcript,...(demoQuestion&&owner==='local'?{question:demoQuestion}:{})})
    if(!value||!['correct','incorrect','uncertain'].includes(value.meaning)||!['correct','needs_work','uncertain'].includes(value.grammar)||!['used','missing','not_required','uncertain'].includes(value.target)||!['high','low'].includes(value.confidence)||typeof value.feedback!=='string'||value.feedback.length>100||typeof value.label!=='string'||![null,'recalled','not_yet'].includes(value.recommended_rating))throw new VoiceError('評価の形式を確認できません。通常の復習へ戻れます。')
    if((value.mistake!==undefined&&(typeof value.mistake!=='string'||value.mistake.length>32))||(value.improvement!==undefined&&(typeof value.improvement!=='string'||value.improvement.length>48))||(value.nuance!==undefined&&(typeof value.nuance!=='string'||value.nuance.length>60)))throw new VoiceError('評価の形式を確認できません。通常の復習へ戻れます。')

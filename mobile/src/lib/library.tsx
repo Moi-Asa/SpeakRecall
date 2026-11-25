@@ -13,6 +13,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSession } from "./session";
 import { apiUrl, supabase } from "./supabase";
 import { createNativeApi, NativeApiError } from "./apiClient";
+import { aiConsent } from "./aiConsent";
+import { removeCheckpoint } from "./checkpoint";
 import type { NativeApi } from "./apiClient";
 import { demoCards, memoryCards } from "./demo";
 import {
@@ -53,6 +55,8 @@ type Library = Snapshot & {
   edit: (card: StoredPhrase, draft: PhraseDraft) => Promise<StoredPhrase>;
   remove: (card: StoredPhrase) => Promise<void>;
   retry: (card: StoredPhrase) => Promise<void>;
+  /** Deletes the signed-in account on the server, then everything this device kept for it. */
+  deleteAccount: () => Promise<void>;
   attempts: (
     card: StoredPhrase,
     records: SavedAttempt[],
@@ -104,6 +108,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
               accessToken: data.session.access_token,
             }
           : null;
+      }, fetch, async () => {
+        if (owner) await aiConsent.require(owner);
       }),
     [owner],
   );
@@ -382,6 +388,21 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           state.current.cards.map((c) => (c.id === card.id ? updated : c)),
         );
       }),
+    deleteAccount: async () => {
+      const expected = current.current;
+      if (!expected || expected === "demo") throw new Error("ログインしてください。");
+      await writes.current.catch(() => {});
+      if (current.current !== expected)
+        throw new Error("アカウントが切り替わりました。");
+      await api.deleteAccount();
+      epoch.current++;
+      forget(expected);
+      await Promise.all([
+        removeCheckpoint(expected, "review"),
+        removeCheckpoint(expected, "individual"),
+        aiConsent.withdraw(expected),
+      ]).catch(() => {});
+    },
     attempts: (card, records, complete, schedule) =>
       serial(async (expected) => {
         const original = state.current.cards.find((c) => c.id === card.id);

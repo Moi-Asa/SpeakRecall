@@ -24,6 +24,22 @@ def test_readiness_refuses_unconfigured_private_alpha(monkeypatch):
  assert client.get('/docs').status_code==404
  assert client.get('/api/v1/cards').status_code==401
 
+def test_open_registration_needs_both_the_setting_and_the_database(monkeypatch):
+ original=httpx.AsyncClient;private=True
+ def handler(request):
+  if request.url.path=='/auth/v1/user':return httpx.Response(200,json={'id':str(uuid4())})
+  if request.url.path.endswith('speakrecall_alpha_status'):return httpx.Response(200,json={'private_enabled':private,'member':False})
+  if request.url.path=='/rest/v1/cards':return httpx.Response(200,json=[])
+  raise AssertionError('unexpected request')
+ monkeypatch.setattr('app.cloud.httpx.AsyncClient',lambda **kwargs:original(transport=httpx.MockTransport(handler),**kwargs))
+ opened=production();opened.public_signup=True
+ get=lambda settings,path:TestClient(create_app(settings)).get('/api/v1/'+path,headers={'Authorization':'Bearer test'}).status_code
+ assert production().public_signup is False
+ assert (get(production(),'cards'),get(opened,'cards'))==(403,403)
+ private=False
+ assert (get(production(),'cards'),get(production(),'ready'))==(503,503)
+ assert (get(opened,'cards'),get(opened,'ready'))==(200,200)
+
 @pytest.mark.parametrize('member,expected',[(False,403),(True,200)])
 def test_api_checks_membership_after_verifying_auth_token(monkeypatch,member,expected):
  original=httpx.AsyncClient
@@ -50,6 +66,24 @@ def test_deletion_request_uses_verified_user_even_when_access_is_revoked(monkeyp
  assert calls[0][0]=='speakrecall_request_deletion'
  assert calls[0][1]=={}
  assert calls[0][2].token=='verified-session'
+
+@pytest.mark.parametrize('status,expected',[(200,200),(404,200),(500,503)])
+def test_account_deletion_uses_only_the_verified_owner(monkeypatch,status,expected):
+ original=httpx.AsyncClient;owner=str(uuid4());deleted=[]
+ def handler(request):
+  if request.url.path=='/auth/v1/user':return httpx.Response(200,json={'id':owner}) if request.headers['Authorization']=='Bearer own' else httpx.Response(401)
+  if request.method=='DELETE':
+   assert request.headers['apikey']=='secret-test'
+   deleted.append(request.url.path);return httpx.Response(status,json={})
+  raise AssertionError('unexpected request')
+ monkeypatch.setattr('app.cloud.httpx.AsyncClient',lambda **kwargs:original(transport=httpx.MockTransport(handler),**kwargs))
+ client=TestClient(create_app(production()));path='/api/v1/account/delete'
+ assert client.post(path,json={'confirm':True}).status_code==401
+ assert client.post(path,json={'confirm':True},headers={'Authorization':'Bearer other'}).status_code==401
+ for body in ({},{'confirm':False},{'confirm':True,'user_id':str(uuid4())}):assert client.post(path,json=body,headers={'Authorization':'Bearer own'}).status_code==422
+ assert deleted==[]
+ assert client.post(path,json={'confirm':True},headers={'Authorization':'Bearer own'}).status_code==expected
+ assert deleted==['/auth/v1/admin/users/'+owner]
 
 @pytest.mark.parametrize('environment',['local','production'])
 def test_authenticated_nonmember_has_access_status_but_no_cards_or_ai(monkeypatch,environment):

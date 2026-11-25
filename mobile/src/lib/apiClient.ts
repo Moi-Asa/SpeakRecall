@@ -23,6 +23,7 @@ export function createNativeApi(
   base: string,
   session: () => Promise<NativeSession | null>,
   fetcher: typeof fetch = fetch,
+  consent: () => Promise<void> = async () => {},
 ) {
   const root = base.replace(/\/$/, "");
   async function request<T>(
@@ -95,6 +96,8 @@ export function createNativeApi(
             "音声・AI評価を完了できません。再試行するか通常の復習へ戻れます。",
           invalid_audio:
             "録音を確認できません。15秒以内で録音し直してください。",
+          service_quota:
+            "今月のAI作成の受付を終了しました。手動登録と復習は引き続き利用できます。",
           monthly_quota:
             "今月のAI枠を使い切りました。手動登録と復習は利用できます。",
           regeneration_limit: "この教材の再試行上限に達しました。",
@@ -126,10 +129,15 @@ export function createNativeApi(
     }
   }
   const encoded = (id: string) => encodeURIComponent(id);
+  /** Nothing the learner wrote or said is sent to the AI before the account agrees. */
+  const ai = async <T>(send: () => Promise<T>) => {
+    await consent();
+    return send();
+  };
   return {
     demoVoiceAccess: (signal?: AbortSignal) => request<VoiceAccess>('demo/voice/access', false, signal),
-    demoTranscribe: (id:string,audio:ArrayBuffer,signal?:AbortSignal) => request<{transcript:string;requires_confirmation:true}>(`demo/voice/transcriptions/${encoded(id)}`,false,signal,'POST',undefined,undefined,audio),
-    demoEvaluateVoice: (id:string,transcript:string,question:DemoVoiceQuestion,signal?:AbortSignal) => request<VoiceAssessment>('demo/voice/evaluations',false,signal,'POST',{request_id:id,exercise_id:'demo',transcript,question}),
+    demoTranscribe: (id:string,audio:ArrayBuffer,signal?:AbortSignal) => ai(()=>request<{transcript:string;requires_confirmation:true}>(`demo/voice/transcriptions/${encoded(id)}`,false,signal,'POST',undefined,undefined,audio)),
+    demoEvaluateVoice: (id:string,transcript:string,question:DemoVoiceQuestion,signal?:AbortSignal) => ai(()=>request<VoiceAssessment>('demo/voice/evaluations',false,signal,'POST',{request_id:id,exercise_id:'demo',transcript,question})),
     voiceAccess: (signal?: AbortSignal) =>
       request<VoiceAccess>("review/voice/access", true, signal),
     transcribe: (
@@ -139,7 +147,7 @@ export function createNativeApi(
       audio: ArrayBuffer,
       signal?: AbortSignal,
     ) =>
-      request<{ transcript: string; requires_confirmation: true }>(
+      ai(() => request<{ transcript: string; requires_confirmation: true }>(
         `cards/${encoded(cardId)}/voice/transcriptions/${encoded(id)}?exercise_id=${encoded(exerciseId)}`,
         true,
         signal,
@@ -147,7 +155,7 @@ export function createNativeApi(
         undefined,
         undefined,
         audio,
-      ),
+      )),
     evaluateVoice: (
       cardId: string,
       exerciseId: string,
@@ -155,14 +163,14 @@ export function createNativeApi(
       transcript: string,
       signal?: AbortSignal,
     ) =>
-      request<VoiceAssessment>(
+      ai(() => request<VoiceAssessment>(
         `cards/${encoded(cardId)}/voice/evaluations`,
         true,
         signal,
         "POST",
         { request_id: id, exercise_id: exerciseId, transcript },
-      ),
-    requestDeletion: (signal?: AbortSignal) => request<{status:string}>('account/deletion-request',true,signal,'POST',{}),
+      )),
+    deleteAccount: (signal?: AbortSignal) => request<{status:string}>('account/delete',true,signal,'POST',{confirm:true}),
     health: (signal?: AbortSignal) =>
       request<{ status: string }>("health", false, signal),
     bootstrap: (signal?: AbortSignal) =>
@@ -197,6 +205,7 @@ export function createNativeApi(
       },
       signal?: AbortSignal,
     ) {
+      await consent();
       return normalizeCard(
         await request<Record<string, any>>("cards/ai", true, signal, "POST", {
           id: input.generationId,
@@ -222,6 +231,7 @@ export function createNativeApi(
     remove: (id: string) =>
       request(`cards/${encoded(id)}`, true, undefined, "DELETE"),
     async retry(id: string) {
+      await consent();
       return normalizeCard(
         await request<Record<string, any>>(
           `cards/${encoded(id)}/materials/retry`,
@@ -261,6 +271,7 @@ export function createNativeApi(
       id: string,
       signal?: AbortSignal,
     ) {
+      await consent();
       const data = await request<ExpressionSuggestions>(
         "phrases/draft",
         true,
@@ -285,6 +296,7 @@ export function createNativeApi(
       id: string,
       signal?: AbortSignal,
     ) {
+      await consent();
       const data = await request<{ japanese: string; explanation: string }>(
         "phrases/japanese-prompt",
         true,

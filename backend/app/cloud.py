@@ -73,6 +73,11 @@ class PracticeAttemptInput(BaseModel):
         return {**self.model_dump(mode='json',exclude_none=True),**grammar,'answer':None,'ai_result':None}
 
 
+class AccountDeletionInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    confirm: Literal[True]
+
+
 class AttemptsInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
     attempts: list[PracticeAttemptInput] = Field(min_length=1,max_length=7)
@@ -123,7 +128,7 @@ class SupabaseGateway:
         status=await self.rpc('speakrecall_alpha_status',{'p_user':user.id})
         if not isinstance(status,dict) or not isinstance(status.get('private_enabled'),bool) or not isinstance(status.get('member'),bool):
             raise failure(503,'alpha_not_configured','利用権限を確認できませんでした。')
-        if self.settings.environment=='production' and not status['private_enabled']:
+        if self.settings.environment=='production' and not status['private_enabled'] and not self.settings.public_signup:
             raise failure(503,'alpha_not_configured','招待制の設定を確認しています。')
         return {'authenticated':True,'private_enabled':status['private_enabled'],'allowed':not status['private_enabled'] or status['member']}
 
@@ -148,10 +153,11 @@ class SupabaseGateway:
                 for code in ('invalid_question','invalid_grammar','event_conflict'):
                     if code in response.text:
                         raise failure(409 if code=='event_conflict' else 422,code,'設問と履歴の対応を確認できませんでした。保存済みのカードから再開してください。')
-                for code in ['monthly_quota','request_rate_limit','regeneration_limit','generation_busy','job_expired','job_not_owned']:
+                for code in ['monthly_quota','service_quota','request_rate_limit','regeneration_limit','generation_busy','job_expired','job_not_owned']:
                     if code in response.text:
                         raise failure(429 if code != 'job_not_owned' else 403, code, {
                             'monthly_quota':'今月のAIカード枠を使い切りました。Manual登録と復習は引き続き利用できます。',
+                            'service_quota':'今月のAI作成の受付を終了しました。手動登録と復習は引き続き利用できます。',
                             'request_rate_limit':'操作が集中しています。少し待ってからお試しください。',
                             'regeneration_limit':'このカードの再生成上限に達しました。',
                             'generation_busy':'同じカードの生成が進行中です。',
@@ -162,6 +168,17 @@ class SupabaseGateway:
             return response.json() if response.content else None
         except httpx.HTTPError:
             raise failure(503,'database_error','保存先に接続できません。しばらくしてからお試しください。') from None
+
+    async def delete_account(self, user: CloudUser):
+        # Every table that names a user is removed with the account by its foreign key.
+        try:
+            async with httpx.AsyncClient(timeout=20) as client:
+                response = await client.delete(self.url + f'/auth/v1/admin/users/{UUID(user.id)}', headers=self.headers())
+        except httpx.HTTPError:
+            raise failure(503,'deletion_failed','アカウントを削除できませんでした。時間をおいてお試しください。') from None
+        # Already gone is the same result for a repeated request.
+        if response.status_code not in (200,204,404):
+            raise failure(503,'deletion_failed','アカウントを削除できませんでした。時間をおいてお試しください。')
 
     async def rpc(self, name, body, user=None):
         return await self.rest('POST','rpc/'+name,user=user,body=body)

@@ -10,6 +10,7 @@ import {rememberAttempts} from './rememberAttempts'
 import {cachedLibrary,cacheLibrary,clearLibraryCache} from './libraryCache'
 import type {GenerationInput} from './generationQueue'
 import ServerGenerationStatus from './ServerGenerationStatus'
+import AiConsentHost from './AiConsentHost'
 import {retainInsight} from './expressionInsight.ts'
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from 'react'
 import './App.css'
@@ -187,6 +188,6 @@ export default function App(){
  </Suspense>
  {message&&<p className="form-note" role="status">{t(message)}</p>}
  </>
- return <div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a><div className="header-actions">{authReady&&(!authConfigured||(user&&access==='allowed'))&&<StreakStatus key={`streak:${user??'local'}`} owner={user} cards={phrases} version={learningVersion} now={clock}/>}{user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>} {authReady&&<AccountMenu key={`account:${user??'local'}`} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</div></header><main className="main">{scrollable?content:<ScreenFrame key={screen} fit={screen==='add'}>{content}</ScreenFrame>}
- </main>{authReady&&(!authConfigured||user)&&<BottomNav current={screen} onHome={()=>{void home()}} onAdd={()=>{setScreen('add');setMessage('')}} onPhrases={()=>{setScreen('library');setMessage('')}}/>}</div>
+ return <><AiConsentHost owner={sessionOwner}/><div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a><div className="header-actions">{authReady&&(!authConfigured||(user&&access==='allowed'))&&<StreakStatus key={`streak:${user??'local'}`} owner={user} cards={phrases} version={learningVersion} now={clock}/>}{user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>} {authReady&&<AccountMenu key={`account:${user??'local'}`} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</div></header><main className="main">{scrollable?content:<ScreenFrame key={screen} fit={screen==='add'}>{content}</ScreenFrame>}
+ </main>{authReady&&(!authConfigured||user)&&<BottomNav current={screen} onHome={()=>{void home()}} onAdd={()=>{setScreen('add');setMessage('')}} onPhrases={()=>{setScreen('library');setMessage('')}}/>}</div></>
 }

@@ -2,6 +2,7 @@ import VoiceFeedback from './VoiceFeedback'
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {useEffect,useMemo,useRef,useState} from 'react'
 import LoadingLabel from './LoadingLabel'
+import {requireAiConsent} from './aiConsent'
 import {ThinkingDots,ThinkingText,useThinking} from './Thinking'
 import {BrowserCapture,recordingWave} from './webAudio'
 import {createVoiceApi,VoiceError} from './voiceApi'
@@ -72,6 +73,9 @@ export function WebVoiceBody({owner,card,exercise,disabled,demoQuestion,onAssess
   if(!access?.enabled||disabled)return
   if(!captureFactory&&(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'||typeof AudioContext==='undefined'||typeof OfflineAudioContext==='undefined')){setError('このブラウザでは録音を利用できません。通常の復習は続けられます。');return}
   await run('starting',async version=>{
+   // Asked before recording, not after the learner has spoken.
+   if(!injected)await requireAiConsent()
+   if(!active.current||version!==generation.current)return
    setText('');setResult(null);capture.current?.cancel();id.current=crypto.randomUUID()
    const stopped=()=>{void transcribe()},failed=(cause:Error)=>{if(active.current&&version===generation.current){setError(cause.message);setPhase('idle')}}
    const recorder=captureFactory?captureFactory(stopped,failed):new BrowserCapture(stopped,failed);capture.current=recorder

@@ -2,6 +2,7 @@ import {normalizeCard,cardBody as body} from '../../shared/domain/cardWire.ts'
 export {wireMaterials} from '../../shared/domain/cardWire.ts'
 import type {ApiAccess,ApiUsage} from '../../shared/apiContract.ts'
 import {sessionHeaders} from './session.ts'
+import {requireAiConsent} from './aiConsent.ts'
 import type {PhraseDraft,StoredPhrase,SavedAttempt} from './phraseStorage'
 export type Usage=ApiUsage
 const base=()=> (import.meta.env?.VITE_API_BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')
@@ -11,7 +12,7 @@ async function request(path:string,method='GET',body?:object,scope:RequestScope=
  const response=await fetch(`${base()}/api/v1/${path}`,{method,signal:scope.signal,headers:{'Content-Type':'application/json',...await sessionHeaders(scope.owner)},...(body?{body:JSON.stringify(body)}:{})})
  const data=await response.json().catch(()=>null)
  const code=typeof data?.detail?.code==='string'&&/^[a-z_]{1,60}$/.test(data.detail.code)?data.detail.code:undefined
- if(!response.ok)throw new CloudError(data?.detail?.code==='practice_update_required'?'履歴保存の更新が必要です。管理者に学習履歴のSQL適用をご確認ください。':response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。',response.status,code)
+ if(!response.ok)throw new CloudError(data?.detail?.code==='practice_update_required'?'履歴保存の更新が必要です。管理者に学習履歴のSQL適用をご確認ください。':code==='service_quota'?'今月のAI作成の受付を終了しました。手動登録と復習は引き続き利用できます。':response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。',response.status,code)
  return data
 }
 export async function listCards(){
@@ -25,7 +26,7 @@ export async function getUsage():Promise<Usage>{return request('usage')}
 export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule,history_version:attempts.some(a=>typeof a.is_recalled==='boolean')?3:2})}
 export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{const rows=await request(`cards/${id}/attempts?offset=${offset}`);return rows.map((row:SavedAttempt&{practice_methods?:unknown})=>({...row,...(Array.isArray(row.practice_methods)?{practiceMethods:row.practice_methods}:{})}))}
 
-export async function requestDeletion(){return request('account/deletion-request','POST',{})}
+export async function deleteAccount(owner:string){return request('account/delete','POST',{confirm:true},{owner})}
 
 export type AccessStatus=ApiAccess
 export async function bootstrap(owner:string,signal?:AbortSignal):Promise<{access:AccessStatus;cards:StoredPhrase[];usage:Usage|null}>{
@@ -40,8 +41,9 @@ export async function getAccess():Promise<AccessStatus>{
 }
 
 export async function saveQueuedCard(input:{japanese:string;context:string;english:string;generationId:string;choice?:import('./api').LearningChoice;insight?:import('./expressionInsight').SavedExpressionInsight},id:string,owner:string){
+ await requireAiConsent()
  return normalizeCard(await request('cards/ai','POST',{id,generation_id:input.generationId,japanese:input.japanese,context:input.context,english:input.english,...(input.choice?{learning_choice:input.choice}:{}),...(input.insight?{insight:input.insight}:{})},{owner}))
 }
-export async function retryMaterials(id:string,owner:string){return normalizeCard(await request(`cards/${id}/materials/retry`,'POST',{}, {owner}))}
+export async function retryMaterials(id:string,owner:string){await requireAiConsent();return normalizeCard(await request(`cards/${id}/materials/retry`,'POST',{}, {owner}))}
 
 export async function getLearningStats(owner:string,signal?:AbortSignal):Promise<import('./learningStats').LearningStats>{return request('learning/stats','GET',undefined,{owner,signal})}

@@ -296,6 +296,35 @@ test('four questions are saved one by one, scheduled once, and the migration can
  await asUser(a);await binarySave(rows);assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
 })
 
+test('service-wide limits stop new AI cards and suggestions without touching personal limits',async()=>{
+ await db.exec('reset role')
+ for(const file of ['20261126_public_limits.sql','20261127_service_usage.sql']){const migration=await readFile(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8');await db.exec(migration);await db.exec(migration)}
+ await db.exec('truncate public.service_usage')
+ const limits=sql=>db.exec('reset role;update public.service_limits set '+sql)
+ const save=async(user,n)=>{await asUser(user);const id=n=>'0000000'+n+'-0000-4000-8000-000000000000';return db.query('select public.speakrecall_save_ai($1,$2,$3)',[id(n),id(n),JSON.stringify({japanese:'上限',english:'Limit.',context:''})])}
+ try{
+  await limits('monthly_cards=2')
+  await save(a,1);await save(a,1);await save(b,2)
+  await assert.rejects(save(a,3),/service_quota/)
+  await db.exec('reset role')
+  assert.equal((await db.query('select sum(cards_used)::int n from public.ai_usage')).rows[0].n,2)
+  assert.equal((await db.query('select count(*)::int n from public.cards')).rows[0].n,2)
+  await asUser(a);await db.query("insert into public.cards(japanese,english) values('手動','Manual.')")
+  const draft=async(user,n)=>{await db.exec('reset role;set role service_role');const id='1000000'+n+'-0000-4000-8000-000000000000';return db.query('select public.speakrecall_begin_draft($1,$2,$3,$4)',[user,id,id,hash])}
+  // Deleting an account removes everything that names it, but not the service-wide total.
+  await db.exec('reset role');await db.query('insert into public.deletion_requests values($1)',[a]);await db.query('delete from auth.users where id=$1',[a])
+  const tables=(await db.query("select table_name from information_schema.columns where table_schema='public' and column_name='user_id'")).rows.map(row=>row.table_name)
+  assert.ok(tables.includes('material_jobs')&&tables.includes('ai_requests'))
+  for(const table of tables)assert.equal((await db.query('select count(*)::int n from public.'+table+' where user_id=$1',[a])).rows[0].n,0,table)
+  assert.equal((await db.query('select count(*)::int n from public.cards where user_id=$1',[b])).rows[0].n,1)
+  await db.query('insert into auth.users values($1)',[a]);await assert.rejects(save(a,6),/service_quota/)
+  await limits('monthly_cards=3000,daily_drafts_per_user=2')
+  await draft(a,1);await draft(a,2);await assert.rejects(draft(a,3),/request_rate_limit/);await draft(b,4)
+  await limits('daily_drafts_per_user=60,monthly_drafts=3');await assert.rejects(draft(b,5),/service_quota/)
+  await asUser(a);await assert.rejects(db.query('select * from public.service_limits'),/permission denied/)
+ }finally{await limits('monthly_cards=3000,monthly_drafts=15000,daily_drafts_per_user=60')}
+})
+
 const queuePayload={japanese:'何とか終わった',english:'I managed to finish it.',context:''}
 async function saveQueued(id=card,generation=job,payload=queuePayload){return (await db.query('select public.speakrecall_save_ai($1,$2,$3) as card',[id,generation,JSON.stringify(payload)])).rows[0].card}
 async function claimMaterial(){await db.exec('reset role;set role service_role');return (await db.query("select public.speakrecall_claim_material('gpt-6.1-terra','exercise_v14_compact') as job")).rows[0].job}
