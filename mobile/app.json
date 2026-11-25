@@ -15,7 +15,7 @@
       "usesAppleSignIn": true,
       "bundleIdentifier": "com.moiasa.speakrecall",
       "buildNumber": "1",
-      "supportsTablet": true,
+      "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -30,6 +30,14 @@
       "expo-web-browser",
       "expo-font",
       "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140,
+          "backgroundColor": "#000000"
+        }
+      ],
       [
         "expo-speech-recognition",
         {

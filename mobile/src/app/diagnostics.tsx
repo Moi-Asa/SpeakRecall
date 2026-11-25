@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassView } from "expo-glass-effect";
 import Constants from "expo-constants";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useAppearance } from "../components/Appearance";
 import { useSession } from "../lib/session";
 import { apiUrl, configReady, isExpoGo, supabase } from "../lib/supabase";
@@ -57,7 +57,11 @@ function Surface({ children, glass }: { children: ReactNode; glass: boolean }) {
     <View style={[styles.panel, styles.solid]}>{children}</View>
   );
 }
-export default function Home() {
+/** Developer screen. Released builds send anyone who opens the link to the start. */
+export default function DiagnosticsRoute() {
+  return __DEV__ ? <Diagnostics /> : <Redirect href="/" />;
+}
+function Diagnostics() {
  useUiLanguage();
   const { session, ready, error: sessionError } = useSession(),
     [error, setError] = useState(""),

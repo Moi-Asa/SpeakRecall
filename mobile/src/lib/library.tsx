@@ -56,6 +56,7 @@ type Library = Snapshot & {
   remove: (card: StoredPhrase) => Promise<void>;
   retry: (card: StoredPhrase) => Promise<void>;
   /** Deletes the signed-in account on the server, then everything this device kept for it. */
+  logout: (signOut: () => Promise<void>) => Promise<void>;
   deleteAccount: () => Promise<void>;
   attempts: (
     card: StoredPhrase,
@@ -74,7 +75,7 @@ const initial: Snapshot = {
 };
 const Context = createContext<Library | null>(null);
 const key = (owner: string) => `speakrecall.native.cards.v1.${owner}`;
-/** Removes everything remembered for an account that lost access. */
+/** Removes the cards and voice access remembered for an account that left or lost access. */
 function forget(owner: string) {
   forgetVoiceAccess(owner);
   void AsyncStorage.removeItem(voiceAccessKey(owner)).catch(() => {});
@@ -388,6 +389,13 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           state.current.cards.map((c) => (c.id === card.id ? updated : c)),
         );
       }),
+    logout: async (signOut) => {
+      const expected = current.current;
+      await writes.current.catch(() => {});
+      await signOut();
+      epoch.current++;
+      if (expected && expected !== "demo") forget(expected);
+    },
     deleteAccount: async () => {
       const expected = current.current;
       if (!expected || expected === "demo") throw new Error("ログインしてください。");

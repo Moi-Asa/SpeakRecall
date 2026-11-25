@@ -208,18 +208,18 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           <LanguagePicker/><LinkButton label={t('操作ヒントをもう一度表示')} onPress={()=>{resetContextHints();setPanel('')}}/>
           {lib.usage && (
             <Text style={ui.note}>
-              {Math.max(0, lib.usage.limit - lib.usage.used)} generations left
+              {t("今月あと{count}枚作れます",{count:Math.max(0, lib.usage.limit - lib.usage.used)})}
             </Text>
           )}
           <LinkButton label={t("プライバシー・アカウント削除")} onPress={()=>{setDeleteConfirm(false);setDeleteMessage('');setPanel('privacy');}}/>
           <LinkButton label={t("使い方")} onPress={() => setPanel("tutorial")} />
-          <LinkButton
+          {__DEV__ && <LinkButton
             label={t("接続を確認")}
             onPress={() => {
               setPanel("");
               router.push("/diagnostics");
             }}
-          />
+          />}
           {signedIn && (
             <Button
               quiet
@@ -229,11 +229,13 @@ export default function NativeApp({ children }: { children: ReactNode }) {
                 void run(async () => {
                   if (lib.demo) lib.leaveDemo();
                   else {
-                    const result = await supabase!.auth.signOut({
-                      scope: "local",
+                    await lib.logout(async () => {
+                      const result = await supabase!.auth.signOut({
+                        scope: "local",
+                      });
+                      if (result.error)
+                        throw Error(t("ログアウトできませんでした。"));
                     });
-                    if (result.error)
-                      throw Error(t("ログアウトできませんでした。"));
                   }
                   setPanel("");
                   router.replace("/");
@@ -273,9 +275,9 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           onClose={() => setPanel("")}
         >
           <Text style={ui.text}>
-            {t("Add Phraseで日本語と英語を保存します。Reviewでは問題を見て声に出し、答えを確認して「まだ」「言えた」を選びます。1フレーズ最大4問です。")}</Text>
+            {t("「フレーズ追加」で日本語と英語を保存します。「復習」では問題を見て声に出し、答えを確認して「まだ」「言えた」を選びます。1フレーズ最大4問です。")}</Text>
           <Text style={ui.text}>
-            {t("Phrasesでは検索・個別練習・編集・削除と学習履歴の確認ができます。")}</Text>
+            {t("「フレーズ一覧」では検索・個別練習・編集・削除と学習履歴の確認ができます。")}</Text>
           {lib.demo && (
             <Text style={ui.note}>
               {t("デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。")}</Text>
@@ -287,14 +289,14 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           onClose={() => setPanel("")}
         >
           <Text style={ui.text}>
-            {pending.length} preparing · {failed.length} failed
+            {t("準備中 {pending} · 失敗 {failed}",{pending:pending.length,failed:failed.length})}
           </Text>
           {[...pending, ...failed].map((card) => (
             <View key={card.id} style={ui.card}>
               <Text style={ui.text}>{card.japanese}</Text>
               <Text style={ui.note}>
                 {card.materialStatus === "failed"
-                  ? t("準備できませんでした。Phrasesから再試行できます。")
+                  ? t("準備できませんでした。「フレーズ一覧」から再試行できます。")
                   : t("準備中 · 元のフレーズは練習できます。")}
               </Text>
             </View>

@@ -199,11 +199,11 @@ export default function Registration() {
           <Text style={ui.text}>{en}</Text>
           <Text style={ui.note}>
             {manual || sample
-              ? t("Reviewから声に出して練習できます。")
+              ? t("「復習」から声に出して練習できます。")
               : savedStatus === "failed"
-                ? t("フレーズは保存済みですが、教材を準備できませんでした。Phrasesから再試行できます。")
+                ? t("フレーズは保存済みですが、教材を準備できませんでした。「フレーズ一覧」から再試行できます。")
                 : savedStatus === "ready"
-                  ? t("教材の準備ができています。Reviewから練習できます。")
+                  ? t("教材の準備ができています。「復習」から練習できます。")
                   : t("教材はバックグラウンドで準備します。元のフレーズはすぐに練習できます。")}
           </Text>
           <Button label={t("別のフレーズを追加")} onPress={reset} />
@@ -387,7 +387,7 @@ export default function Registration() {
             ? t("デモはこの端末だけに保存されます。AI生成はログイン後に利用できます。")
             : quota === null
               ? t("AI利用枠を確認中")
-              : `${quota} generations left`}
+              : t("今月あと{count}枚作れます",{count:quota})}
         </Text>
         <Field
           label={t("使う場面（任意）")}

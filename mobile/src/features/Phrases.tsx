@@ -106,7 +106,7 @@ export default function Phrases() {
       {!native&&!browsingDetail&&<View style={ui.row}><LinkButton label={t(showSearch?'検索を閉じる':'検索')} onPress={()=>{setShowSearch(value=>!value);if(showSearch)setQuery('')}}/><LinkButton label={t(showFilters?'絞り込みを閉じる':'絞り込み')} onPress={()=>setShowFilters(value=>!value)}/><Text style={ui.note}>{filter!=='all'?t(phraseFilterLabels[filter]):''}</Text></View>}
       {!native&&!browsingDetail&&showSearch&&<SearchField
         label={t("フレーズを検索")}
-        placeholder="Search"
+        placeholder={t("検索")}
         placeholderTextColor={colors.muted}
         value={query}
         onChangeText={setQuery}
@@ -160,7 +160,7 @@ export default function Phrases() {
                   onChangeText={setJp}
                 />
                 <Field
-                  label="English"
+                  label={t("英語")}
                   value={en}
                   maxLength={2000}
                   onChangeText={setEn}

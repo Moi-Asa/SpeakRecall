@@ -7,7 +7,7 @@ import {dayBefore,localLearningStats,masteryCounts} from './learningStats'
 import type {LearningStats,MasteryCounts} from './learningStats'
 import type {StoredPhrase} from './phraseStorage'
 import {japanDay} from './reviewQueue'
-const levels:{key:keyof MasteryCounts;label:string}[]=[{key:'new',label:'New'},{key:'learning',label:'Learning'},{key:'review',label:'Review'},{key:'mastered',label:'Mastered'}]
+const levels:{key:keyof MasteryCounts;label:string}[]=[{key:'new',label:'未学習'},{key:'learning',label:'学習中'},{key:'review',label:'復習中'},{key:'mastered',label:'習得済み'}]
 type Props={owner:string|null;cards:StoredPhrase[];version:number;now:number}
 export default function StreakStatus({owner,cards,version,now}:Props){
  useUiLanguage();
@@ -36,7 +36,7 @@ export default function StreakStatus({owner,cards,version,now}:Props){
  {busy&&!stats&&<p className="form-note" role="status"><LoadingLabel busy>{t("記録を確認中…")}</LoadingLabel></p>}
  {error&&<div><p className="form-error" role="alert">{t(error)}</p><button className="text-button" disabled={busy} onClick={()=>setReload(value=>value+1)}>{t("再読み込み")}</button></div>}
  {stats&&<><div className="streak-summary"><div><strong>{stats.current_streak}</strong><span>{t("日連続")}</span></div><p className="form-note">{t("最長")}{stats.longest_streak}{t("日")}<br/>{active?t("今日も達成！"):t("1フレーズ練習すると今日の達成")}</p></div><div className="study-week" aria-label={t("直近7日間の学習")}>{week.map(day=><div key={day} title={t('{day}：{count}回完了',{day,count:days.get(day)??0})}><span>{Number(day.slice(8))}</span><span className={`study-day ${days.has(day)?'is-done':''}`} aria-label={`${day} ${days.has(day)?t("達成"):t("未達成")}`}>{days.has(day)?'✓':'·'}</span></div>)}</div></>}
- <h3>Mastery <span>{total} phrases</span></h3><div className="mastery-chart" role="img" aria-label={levels.map(level=>`${level.label} ${counts[level.key]}`).join('、')}>{total?levels.map(level=>counts[level.key]>0&&<span key={level.key} className={`mastery-${level.key}`} style={{width:`${counts[level.key]/total*100}%`}}/>):<span className="mastery-empty"/>}</div><div className="mastery-legend">{levels.map(level=><div key={level.key}><span><i className={`mastery-${level.key}`} aria-hidden="true"/>{level.label}</span><strong>{counts[level.key]}</strong></div>)}</div>
+ <h3>{t("習熟度")} <span>{t("{count}件",{count:total})}</span></h3><div className="mastery-chart" role="img" aria-label={levels.map(level=>`${t(level.label)} ${counts[level.key]}`).join('、')}>{total?levels.map(level=>counts[level.key]>0&&<span key={level.key} className={`mastery-${level.key}`} style={{width:`${counts[level.key]/total*100}%`}}/>):<span className="mastery-empty"/>}</div><div className="mastery-legend">{levels.map(level=><div key={level.key}><span><i className={`mastery-${level.key}`} aria-hidden="true"/>{t(level.label)}</span><strong>{counts[level.key]}</strong></div>)}</div>
  {stats&&<p className="form-note study-total">{t("学習")}{stats.active_days}{t("日 · 完了")}{stats.total_sessions}{t("回")}</p>}<p className="form-note study-rule">{t("日本時間で集計。正解・不正解に関係なく、1フレーズの練習完了で達成。")}</p>
  </section></Disclosure>
 }

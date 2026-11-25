@@ -372,11 +372,11 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
         <ScrollView style={ui.fill} contentContainerStyle={[styles.done,viewport.width>viewport.height&&styles.doneWide]}>
           {(!skipped||finished.current.size>0)&&<Celebration size={Math.min(viewport.width-40,viewport.width>viewport.height?Math.max(96,viewport.height-270):viewport.height*.42,360)} burst={finished.current.size>0}/>}
           <View style={styles.doneText}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.doneTitle}>{skipped&&!finished.current.size?t("復習を記録できませんでした"):"All done!"}</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.doneTitle}>{skipped&&!finished.current.size?t("復習を記録できませんでした"):t("復習完了")}</Text>
             <Text style={[ui.text,styles.doneNote]}>{skipped?t("記録できなかったフレーズが{count}件あります。",{count:skipped}):t("今日の復習は完了です。")}</Text>
           </View>
         </ScrollView>
-        <Button label="＋ Add Phrase" onPress={onAdd} />
+        <Button label={t("＋ フレーズ追加")} onPress={onAdd} />
       </View>
     );
   if (!card)
@@ -389,7 +389,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
           {t("日本語と英語を保存して、声に出す練習を始めましょう。")}
         </Text>
         <ContextHint id="navigation" enabled/>
-        <Button label="＋ Add Phrase" onPress={onAdd} />
+        <Button label={t("＋ フレーズ追加")} onPress={onAdd} />
       </View>
     );
   const remaining = ids.slice(index).filter((id) => library.cards.some((c) => c.id === id)).length;
