@@ -3,6 +3,7 @@ import ContextHint from './ContextHint';
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import LoadingLabel from './LoadingLabel'
 import Disclosure from './Disclosure'
+import ChatGptLink from './ChatGptLink'
 import {registrationPlan,detectLanguage,registrationActionLabel} from './registrationLanguage'
 import type {InputLanguage} from './registrationLanguage'
 import ExpressionInsight from './InsightDisclosure'
@@ -136,7 +137,7 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue, input, setInput }
   return (
     <section className={`registration registration-${step}`}>
       <button className="back-button" onClick={onHome}>← {t("復習")}</button>
-      <h1 ref={heading} tabIndex={-1}>{t(step === 'input' ? 'フレーズ追加' : step === 'confirm' ? '英文を確認' : step==='learning'?'学び方を選ぶ':'保存しました')}</h1>
+      <div className="registration-heading"><h1 ref={heading} tabIndex={-1}>{t(step === 'input' ? 'フレーズ追加' : step === 'confirm' ? '英文を確認' : step==='learning'?'学び方を選ぶ':'保存しました')}</h1>{(step==='input'||step==='saved')&&<ChatGptLink compact/>}</div>
       {step === 'input' ? (
         <form className="phrase-form" onSubmit={continueRegistration} noValidate aria-busy={loading}>
           <div className="field"><label htmlFor="phrase-input">{t("フレーズ")} <span>{t("日本語・英語どちらでも")}</span></label><textarea ref={japaneseField} id="phrase-input" rows={2} value={input} onChange={event=>{setInput(event.target.value);setError('')}} placeholder={t("日本語または英語を入力")} maxLength={2000} required disabled={loading} aria-invalid={!!error}/></div>

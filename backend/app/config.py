@@ -19,7 +19,16 @@ class Settings(BaseSettings):
     mcp_enabled: bool = False
     mcp_public_url: str = 'https://speakrecall-api.onrender.com'
     mcp_frontend_url: str = 'https://speakrecall.onrender.com'
+    # Ends the Sign in with Apple link on account deletion. Empty until the key exists.
+    apple_client_id: str = 'com.moiasa.speakrecall'
+    apple_team_id: str = ''
+    apple_key_id: str = ''
+    apple_private_key: SecretStr = SecretStr('')
     material_poll_seconds: float = Field(default=2,ge=0.1,le=60)
+
+    @property
+    def apple_configured(self) -> bool:
+        return bool(self.apple_client_id and self.apple_team_id and self.apple_key_id and self.apple_private_key.get_secret_value())
 
     @property
     def supabase_configured(self) -> bool:

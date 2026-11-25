@@ -176,3 +176,14 @@ test("the ChatGPT saving setting sends only the choice and never guesses it", as
   answer = { enabled: "true", mode: "conversation_end", max_phrases: 3 };
   await assert.rejects(api.capturePreference());
 });
+
+test("account deletion sends Apple's code only when there is one", async () => {
+  const bodies = [];
+  const api = createNativeApi("https://example.com", async () => ({ owner: "a", accessToken: "t" }), async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return { ok: true, status: 200, json: async () => ({ status: "deleted", apple: "revoked" }) };
+  });
+  await api.deleteAccount();
+  assert.equal((await api.deleteAccount("code")).apple, "revoked");
+  assert.deepEqual(bodies, [{ confirm: true }, { confirm: true, apple_code: "code" }]);
+});

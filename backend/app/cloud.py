@@ -19,6 +19,7 @@ from app.diagnostics import PROMPT_VERSION
 class CloudUser:
     id: str
     token: str
+    apple_sub: str | None = None
 
 
 class CardInput(BaseModel):
@@ -76,6 +77,8 @@ class PracticeAttemptInput(BaseModel):
 class AccountDeletionInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
     confirm: Literal[True]
+    # A fresh one-time code from Apple, only from people who signed in with Apple.
+    apple_code: str | None = Field(default=None,min_length=1,max_length=2000)
 
 
 class AttemptsInput(BaseModel):
@@ -98,6 +101,16 @@ class AttemptsInput(BaseModel):
         return self
 
 
+def apple_subject(profile) -> str | None:
+    identities = profile.get('identities')
+    for identity in identities if isinstance(identities, list) else []:
+        if isinstance(identity, dict) and identity.get('provider') == 'apple':
+            data = identity.get('identity_data')
+            value = data.get('sub') if isinstance(data, dict) else None
+            if isinstance(value, str) and value: return value
+    return None
+
+
 class SupabaseGateway:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -115,7 +128,8 @@ class SupabaseGateway:
                 response = await client.get(self.url + '/auth/v1/user', headers=self.headers(token))
             if response.status_code != 200:
                 raise ValueError('Invalid session')
-            user=CloudUser(str(UUID(response.json()['id'])), token)
+            profile = response.json()
+            user=CloudUser(str(UUID(profile['id'])), token, apple_subject(profile))
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             raise failure(401, "sign_in_required", "ログインの有効期限を確認できません。ログインし直してください。") from None
         if not allow_deletion:

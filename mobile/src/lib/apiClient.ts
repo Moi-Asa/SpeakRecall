@@ -100,6 +100,8 @@ export function createNativeApi(
             "教材を作成できませんでした。入力は保持しています。",
           generation_timeout:
             "生成に時間がかかっています。入力を保持したまま再試行できます。",
+          apple_revoke_failed: "Appleとの連携を解除できませんでした。もう一度お試しください。",
+          apple_account_mismatch: "ログインに使ったApple Accountで確認してください。",
           event_conflict: "保存済みの履歴と中断位置が一致していません。",
           practice_update_required: "学習履歴の設定更新が必要です。",
         };
@@ -147,7 +149,7 @@ export function createNativeApi(
       )),
     capturePreference: async (signal?: AbortSignal) => capturePreference(await request<unknown>('mcp/capture-preferences',true,signal)),
     setCapturePreference: async (enabled: boolean) => capturePreference(await request<unknown>('mcp/capture-preferences',true,undefined,'PUT',{enabled})),
-    deleteAccount: (signal?: AbortSignal) => request<{status:string}>('account/delete',true,signal,'POST',{confirm:true}),
+    deleteAccount: (appleCode?: string, signal?: AbortSignal) => request<{status:string;apple?:string}>('account/delete',true,signal,'POST',{confirm:true,...(appleCode?{apple_code:appleCode}:{})}),
     health: (signal?: AbortSignal) =>
       request<{ status: string }>("health", false, signal),
     bootstrap: (signal?: AbortSignal) =>

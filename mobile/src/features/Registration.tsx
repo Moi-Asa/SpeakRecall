@@ -1,5 +1,6 @@
 import {GlassButton} from '../components/GlassButton';
 import {AmbientResponse,MotionText} from '../components/MotionText';
+import {ChatGptButton} from '../components/ChatGptButton';
 import {ContextHint} from '../components/ContextHint';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useRef, useState } from "react";
@@ -191,7 +192,10 @@ export default function Registration() {
   }
   return (
     <View style={ui.page}>
-      <Text accessibilityRole="header" style={ui.title}>{t("フレーズ追加")}</Text>
+      <View style={[ui.row,{justifyContent:"space-between",flexWrap:"wrap"}]}>
+        <Text accessibilityRole="header" style={ui.title}>{t("フレーズ追加")}</Text>
+        {stage !== "confirm" && <ChatGptButton />}
+      </View>
       {stage === "saved" ? (
         <>
           <AmbientResponse signal={1}/><MotionText live><Text style={ui.text}>{t("保存しました")}</Text></MotionText><ContextHint id="generation" enabled={!manual&&!sample}/>

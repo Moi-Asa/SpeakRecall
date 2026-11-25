@@ -57,7 +57,7 @@ type Library = Snapshot & {
   retry: (card: StoredPhrase) => Promise<void>;
   /** Deletes the signed-in account on the server, then everything this device kept for it. */
   logout: (signOut: () => Promise<void>) => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (owner: string, appleCode?: string) => Promise<{ apple?: string }>;
   attempts: (
     card: StoredPhrase,
     records: SavedAttempt[],
@@ -396,13 +396,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       epoch.current++;
       if (expected && expected !== "demo") forget(expected);
     },
-    deleteAccount: async () => {
+    deleteAccount: async (owner, appleCode) => {
       const expected = current.current;
       if (!expected || expected === "demo") throw new Error("ログインしてください。");
+      if (expected !== owner) throw new Error("アカウントが切り替わりました。");
       await writes.current.catch(() => {});
       if (current.current !== expected)
         throw new Error("アカウントが切り替わりました。");
-      await api.deleteAccount();
+      const result = await api.deleteAccount(appleCode);
       epoch.current++;
       forget(expected);
       await Promise.all([
@@ -410,6 +411,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         removeCheckpoint(expected, "individual"),
         aiConsent.withdraw(expected),
       ]).catch(() => {});
+      return { apple: result.apple };
     },
     attempts: (card, records, complete, schedule) =>
       serial(async (expected) => {

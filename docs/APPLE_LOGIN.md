@@ -23,9 +23,25 @@
 - 同じメールアドレスなら、Supabaseが既存の利用者に自動で結び付ける。
 - 「メールを非公開」を選ぶと別のアドレスになり、招待済みの利用者と一致しない。新規登録を止めている間はログインできず、「メールを共有」を案内する。
 
+## アカウント削除のときの連携解除（コードは用意済み、鍵は未設定）
+
+Appleでログインした人が削除するときは、Appleの確認画面を出し、一度だけ使える確認コード（5分で切れる）をサーバーへ送る。サーバーがAppleとの連携を解除してから、アカウントを消す。Appleのトークンは保存しない。
+
+- 別のApple Accountで確認したとき、Appleにつながらないときは、何も消さずに知らせる。「Appleの連携を解除せずに削除」も選べる（削除を止めてはいけないため）。
+- 鍵がまだないとき、Web、以前のビルドでは、削除だけを行う。iOSではiPhoneの設定から解除する方法を案内する。
+
+### 鍵の設定（本人の操作）
+
+1. Apple Developerの「Certificates, Identifiers & Profiles」→ Keys → ＋ で鍵を作る。「Sign in with Apple」を選び、主のApp IDに `com.moiasa.speakrecall` を指定する。
+2. `.p8` を保存する。**ダウンロードは1回だけ。** Key IDと、Membershipの画面のTeam IDを控える。
+3. RenderのAPI（speakrecall-api）の環境変数に入れる。`APPLE_TEAM_ID`、`APPLE_KEY_ID`、`APPLE_PRIVATE_KEY`（`.p8` の中身を、BEGINとENDの行も含めて全部）。
+4. 専用のテスト用アカウントで、iPhoneからAppleでログインして削除する。iPhoneの設定の「Appleでサインイン」からSpeakRecallが消えることを見る。
+
+`.p8` は、リポジトリにもチャットにも置かない。なくしたら、Apple Developerで取り消して作り直す。この鍵から作る署名は毎回5分で切れるので、6か月ごとの作り直しは要らない（Webのログイン用のclient secretとは別）。
+
 ## App Store提出前に残る作業
 
-- Appleは、アプリ内でのアカウント削除と、削除時のSign in with Appleトークンの失効を求めている。現在の削除は管理者への依頼制で、トークンの失効もしていない。
+- 上の鍵の設定と、実機での確認。
 - 「メールを非公開」の利用者を受け入れるか決める。
 
 公式資料: [Supabase](https://supabase.com/docs/guides/auth/social-login/auth-apple)、[Expo](https://docs.expo.dev/versions/latest/sdk/apple-authentication/)、[アカウント削除](https://developer.apple.com/support/offering-account-deletion-in-your-app)

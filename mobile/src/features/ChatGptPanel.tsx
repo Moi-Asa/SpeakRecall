@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Linking, Switch, Text, View } from "react-native";
 import { uiText as t, useUiLanguage } from "../lib/uiLanguage";
-import { openChatGpt } from "../lib/openChatGpt";
 import { useLibrary } from "../lib/library";
 import { CHATGPT_APP_URL } from "../../../shared/chatgptLink";
-import { Button, LinkButton, Notice, colors, ui } from "../components/ui";
+import { LinkButton, Notice, colors, ui } from "../components/ui";
 
 /** The saving setting belongs to the account, so the server's answer is the only thing shown as on or off. */
 function SaveSetting() {
@@ -61,11 +60,10 @@ export default function ChatGptPanel() {
   const library = useLibrary();
   return (
     <>
-      <Button label={t("ChatGPTで話す")} onPress={() => { void openChatGpt(); }} />
       {CHATGPT_APP_URL
         ? <LinkButton label={t("ChatGPTにSpeakRecallを追加")} onPress={() => { void Linking.openURL(CHATGPT_APP_URL).catch(() => {}); }} />
         : <Text style={ui.note}>{t("会話からの保存は、ChatGPTにSpeakRecallを接続した人だけが使えます。")}</Text>}
-      {!library.demo && library.allowed && <SaveSetting key={library.owner} />}
+      <SaveSetting key={library.owner} />
     </>
   );
 }

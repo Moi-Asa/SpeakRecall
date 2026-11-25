@@ -221,9 +221,9 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .account-identity { padding-block: 4px 12px; overflow-wrap: anywhere; }
 .account-identity p { margin: 0 0 4px; }
 .account-menu-list { border: 1px solid var(--color-border); border-radius: var(--radius-input); overflow: hidden; }
-.account-menu-list :is(button,a) { text-decoration: none; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--color-border); background: transparent; color: var(--color-text); text-align: left; font-size: 14px; }
-.account-menu-list :is(button,a):last-child { border-bottom: 0; }
-.account-menu-list :is(button,a):hover { background: var(--color-pressed); }
+.account-menu-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--color-border); background: transparent; color: var(--color-text); text-align: left; font-size: 14px; }
+.account-menu-list button:last-child { border-bottom: 0; }
+.account-menu-list button:hover { background: var(--color-pressed); }
 .account-info h3, .account-tutorial h3 { margin-top: 8px; }
 .account-info dl { margin-block: 12px; }
 .account-info dt { margin-top: 12px; color: var(--color-muted); font-size: 12px; }
@@ -575,6 +575,10 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .review-done p { margin:8px 0; font-size:16px; color:var(--color-muted); }
 .review-done-actions { position:relative; display:grid; gap:10px; width:min(100%,480px); }
 .review-done .button { width:100%; }
+.registration-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; }
+.chatgpt-chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px; border:1px solid var(--glass-border); border-radius:999px; background:var(--glass-fill); color:var(--color-text); font-size:13px; font-weight:600; text-decoration:none; }
+.chatgpt-chip:active { background:var(--color-pressed); }
+.chatgpt-chip svg { width:20px; height:20px; }
 .chatgpt-link { display:flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; }
 .celebration { position:relative; flex:none; width:min(100%,42dvh,420px); aspect-ratio:1; container-type:inline-size; pointer-events:none; overflow:clip; /* The turning and growing squares must not add scroll. */ }
 .celebration-flight { position:fixed; inset:0; overflow:hidden; pointer-events:none; }

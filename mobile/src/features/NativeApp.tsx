@@ -18,6 +18,8 @@ import { configReady, isExpoGo, supabase } from "../lib/supabase";
 import { googleLogin } from "../lib/googleLogin";
 import ChatGptPanel from "./ChatGptPanel";
 import { aiConsent } from "../lib/aiConsent";
+import { appleDeletionCode } from "../lib/appleCode";
+import { usesApple } from "../../../shared/appleLogin";
 import { aiConsentText } from "../../../shared/aiConsent";
 import { AppleLoginButton } from "../components/AppleLoginButton";
 import {
@@ -45,6 +47,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
     [panel, setPanel] = useState(""),
     [deleteConfirm,setDeleteConfirm]=useState(false),
     [deleteMessage,setDeleteMessage]=useState(""),
+    [appleStuck,setAppleStuck]=useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [remoteStats, setRemoteStats] = useState<{
@@ -101,6 +104,35 @@ export default function NativeApp({ children }: { children: ReactNode }) {
       locked.current = false;
       setBusy(false);
     }
+  }
+  /** People who sign in with Apple confirm there first, so the server can end that link too. Being unable to never blocks the deletion. */
+  async function deleteAccount(owner: string, withApple: boolean) {
+    let code: string | undefined;
+    if (withApple) {
+      const confirmed = await appleDeletionCode().catch((cause) => {
+        setAppleStuck(true);
+        throw cause;
+      });
+      if (confirmed.state === "cancelled") {
+        setAppleStuck(true);
+        throw Error("Appleの確認を中止しました。まだ何も削除していません。");
+      }
+      if (confirmed.state === "confirmed") code = confirmed.code;
+    }
+    const result = await lib.deleteAccount(owner, code).catch((cause) => {
+      if (code) setAppleStuck(true);
+      throw cause;
+    });
+    setDeleteConfirm(false);
+    setPanel("");
+    setDeleteMessage("");
+    setAppleStuck(false);
+    await supabase!.auth.signOut({ scope: "local" });
+    router.replace("/");
+    Alert.alert(
+      t("アカウントを削除しました。"),
+      result.apple === "manual" ? t("Appleとの連携は残っています。iPhoneの設定で自分の名前を開き、「Appleでサインイン」からSpeakRecallを解除してください。") : undefined,
+    );
   }
   const signedIn = !!session || lib.demo;
   return (
@@ -212,8 +244,8 @@ export default function NativeApp({ children }: { children: ReactNode }) {
               {t("今月あと{count}枚作れます",{count:Math.max(0, lib.usage.limit - lib.usage.used)})}
             </Text>
           )}
-          <LinkButton label={t("プライバシー・アカウント削除")} onPress={()=>{setDeleteConfirm(false);setDeleteMessage('');setPanel('privacy');}}/>
-          <LinkButton label={t("ChatGPT連携")} onPress={() => setPanel("chatgpt")} />
+          <LinkButton label={t("プライバシー・アカウント削除")} onPress={()=>{setDeleteConfirm(false);setDeleteMessage('');setAppleStuck(false);setPanel('privacy');}}/>
+          {!lib.demo && lib.allowed && <LinkButton label={t("ChatGPT連携")} onPress={() => setPanel("chatgpt")} />}
           <LinkButton label={t("使い方")} onPress={() => setPanel("tutorial")} />
           {__DEV__ && <LinkButton
             label={t("接続を確認")}
@@ -258,16 +290,11 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           <LinkButton label={t("OpenAIのデータ取り扱い")} onPress={()=>{void Linking.openURL('https://developers.openai.com/api/docs/guides/your-data');}}/>
           {session&&!lib.demo&&<>
             <LinkButton label={t(aiConsentText.withdraw)} disabled={busy} onPress={()=>{void run(async()=>{await aiConsent.withdraw(session.user.id);setDeleteMessage(t(aiConsentText.withdrawn));});}}/>
-            <Text style={ui.note}>{t("アカウントと関連するクラウド学習データは、すぐに削除されます。外部サービスの運用ログ・バックアップは各社の保持方針に従います。Appleでログインした場合は、iPhoneの設定からSpeakRecallとの連携も解除できます。")}</Text>
+            <Text style={ui.note}>{t("アカウントと関連するクラウド学習データは、すぐに削除されます。外部サービスの運用ログ・バックアップは各社の保持方針に従います。Appleでログインした場合は、削除の前にAppleの確認画面が出ます。SpeakRecallとの連携も解除するためです。")}</Text>
             {!deleteConfirm?<LinkButton label={t("アカウントを削除")} onPress={()=>setDeleteConfirm(true)}/>:<>
               <Text style={ui.text}>{t("アカウント、フレーズ、教材、学習履歴をすべて削除します。元に戻せません。")}</Text>
-              <Button quiet label={t("すべて削除する")} loading={busy} disabled={busy} onPress={()=>{void run(async()=>{
-                await lib.deleteAccount();
-                setDeleteConfirm(false);setPanel('');setDeleteMessage('');
-                await supabase!.auth.signOut({scope:'local'});
-                router.replace('/');
-                Alert.alert(t("アカウントを削除しました。"));
-              });}}/>
+              <Button quiet label={t("すべて削除する")} loading={busy} disabled={busy} onPress={()=>{void run(()=>deleteAccount(session.user.id,usesApple(session.user)));}}/>
+              {appleStuck&&<LinkButton label={t("Appleの連携を解除せずに削除")} disabled={busy} onPress={()=>{void run(()=>deleteAccount(session.user.id,false));}}/>}
               <LinkButton label={t("キャンセル")} disabled={busy} onPress={()=>setDeleteConfirm(false)}/>
             </>}
           </>}

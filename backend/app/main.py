@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from pydantic import ValidationError
 
+from app.apple import revoke as revoke_apple
 from app.config import Settings
 from app.japanese_prompt import EnglishPromptRequest,JapanesePromptResult
 from app.phrases import generate_japanese_prompt
@@ -72,8 +73,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def delete_account(request: Request, data: AccountDeletionInput):
         # Only the verified owner of the session, and even when access was revoked.
         user=await cloud.user(request,allow_deletion=True)
+        apple='none'
+        if user.apple_sub:
+            apple='manual'
+            if data.apple_code and settings.apple_configured:
+                # Before the deletion: afterwards nobody could ask Apple again.
+                await revoke_apple(settings,data.apple_code,user.apple_sub)
+                apple='revoked'
         await cloud.delete_account(user)
-        return {'status':'deleted'}
+        return {'status':'deleted','apple':apple}
 
     async def ai_request(request, payload, stage, provider, draft=False):
         if not settings.supabase_configured and settings.allow_local_ai:
