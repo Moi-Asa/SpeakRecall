@@ -33,9 +33,9 @@ node scripts/check.mjs backend        # backend / web / mobile を選べる
 
 - 音声評価はiOSだけ。音声は端末内で文字にし、文字だけを送る（Webの音声は2026-11-25に廃止）。
 - 出題は1フレーズ最大4問、「言えた」が2回続いたら終了（習得済みは最初の1問で言えたら終了）。評価は「まだ／言えた」の2択。AI評価だけで履歴や習熟度を更新しない。
-- 復習間隔は 1→3→7日、失敗で1日。習熟度は learning → practicing → mastering。
+- 復習間隔は 1→3→7→14→30→60→120日。1回の復習で「まだ」が続いた数だけ戻る（1回→1段、2連続→2段、3連続以上→最初）。最後に2回続けて言えたら戻った段階の日数、そうでなければ翌日。習熟度は learning → practicing → mastering。
 - 習熟度と間隔の規則は `shared/domain/mastery.ts`・`reviewSchedule.ts` と、SQLの
-  `speakrecall_attempts_v3`（`supabase/migrations/20261125_four_questions.sql`）の両方にある。片方だけ変えない。
+  `speakrecall_attempts_v3`（`supabase/migrations/20261129_review_intervals.sql`）の両方にある。片方だけ変えない。
 - 表現の一致判定も `shared/domain/targetMatching.ts` と `backend/app/target_matching.py` の2か所にある。
 - 日付の区切りは日本時間。
 - 保存はUUIDで冪等。再送・二重タップ・アカウント切替中の応答を考慮した処理を外さない。

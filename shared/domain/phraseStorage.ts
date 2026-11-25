@@ -10,7 +10,7 @@ import {hasValidLearningReferences} from './variationValidation.ts'
 import type {PhraseSuggestion} from './apiTypes.ts'
 import {newId} from './ids.ts'
 import {MAX_ATTEMPTS} from './practiceModel.ts'
-import {nextReview} from './reviewSchedule.ts'
+import {nextReview,reviewResult} from './reviewSchedule.ts'
 
 export type PhraseDraft={japanese:string;context:string;english:string;explanation:string;materials:PhraseSuggestion|null;source?:'manual'|'ai'}
 export type ReviewRecord={eventId:string;rating:'again'|'hard'|'good';exerciseId:string;practicedAt:string;nextReviewAt:string}
@@ -91,7 +91,7 @@ export function saveLocalAttempts(storage:StorageAccess,id:string,attempts:Saved
   updated.reviewSessions={...original.reviewSessions,[sid]:{scheduled:schedule,complete:priorSession?.complete||complete}}
   if(complete&&schedule&&!priorSession?.complete){
    const success=session.every(a=>a.is_recalled===true),now=new Date()
-   updated={...updated,...nextReview(original.reviewStep??0,success?'good':'again',now),hasReviewed:true,mastery:advanceMastery(masteryOf(original),success,now),completedSessions:[...(original.completedSessions??[]),sid]}
+   updated={...updated,...nextReview(original.reviewStep??0,reviewResult(attempts.map(a=>a.is_recalled===true)),now),hasReviewed:true,mastery:advanceMastery(masteryOf(original),success,now),completedSessions:[...(original.completedSessions??[]),sid]}
   }
  }
  write(storage,phrases.map(card=>card.id===id?updated:card))
@@ -104,7 +104,9 @@ export function recordLocalReview(storage:StorageAccess,id:string,rating:ReviewR
  if(!original)throw new Error('Missing phrase')
  const previous=original.reviews?.find(event=>event.eventId===eventId)
  if(previous){if(previous.rating!==rating||previous.exerciseId!==exerciseId)throw new Error('Conflicting review event');return original}
- const {nextReviewAt,reviewStep}=nextReview(original.reviewStep??0,rating,now)
+ // Ratings from before the two-choice review: Hard keeps the step, Again starts over, both tomorrow.
+ const next=nextReview(original.reviewStep??0,reviewResult([rating==='good']),now)
+ const {nextReviewAt}=next,reviewStep=rating==='good'?next.reviewStep:rating==='again'?0:original.reviewStep??0
  const updated={...original,hasReviewed:true,nextReviewAt,reviewStep,reviews:[...(original.reviews??[]),{eventId,rating,exerciseId,practicedAt:now.toISOString(),nextReviewAt}]}
  write(storage,phrases.map(phrase=>phrase.id===id?updated:phrase));return updated
 }

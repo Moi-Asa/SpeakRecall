@@ -296,6 +296,27 @@ test('four questions are saved one by one, scheduled once, and the migration can
  await asUser(a);await binarySave(rows);assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
 })
 
+test('the database and the apps agree on every step, outcome and date, and the migration can be applied twice',async()=>{
+ const {nextReview,reviewResult,REVIEW_DAYS}=await import('../../shared/domain/reviewSchedule.ts')
+ const sql=await readFile(new URL('../../supabase/migrations/20261129_review_intervals.sql',import.meta.url),'utf8')
+ await db.exec('reset role');await db.exec(sql);await db.exec(sql)
+ assert.ok(sql.includes('array['+REVIEW_DAYS.join(',')+']'))
+ await binaryCard()
+ // Every session the app can end with: one to four answers.
+ const patterns=['o','x','oo','xo','ox','xx','xoo','oxo','oxx','xox','xxo','xxx','xxoo','xoxo','oxoo','oxox','xxox','oxxo','xoxx','oxxx','xxxo','xxxx']
+ let n=0
+ for(let step=0;step<REVIEW_DAYS.length;step++)for(const text of patterns){
+  const results=[...text].map(c=>c==='o'),sid='aaaaaaaa-aaaa-4aaa-8aaa-'+(++n).toString(16).padStart(12,'0')
+  await db.exec('update public.cards set review_step='+step)
+  // Event ids share the session prefix, so keep them unique per session here.
+  const rows=results.map((ok,i)=>({...binaryAttempt(ok,sid,i),event_id:(0x10000000+n*16+i).toString(16)+'-0000-4000-8000-000000000000'}))
+  const now=new Date();await binarySave(rows)
+  const saved=(await db.query('select review_step,round(extract(epoch from (next_review_at-now()))/86400)::int as days from public.cards')).rows[0]
+  const expected=nextReview(step,reviewResult(results),now)
+  assert.deepEqual([saved.review_step,saved.days],[expected.reviewStep,Math.round((Date.parse(expected.nextReviewAt)-now.getTime())/86400000)],step+text)
+ }
+ await assert.rejects(db.exec('update public.cards set review_step=7'))
+})
 test('the ready-made sample is stored once, uses no AI card and accepts a real review',async()=>{
  const {samplePhrase,SAMPLE_PHRASE_ID}=await import('../../shared/samplePhrase.ts'),{wireMaterials,normalizeCard}=await import('../../shared/domain/cardWire.ts')
  const {createInitialState,practiceReducer}=await import('../../shared/domain/practiceModel.ts'),{nativeAttemptRecords}=await import('../../shared/domain/nativeHistory.ts')
