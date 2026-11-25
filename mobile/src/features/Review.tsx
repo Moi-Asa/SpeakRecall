@@ -401,6 +401,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   if (!card)
     return (
       <View style={ui.page}>
+        <ScrollView style={ui.fill} contentContainerStyle={styles.first}>
         <Text accessibilityRole="header" style={ui.title}>
           {t("最初のフレーズを追加")}
         </Text>
@@ -411,6 +412,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
           <Text style={ui.note}>{t("見本")}</Text>
           <Text style={styles.samplePhrase}>{samplePhrase.japanese}</Text>
         </View>
+        </ScrollView>
         <ContextHint id="navigation" enabled/>
         <Notice message={t(addError)} />
         <View style={styles.doneActions}>
@@ -444,7 +446,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   );
 }
 const styles = StyleSheet.create({
-  doneActions:{gap:10},sample:{flex:1,justifyContent:"center",gap:8},samplePhrase:{...typography.title,fontWeight:"700",color:colors.text},done:{flexGrow:1,alignItems:'center',justifyContent:'center',gap:16},doneWide:{flexDirection:'row',gap:32},doneText:{alignItems:'center',gap:8,flexShrink:1},
+  doneActions:{gap:10},first:{flexGrow:1,gap:16},sample:{flexGrow:1,justifyContent:"center",gap:8},samplePhrase:{...typography.title,fontWeight:"700",color:colors.text},done:{flexGrow:1,alignItems:'center',justifyContent:'center',gap:16},doneWide:{flexDirection:'row',gap:32},doneText:{alignItems:'center',gap:8,flexShrink:1},
   doneTitle:{fontSize:56,lineHeight:64,fontWeight:'800',letterSpacing:-2,textAlign:'center',color:colors.text},doneNote:{textAlign:'center',color:colors.muted},
   canvas:{backgroundColor:colors.background,gap:8},
   dock:{gap:8},context:{...typography.label,color:colors.muted,marginBottom:12},partner:{marginBottom:16},

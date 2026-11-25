@@ -4,6 +4,14 @@
     "slug": "speakrecall-mobile",
     "version": "1.0.0",
     "scheme": "speakrecall",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/9005e44e-05ff-4301-a4ff-fa9d3ead793f",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "platforms": [
       "ios",
       "web"

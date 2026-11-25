@@ -53,7 +53,7 @@ function Tour({ still, onClose }: { still: boolean; onClose: () => void }) {
     return () => clearTimeout(timer);
   }, [still, paused, position, ms]);
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose} supportedOrientations={["portrait", "landscape"]}>
+    <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose} supportedOrientations={["portrait"]}>
       <View accessibilityViewIsModal style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={styles.bars} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {tourScenes.map((item) => <Bar key={item} value={tourProgress(position, item)} ms={item === scene && !still && !paused ? ms : 0} />)}

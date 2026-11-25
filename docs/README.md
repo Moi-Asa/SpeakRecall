@@ -8,6 +8,7 @@
 |---|---|
 | [CONVERSATION-CAPTURE.md](CONVERSATION-CAPTURE.md) | ChatGPT英会話の自動登録 |
 | [APP_STORE.md](APP_STORE.md) | App Store公開までの不足と順番 |
+| [OTA_UPDATE.md](OTA_UPDATE.md) | ビルドなしの更新（EAS Update）の出し方と制限 |
 | [PRICING.md](PRICING.md) | Free・Proの料金と利用制限、原価の試算 |
 | [APPLE_LOGIN.md](APPLE_LOGIN.md) | Appleログインの設定と提出前の残り作業 |
 | [ALPHA_VOICE.md](ALPHA_VOICE.md) | 音声回答とAI評価。先頭が最新で、下は過去の経緯 |

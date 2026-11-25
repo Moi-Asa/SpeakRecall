@@ -35,7 +35,8 @@ Appleでログインした人が削除するときは、Appleの確認画面を�
 1. Apple Developerの「Certificates, Identifiers & Profiles」→ Keys → ＋ で鍵を作る。「Sign in with Apple」を選び、主のApp IDに `com.moiasa.speakrecall` を指定する。
 2. `.p8` を保存する。**ダウンロードは1回だけ。** Key IDと、Membershipの画面のTeam IDを控える。
 3. RenderのAPI（speakrecall-api）の環境変数に入れる。`APPLE_TEAM_ID`、`APPLE_KEY_ID`、`APPLE_PRIVATE_KEY`（`.p8` の中身を、BEGINとENDの行も含めて全部）。
-4. 専用のテスト用アカウントで、iPhoneからAppleでログインして削除する。iPhoneの設定の「Appleでサインイン」からSpeakRecallが消えることを見る。
+4. APIが起動し直したあと、Renderのログで `Sign in with Apple key:` の行を見る。`accepted` なら鍵は正しい。`rejected` はKey ID・Team ID・鍵の組み合わせ、`unreadable` は鍵の貼り付け方、`unknown` は通信などで判断できない。
+5. 専用のテスト用アカウントで、iPhoneからAppleでログインして削除する。iPhoneの設定の「Appleでサインイン」からSpeakRecallが消えることを見る。
 
 `.p8` は、リポジトリにもチャットにも置かない。なくしたら、Apple Developerで取り消して作り直す。この鍵から作る署名は毎回5分で切れるので、6か月ごとの作り直しは要らない（Webのログイン用のclient secretとは別）。
 

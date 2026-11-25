@@ -67,3 +67,31 @@ def test_deletion_is_never_blocked_when_the_link_cannot_be_ended_here(monkeypatc
  response,calls=run(monkeypatch,body,**values)
  assert response.json()=={'status':'deleted','apple':apple}
  assert [path for path,_ in calls]==['delete']
+
+
+@pytest.mark.parametrize('answer,expected',[({'error':'invalid_grant'},'accepted'),({'error':'invalid_client'},'rejected'),({'error':'other'},'unknown'),([],'unknown'),(httpx.ConnectError('down'),'unknown')])
+def test_the_key_check_reports_only_one_word(monkeypatch,caplog,answer,expected):
+ import asyncio,logging
+ from app.apple import check_key
+ original=httpx.AsyncClient
+ def handler(request):
+  if isinstance(answer,Exception):raise answer
+  assert request.url.path=='/auth/token'
+  return httpx.Response(400,json=answer)
+ monkeypatch.setattr('app.apple.httpx.AsyncClient',lambda **kwargs:original(transport=httpx.MockTransport(handler),**kwargs))
+ with caplog.at_level(logging.INFO,logger='uvicorn.error'):assert asyncio.run(check_key(settings()))==expected
+ assert [record.getMessage() for record in caplog.records]==[f'Sign in with Apple key: {expected}']
+
+def test_an_unreadable_key_is_named_without_its_contents(caplog):
+ import asyncio,logging
+ from app.apple import check_key
+ with caplog.at_level(logging.INFO,logger='uvicorn.error'):assert asyncio.run(check_key(settings(apple_private_key='not-a-key')))=='unreadable'
+ assert 'not-a-key' not in caplog.text
+
+def test_the_key_check_runs_at_start_only_with_a_key(monkeypatch):
+ calls=[]
+ async def check(value):calls.append(value.apple_key_id)
+ monkeypatch.setattr('app.main.check_apple_key',check)
+ for config in (settings(apple_key_id=''),settings()):
+  with TestClient(create_app(config)) as client:assert client.get('/api/v1/health').status_code==200
+ assert calls==['KEY1234567']

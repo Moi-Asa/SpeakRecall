@@ -130,10 +130,11 @@ export default function NativeApp({ children }: { children: ReactNode }) {
     setAppleStuck(false);
     await supabase!.auth.signOut({ scope: "local" });
     router.replace("/");
-    Alert.alert(
+    // The sheet has to leave first, or iOS drops the message with it.
+    setTimeout(() => Alert.alert(
       t("アカウントを削除しました。"),
       result.apple === "manual" ? t("Appleとの連携は残っています。iPhoneの設定で自分の名前を開き、「Appleでサインイン」からSpeakRecallを解除してください。") : undefined,
-    );
+    ), 600);
   }
   const signedIn = !!session || lib.demo;
   return (

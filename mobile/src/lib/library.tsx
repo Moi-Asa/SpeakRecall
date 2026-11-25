@@ -391,7 +391,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       }),
     logout: async (signOut) => {
       const expected = current.current;
-      await writes.current.catch(() => {});
+      // A save in progress may finish, but a dead connection must not hold the logout.
+      await Promise.race([writes.current.catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))]);
       await signOut();
       epoch.current++;
       if (expected && expected !== "demo") forget(expected);

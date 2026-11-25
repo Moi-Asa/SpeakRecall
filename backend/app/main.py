@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from pydantic import ValidationError
 
-from app.apple import revoke as revoke_apple
+from app.apple import check_key as check_apple_key, revoke as revoke_apple
 from app.config import Settings
 from app.japanese_prompt import EnglishPromptRequest,JapanesePromptResult
 from app.phrases import generate_japanese_prompt
@@ -27,11 +27,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         task=None
+        # Kept referenced until it ends; it never delays or stops the start.
+        apple=asyncio.create_task(check_apple_key(settings)) if settings.environment=='production' and settings.apple_configured else None
         if settings.material_worker_enabled and settings.supabase_configured:
             from app.material_worker import consume
             task=asyncio.create_task(consume(settings))
         try:yield
         finally:
+            if apple: apple.cancel()
             if task:
                 task.cancel()
                 with suppress(asyncio.CancelledError):await task

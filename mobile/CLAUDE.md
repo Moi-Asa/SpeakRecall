@@ -17,7 +17,7 @@ Expo Router（SDK 58）。開発機はWindowsで、Xcodeビルドはできない
 - デモ（端末内のみ）と本番アカウントのデータを混ぜない。デモではAI生成をしない。
 - Reduce Motion / Reduce Transparency / 大きな文字 / VoiceOver を考慮し、ジェスチャーには必ず代替操作を付ける。
 - 光の色（`designTokens.celebration`）は復習完了画面だけ。状態や文字の色に使わない。
-- ネイティブ依存を足すとOTAでは届かず、新しいTestFlightビルドが要る。
+- ネイティブ依存を足すとOTA（EAS Update）では届かず、新しいTestFlightビルドが要る。そのときは `app.json` の `version` を上げる（`docs/OTA_UPDATE.md`）。
 - Expo起動中に `npm ci` を実行しない（WindowsでEPERMになる）。
 - `EXPO_PUBLIC_` 変数はアプリに埋め込まれる。秘密の値を入れない。
 - 型検査・テスト・JS書き出しは実機確認の代わりにならない。
