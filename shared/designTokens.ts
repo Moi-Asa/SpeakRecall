@@ -4,7 +4,7 @@ export const designTokens = {
     background: '#000000', surface: '#141416', input: '#0c0c0e',
     text: '#f4f4f5', muted: '#b5b5bd', border: '#303035', controlBorder: '#71717a',
     pressed: '#252529', primaryPressed: '#d5d5dc', focus: '#d8d8df',
-    error: '#ffb4ac', errorSurface: '#261719', active: '#ff7357',
+    error: '#ffb4ac', errorSurface: '#261719', destructive: '#ff453a', active: '#ff7357',
     perfect: '#4ade80', good: '#facc15', bad: '#f87171',
   },
   /** Light on the finished review only. Never used for state or text. */

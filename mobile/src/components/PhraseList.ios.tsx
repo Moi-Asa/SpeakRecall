@@ -40,8 +40,9 @@ export function PhraseList(props:PhraseListProps){
     </ContextMenu.Items>
    </ContextMenu>
    <SwipeActions.Actions edge="leading" allowsFullSwipe><Button label={t('練習する')} systemImage="mic.fill" modifiers={[tint(tokens.colors.controlBorder),disabled(!props.enabled)]} onPress={()=>current.current.onPractice(item)}/></SwipeActions.Actions>
+   {/* The list's white tint would otherwise replace the destructive red. */}
    <SwipeActions.Actions edge="trailing" allowsFullSwipe={false}>
-    <Button label={t('削除する')} systemImage="trash" role="destructive" modifiers={[disabled(!props.enabled)]} onPress={()=>current.current.onDelete(item)}/>
+    <Button label={t('削除する')} systemImage="trash" role="destructive" modifiers={[tint(tokens.colors.destructive),disabled(!props.enabled)]} onPress={()=>current.current.onDelete(item)}/>
     <Button label={t('編集する')} systemImage="pencil" modifiers={[tint(tokens.colors.controlBorder),disabled(!props.enabled)]} onPress={()=>current.current.onEdit(item)}/>
    </SwipeActions.Actions>
   </SwipeActions>;
