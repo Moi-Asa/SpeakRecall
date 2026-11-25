@@ -12,7 +12,7 @@ async function request(path:string,method='GET',body?:object,scope:RequestScope=
  const response=await fetch(`${base()}/api/v1/${path}`,{method,signal:scope.signal,headers:{'Content-Type':'application/json',...await sessionHeaders(scope.owner)},...(body?{body:JSON.stringify(body)}:{})})
  const data=await response.json().catch(()=>null)
  const code=typeof data?.detail?.code==='string'&&/^[a-z_]{1,60}$/.test(data.detail.code)?data.detail.code:undefined
- if(!response.ok)throw new CloudError(data?.detail?.code==='practice_update_required'?'履歴保存の更新が必要です。管理者に学習履歴のSQL適用をご確認ください。':code==='service_quota'?'今月のAI作成の受付を終了しました。手動登録と復習は引き続き利用できます。':response.status===401?'ログインし直してください。':response.status===403?'このα版は招待された方のみ利用できます。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。',response.status,code)
+ if(!response.ok)throw new CloudError(data?.detail?.code==='practice_update_required'?'履歴保存の更新が必要です。管理者に学習履歴のSQL適用をご確認ください。':code==='service_quota'?'今月のAI作成の受付を終了しました。手動登録と復習は引き続き利用できます。':response.status===401?'ログインし直してください。':response.status===403?'このアカウントでは、まだ利用できません。':response.status===404?'カードが見つかりません。':'保存先に接続できません。設定と接続を確認してお試しください。',response.status,code)
  return data
 }
 export async function listCards(){

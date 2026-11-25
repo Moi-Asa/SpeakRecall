@@ -19,7 +19,7 @@ function fixture(){
 }
 const flush=()=>new Promise(resolve=>setTimeout(resolve,0))
 test('OAuth callback distinguishes signup refusal and cancellation without displaying raw descriptions',()=>{
- assert.match(oauthCallbackMessage('http://127.0.0.1:5174/#error=access_denied&error_code=signup_disabled&error_description=private-secret'),/登録・招待/)
+ assert.match(oauthCallbackMessage('http://127.0.0.1:5174/#error=access_denied&error_code=signup_disabled&error_description=private-secret'),/登録を確認できませんでした/)
  assert.match(oauthCallbackMessage('http://127.0.0.1:5174/?error=access_denied&error_description=private-secret'),/キャンセル/)
  assert.ok(!oauthCallbackMessage('http://127.0.0.1:5174/#error=unknown&error_description=private-secret').includes('private-secret'))
  assert.equal(oauthCallbackMessage('http://127.0.0.1:5174/#access_token=private-secret'),'')

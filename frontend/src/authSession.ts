@@ -6,7 +6,7 @@ export function oauthCallbackMessage(url:string):string{
  const query=new URLSearchParams(parsed.search),hash=new URLSearchParams(parsed.hash.slice(1))
  const code=query.get('error_code')??hash.get('error_code')??query.get('error')??hash.get('error')
  if(!code)return ''
- if(['signup_disabled','user_not_found'].includes(code))return 'このアカウントの登録・招待を確認できませんでした。招待済みのメールアドレスでログインしてください。'
+ if(['signup_disabled','user_not_found'].includes(code))return 'このアカウントの登録を確認できませんでした。登録済みのメールアドレスでログインしてください。'
  if(code==='access_denied')return 'ログインがキャンセルされたか、認証を許可されませんでした。もう一度お試しください。'
  return '認証を完了できませんでした。戻り先URLとアカウントの設定を確認して、もう一度ログインしてください。'
 }

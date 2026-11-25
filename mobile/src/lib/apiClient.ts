@@ -110,7 +110,7 @@ export function createNativeApi(
             (response.status === 401
               ? "ログインし直してください。"
               : response.status === 403
-                ? "招待されたアカウントを確認してください。"
+                ? "このアカウントでは、まだ利用できません。別のアカウントでログインしてください。"
                 : `APIに接続できませんでした（HTTP ${response.status}）。`),
           response.status,
           code,

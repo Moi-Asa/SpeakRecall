@@ -14,6 +14,10 @@
 
 ## 未確認
 
-実際のAppleとの通信、iPhoneの確認画面、本番での削除。Renderでの `cryptography` の導入。
+実際のAppleとの通信、iPhoneの確認画面、本番での削除。Renderに入れた鍵の値（本人が入力したと報告）。
+
+## 公開
+
+393f7b0 をpush（2026-11-25 20:40頃）。APIが新しい削除の受け口で動き、未ログインの要求を拒否すること（401）、`/health` `/ready` が200であること、Webの新しい文言を本番で確認した。
 
 出典（2026-11-25に参照、JSON形式の本文）: [失効](https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens)、[トークン](https://developer.apple.com/documentation/signinwithapplerestapi/generate-and-validate-tokens)、[TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)

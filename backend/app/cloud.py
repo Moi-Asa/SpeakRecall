@@ -135,7 +135,7 @@ class SupabaseGateway:
         if not allow_deletion:
             status=await self.access(user)
             if not status['allowed']:
-                raise failure(403,'invite_required','このα版は招待された方のみ利用できます。')
+                raise failure(403,'invite_required','このアカウントでは、まだ利用できません。')
         return user
 
     async def access(self,user: CloudUser):
@@ -143,7 +143,7 @@ class SupabaseGateway:
         if not isinstance(status,dict) or not isinstance(status.get('private_enabled'),bool) or not isinstance(status.get('member'),bool):
             raise failure(503,'alpha_not_configured','利用権限を確認できませんでした。')
         if self.settings.environment=='production' and not status['private_enabled'] and not self.settings.public_signup:
-            raise failure(503,'alpha_not_configured','招待制の設定を確認しています。')
+            raise failure(503,'alpha_not_configured','利用の設定を確認しています。')
         return {'authenticated':True,'private_enabled':status['private_enabled'],'allowed':not status['private_enabled'] or status['member']}
 
     def headers(self, token: str | None = None):

@@ -147,7 +147,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           ...initial,
           owner: expected,
           ready: true,
-          error: "招待されたアカウントを確認してください。",
+          error: "このアカウントでは、まだ利用できません。別のアカウントでログインしてください。",
         };
         setSnapshot(state.current);
         forget(expected);

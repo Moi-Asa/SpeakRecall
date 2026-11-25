@@ -49,7 +49,7 @@ test('anonymous health never sends credentials and anonymous bootstrap never req
 })
 test('API errors do not expose raw server messages',async()=>{
  const api=createNativeApi('https://api.example',async()=>({accessToken:'token',owner:'a'}),async()=>Response.json({secret:'not-for-client'},{status:403}))
- await assert.rejects(api.bootstrap(),error=>{assert.doesNotMatch(error.message,/not-for-client/);assert.match(error.message,/招待/);return true})
+ await assert.rejects(api.bootstrap(),error=>{assert.doesNotMatch(error.message,/not-for-client/);assert.match(error.message,/まだ利用できません/);return true})
 })
 test('oversized and empty callback codes are rejected before session exchange',()=>{
  assert.equal(mobileCallbackCode('speakrecall://auth/callback?code='+('x'.repeat(2049))),null)

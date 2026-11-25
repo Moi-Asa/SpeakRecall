@@ -41,7 +41,7 @@ AI全体の上限（`supabase/migrations/20261126_public_limits.sql`、`service_
 
 戻すときは `private_enabled=true` にすると、招待された人だけに戻る（登録済みの人のデータは残る）。
 
-開ける前に直す文言: 紹介ページ、利用規約、プライバシー、iOSとWebの「招待」の表示。規約は本人の承認が要る。
+文言: 紹介ページ、プライバシー、iOSとWebの表示は、開ける前でも後でも正しい文に直した（[記録](records/PUBLIC-WORDS-20261125.md)）。利用規約も改定した（本人が承認。専門家の確認は受けていない）。
 ## 2. App Store Connectで入力するもの（本人の操作）
 
 | 項目 | 案 |
