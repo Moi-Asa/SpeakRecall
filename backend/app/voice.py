@@ -20,7 +20,10 @@ from app.target_matching import matches_target
 
 MAX_AUDIO_SECONDS=15
 MAX_AUDIO_BYTES=500000
-RESERVE_MICROUSD=10000  # Conservative $0.01 ceiling per bounded provider operation.
+RESERVE_MICROUSD=10000  # Anonymous demo: the database requires this exact amount.
+# Ceilings for one bounded call at list price (2026-11-25): 15 seconds at $0.0045 a minute, and an
+# 18 KB question with 256 output tokens on Luna. The average call costs far less.
+RESERVE_BY_OPERATION={'transcribe':1200,'evaluate':1100}
 
 class EvaluationInput(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
@@ -154,7 +157,7 @@ class VoiceService:
         return {'enabled':access.get('enabled') is True,'reason':None if access.get('enabled') is True else 'voice_pro_required','max_seconds':MAX_AUDIO_SECONDS}
 
     async def authorize(self,user):
-        if not (await self.access(user))['enabled']:raise failure(403,'voice_pro_required','音声・AI評価は有料ユーザー向けの機能です。通常の復習は続けられます。')
+        if not (await self.access(user))['enabled']:raise failure(403,'voice_pro_required','音声・AI評価は今は使えません。通常の復習は続けられます。')
 
     async def card_question(self,user,card_id,exercise_id):
         rows=await self.cloud.rest('GET',f'cards?id=eq.{card_id}&select=id,japanese,english,materials',user=user)
@@ -162,7 +165,7 @@ class VoiceService:
         return question(rows[0],exercise_id)
 
     async def reserve(self,user,request_id,operation,digest):
-        return await self.cloud.rpc('speakrecall_begin_voice',{'p_user':user.id,'p_id':str(request_id),'p_operation':operation,'p_hash':digest,'p_reserve':RESERVE_MICROUSD,'p_budget':self.settings.voice_monthly_budget_microusd})
+        return await self.cloud.rpc('speakrecall_begin_voice',{'p_user':user.id,'p_id':str(request_id),'p_operation':operation,'p_hash':digest,'p_reserve':RESERVE_BY_OPERATION[operation],'p_budget':self.settings.voice_monthly_budget_microusd})
 
     async def perform(self,user,request_id,operation,payload,provider):
         digest=hashlib.sha256(payload).hexdigest();key=(user.id,str(request_id))
@@ -179,7 +182,7 @@ class VoiceService:
             reservation=await self.reserve(user,request_id,operation,digest)
             if reservation.get('allowed') is not True:
                 code=reservation.get('error','voice_budget')
-                if code not in ('voice_pro_required','voice_request_used','voice_quota','voice_rate_limit','voice_budget'):code='voice_budget'
+                if code not in ('voice_pro_required','voice_request_used','voice_quota','voice_recording_quota','voice_rate_limit','voice_budget'):code='voice_budget'
                 raise failure(409 if code=='voice_request_used' else 429,code,'音声の利用枠・送信状態を確認してください。通常の復習は続けられます。')
             reserved=True
             async with asyncio.timeout(35):result=await provider(metrics)

@@ -13,32 +13,47 @@ test("confirmed voice recommendation uses existing binary history and a manual c
   assert.equal(next.attempts[0].rating, "recalled");
   assert.equal(applyVoiceRating(next, "not_yet", "2026-11-10T00:00:01Z"), next);
 });
-test("audio uploads send only WAV bytes and authenticated user credentials, separate from text evaluation", async () => {
-  const calls = [],
-    api = createNativeApi(
-      "https://api.example",
-      async () => ({ owner: "owner", accessToken: "user-token" }),
-      async (url, options) => {
-        calls.push({ url, options });
-        return new Response(
-          JSON.stringify({ transcript: "I stayed home in the end." }),
-          { status: 200 },
-        );
-      },
-    );
-  const bytes = new ArrayBuffer(10);
-  await api.transcribe("card", "card-a1", "request", bytes);
-  assert.equal(calls[0].options.body, bytes);
-  assert.equal(calls[0].options.headers["Content-Type"], "audio/wav");
-  assert.equal(calls[0].options.headers.Authorization, "Bearer user-token");
-  await api.evaluateVoice(
-    "card",
-    "card-a1",
-    "evaluate",
-    "I stayed home in the end.",
+test("only the recognised English is sent, with the user's credentials and after consent", async () => {
+  const calls = [];
+  let agreed = 0;
+  const api = createNativeApi(
+    "https://api.example",
+    async () => ({ owner: "owner", accessToken: "user-token" }),
+    async (url, options) => {
+      calls.push({ url, options });
+      return new Response("{}", { status: 200 });
+    },
+    async () => {
+      agreed++;
+    },
   );
-  const payload = JSON.parse(calls[1].options.body);
-  assert.equal(payload.transcript, "I stayed home in the end.");
-  assert.equal(payload.exercise_id, "card-a1");
-  assert.equal("reference" in payload, false);
+  assert.equal("transcribe" in api, false);
+  assert.equal("demoTranscribe" in api, false);
+  await api.evaluateVoice("card", "card-a1", "evaluate", "I stayed home in the end.");
+  assert.equal(agreed, 1);
+  assert.equal(calls[0].options.headers.Authorization, "Bearer user-token");
+  assert.equal(calls[0].options.headers["Content-Type"], "application/json");
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    request_id: "evaluate",
+    exercise_id: "card-a1",
+    transcript: "I stayed home in the end.",
+  });
+  const declined = createNativeApi(
+    "https://api.example",
+    async () => ({ owner: "owner", accessToken: "user-token" }),
+    async () => {
+      throw Error("must not be sent");
+    },
+    async () => {
+      throw Error("declined");
+    },
+  );
+  for (const send of [
+    () => declined.evaluateVoice("c", "e", "r", "t"),
+    () => declined.retry("c"),
+    () => declined.queue({ japanese: "a", english: "b", context: "", generationId: "g" }),
+    () => declined.suggest("a", "", "g"),
+    () => declined.japanese("a", "", "g"),
+  ])
+    await assert.rejects(send(), /declined/);
 });

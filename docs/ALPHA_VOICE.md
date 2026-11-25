@@ -1,5 +1,7 @@
 # Web α: voice review
 
+> **2026-11-25: 音声はiOSの端末内認識だけになった。** Webの音声回答・匿名デモと、録音の送信は廃止（[VOICE-IOS-20261125.md](records/VOICE-IOS-20261125.md)）。以下は廃止前の説明を含む。
+
 ## Current feedback flow (2026-11-11)
 
 Finishing speech now transcribes and evaluates automatically, then reveals the model answer and assessment inline in Review (Web and native). No confirmation sheet is opened. History still requires the learner's binary self-rating.

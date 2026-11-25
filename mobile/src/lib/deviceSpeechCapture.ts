@@ -1,4 +1,5 @@
 import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
+export const SPEECH_PERMISSION='音声認識の許可が必要です。設定を確認してください。';
 export class DeviceSpeechCapture {
   private subscriptions: {remove:()=>void}[] = [];
   private limit?: ReturnType<typeof setTimeout>;
@@ -16,14 +17,14 @@ export class DeviceSpeechCapture {
   async start() {
     const permission = await this.module.requestPermissionsAsync();
     if (this.cancelled) return;
-    if (!permission.granted) throw Error('音声認識の許可が必要です。設定を確認してください。');
+    if (!permission.granted) throw Error(SPEECH_PERMISSION);
     this.subscriptions = [
       this.module.addListener('result', event => {if(this.cancelled||this.done)return;this.text=(event.results[0]?.transcript??this.text).slice(0,500);this.partial(this.text);}),
       this.module.addListener('end', () => this.complete()),
       this.module.addListener('error', () => {
         if (this.cancelled || this.done) return;
         this.done = true; this.cleanup(); this.module.abort();
-        this.failed('端末内で認識できませんでした。録音し直すか、クラウド認識を選んでください。');
+        this.failed('端末内で認識できませんでした。もう一度お試しください。');
       }),
       this.module.addListener('volumechange', event => {
         if (event.value > 0) this.lastVoice = Date.now();

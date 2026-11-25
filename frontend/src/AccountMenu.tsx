@@ -11,7 +11,7 @@ const PrivacyNotice=lazy(()=>import('./PrivacyNotice'))
 type Props={owner:string|null;usage:Usage|null;cardCount:number;busy:boolean;onLogout:()=>Promise<boolean>}
 const lessons=[
  {title:'フレーズを追加',body:'下の「＋ フレーズ追加」から、覚えたい日本語や英語を入力します。英文と日本語を確認して保存すると、教材を準備します。「手動で登録」ならAIを使わず登録できます。'},
- {title:'声に出して復習',body:'復習の日本語を見て、英語を声に出しましょう。「答えを見る」で英文を確認し、「まだ」か「言えた」を選びます。1フレーズは最大4問です。音声回答はマイクから任意で利用できます。'},
+ {title:'声に出して復習',body:'復習の日本語を見て、英語を声に出しましょう。「答えを見る」で英文を確認し、「まだ」か「言えた」を選びます。1フレーズは最大4問です。音声で答えてAIの評価を受ける機能は、iPhoneアプリで使えます。'},
  {title:'一覧で管理',body:'フレーズ一覧には日本語と英語が並びます。右端の「…」から、個別練習・編集・詳細や履歴の確認・削除を選べます。右上のアカウントマークから、この説明をいつでも開けます。'},
 ]
 export default function AccountMenu({owner,usage,cardCount,busy,onLogout}:Props){

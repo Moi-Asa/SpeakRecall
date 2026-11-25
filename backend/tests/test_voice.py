@@ -66,13 +66,22 @@ def test_duplicate_provider_calls_are_blocked_and_no_transcripts_are_logged():
         with pytest.raises(HTTPException):await service.perform(user,id,'transcribe',b'changed',provider)
     asyncio.run(run())
 
-@pytest.mark.parametrize('error',['voice_pro_required','voice_budget','voice_quota','voice_rate_limit','voice_request_used'])
+@pytest.mark.parametrize('error',['voice_pro_required','voice_budget','voice_quota','voice_recording_quota','voice_rate_limit','voice_request_used'])
 def test_limits_block_before_any_provider_cost(error):
     async def run():
         service=VoiceService(config(),Cloud(error));user=CloudUser(str(uuid4()),'test')
         async def forbidden(_metrics):raise AssertionError('No provider call allowed')
         with pytest.raises(HTTPException) as caught:await service.perform(user,uuid4(),'evaluate',b'payload',forbidden)
         assert caught.value.detail['code']==error
+    asyncio.run(run())
+
+def test_each_operation_reserves_its_own_ceiling():
+    async def run():
+        cloud=Cloud();service=VoiceService(config(),cloud);user=CloudUser(str(uuid4()),'test')
+        async def provider(_metrics):return {}
+        for operation in ('transcribe','evaluate'):await service.perform(user,uuid4(),operation,b'payload',provider)
+        reserved={body['p_operation']:body['p_reserve'] for name,body in cloud.calls if name=='speakrecall_begin_voice'}
+        assert reserved=={'transcribe':1200,'evaluate':1100}
     asyncio.run(run())
 
 def test_provider_timeout_is_charged_once_and_no_unbounded_retries():

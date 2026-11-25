@@ -2,10 +2,8 @@ import ContextHint from './ContextHint';
 import PracticeProgress from './PracticeProgress';
 import {MotionText,AmbientResponse} from './MotionText'
 import {practicePresentation} from '../../shared/domain/practicePresentation'
-import VoiceFeedback from './VoiceFeedback'
 import {historySaveQueue} from '../../shared/historySaveQueue'
 import type {PracticeState} from './practiceModel'
-import {voiceGradeColor,type VoiceAssessment} from '../../shared/voice'
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {reviewSaveFailure} from './reviewSaveFailure'
 import type {ReviewSaveFailure} from './reviewSaveFailure'
@@ -19,7 +17,6 @@ import { generateMaterials, classifyExpression } from './api'
 import LearningChoiceEditor from './LearningChoiceEditor'
 import type { PhraseSuggestion,LearningChoice,ClassificationProposal } from './api'
 import SpeakingAnswer from './SpeakingAnswer'
-import WebVoiceAnswer from './WebVoiceAnswer'
 import { ratings, createInitialState, practiceReducer, expectedQuestions, MAX_ATTEMPTS } from './practiceModel'
 
 import type { StoredPhrase, SavedAttempt } from './phraseStorage'
@@ -31,7 +28,6 @@ export default function PracticeSession({ onSkip, onRestart, onHome, phrase, onM
   const [restored]=useState(()=>phrase&&sessionOwner?restoreSession(browserCheckpointStorage,sessionOwner,sessionKind,phrase,scheduledSession):null)
   const [state, dispatch] = useReducer(practiceReducer, phrase, (saved) => restored?.state??createInitialState('flashcard', saved,sessionKind==='review'&&scheduledSession))
   const [showGuide,setShowGuide]=useState(false),[ambient,setAmbient]=useState(0)
-  const [voiceResult,setVoiceResult]=useState<{key:string;result:VoiceAssessment;text:string}|null>(null)
   const [checkpointError,setCheckpointError]=useState(false)
   const [generationId]=useState(newId)
   const [generationStarted,setGenerationStarted]=useState(false)
@@ -173,8 +169,6 @@ export default function PracticeSession({ onSkip, onRestart, onHome, phrase, onM
           </MotionText>
           {showGuide&&<div className="review-guide"><p className="form-note">{t(presentation.instruction)}</p>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>}
           {showGuide && state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="text-button" disabled={generating || !!state.rating || reviewError} onClick={() => dispatch({type:'change-question'})}>{t("別の問題に切り替える")}</button>}
-          {sessionKind==='review'&&phrase&&sessionOwner&&state.phase==='prompt'&&<WebVoiceAnswer key={`voice-${state.attempts.length}-${exercise.id}`} demoQuestion={sessionOwner==='local'?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:phrase.materials?.target_forms??[],practice_type:phrase.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined} onAssessment={(result,text)=>{setVoiceResult({key:`${state.attempts.length}-${exercise.id}`,result,text});dispatch({type:'reveal'})}} owner={sessionOwner} card={phrase.id} exercise={exercise.id} disabled={generating||reviewError} onRate={value=>{dispatch({type:'reveal'});dispatch({type:'rate',value,practicedAt:new Date().toISOString()})}}/>}
-          {state.phase==='revealed'&&voiceResult?.key===`${state.attempts.length}-${exercise.id}`&&<MotionText className="voice-result"><div role="status"><strong style={{color:voiceGradeColor(voiceResult.result.label)}}>AI: {t(voiceResult.result.label)}</strong><p lang="en" className="voice-preview">{voiceResult.text}</p><VoiceFeedback result={voiceResult.result}/></div></MotionText>}
           <fieldset className="practice-controls" disabled={generating || reviewError}><SpeakingAnswer showGuide={showGuide} onGood={()=>setAmbient(value=>value+1)} target={state.lesson.manual?undefined:exercise.structure} targetForms={phrase?.materials?.target_forms} flexibleTarget={phrase?.materials?.practice_type==='pattern'||!phrase} compact={compact} key={`${state.attempts.length}-${exercise.id}`} revealed={state.phase === 'revealed'} reference={exercise.reference} rating={state.rating ?? undefined} onReveal={() => dispatch({ type: 'reveal' })} onRate={(value) => dispatch({ type: 'rate', value,practicedAt:new Date().toISOString() })} />
 </fieldset><button type="button" className="text-button review-help" aria-expanded={showGuide} onClick={()=>setShowGuide(value=>!value)}>{t(showGuide?'ヒントを閉じる':'学習のヒント')}</button></>}
         </div>

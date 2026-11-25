@@ -29,14 +29,6 @@
       "expo-apple-authentication",
       "expo-web-browser",
       "expo-font",
-      [
-        "expo-audio",
-        {
-          "microphonePermission": "復習で英語の音声回答を録音し、文字起こしと意味・文法の評価に使用します。",
-          "enableBackgroundRecording": false,
-          "enableBackgroundPlayback": false
-        }
-      ],
       "expo-asset",
       [
         "expo-speech-recognition",

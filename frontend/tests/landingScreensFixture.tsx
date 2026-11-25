@@ -6,7 +6,6 @@ import PhraseRegistration from '../src/PhraseRegistration'
 import PracticeSession from '../src/PracticeSession'
 import {createInitialState} from '../src/practiceModel'
 import {saveSession,browserCheckpointStorage} from '../src/practiceSessionStorage'
-import {rememberVoiceAccess} from '../../shared/voiceAccessCache'
 import {hasValidLearningReferences} from '../../shared/domain/variationValidation'
 import type {StoredPhrase} from '../src/phraseStorage'
 import '../src/index.css'
@@ -21,7 +20,6 @@ if(!hasValidLearningReferences(card.materials!))throw Error('Invalid public demo
 const screen=new URLSearchParams(location.search).get('screen')??'registration'
 const owner='public-landing-fixture'
 const state=createInitialState('flashcard',card,true)
-rememberVoiceAccess(owner,{enabled:true,reason:null,max_seconds:15})
 if(screen==='review'||screen==='application'){
  const variation=screen==='application'
  saveSession(browserCheckpointStorage,owner,'review',card,true,'00000000-0000-4000-8000-000000000083',{...state,...(variation?{kind:'variation',exercise:state.lesson.variations[0],stage:'fluency',phase:'revealed',referenceSeen:true}:{})})

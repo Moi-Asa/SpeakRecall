@@ -33,7 +33,6 @@ export function createNativeApi(
     method = "GET",
     body?: object,
     jobId?: string,
-    audio?: ArrayBuffer,
   ): Promise<T> {
     const current = authenticated ? await session() : null;
     if (authenticated && !current) throw new Error("ログインしてください。");
@@ -48,21 +47,13 @@ export function createNativeApi(
         signal: controller.signal,
         headers: {
           Accept: "application/json",
-          ...(audio
-            ? { "Content-Type": "audio/wav" }
-            : body
-              ? { "Content-Type": "application/json" }
-              : {}),
+          ...(body ? { "Content-Type": "application/json" } : {}),
           ...(current
             ? { Authorization: `Bearer ${current.accessToken}` }
             : {}),
           ...(jobId ? { "X-Generation-Id": jobId } : {}),
         },
-        ...(audio
-          ? { body: audio }
-          : body
-            ? { body: JSON.stringify(body) }
-            : {}),
+        ...(body ? { body: JSON.stringify(body) } : {}),
       });
       const data = await response.json().catch(() => null);
       if (current) {
@@ -82,9 +73,9 @@ export function createNativeApi(
           voice_upload_timeout:'音声の送信に時間がかかっています。接続を確認するか通常の復習へ戻れます。',
           voice_input_too_large:'音声・回答が長すぎます。短くしてお試しください。',
           voice_pro_required:
-            "音声・AI評価は有料ユーザー向けです。通常の復習は利用できます。",
+            "音声・AI評価は今は使えません。通常の復習は続けられます。",
           voice_quota:
-            "音声・AI評価の利用枠に達しました。通常の復習は続けられます。",
+            "今日の音声評価の上限に達しました。明日また使えます。通常の復習は続けられます。",
           voice_budget:
             "音声・AI評価を現在利用できません。通常の復習は続けられます。",
           voice_rate_limit:
@@ -136,26 +127,9 @@ export function createNativeApi(
   };
   return {
     demoVoiceAccess: (signal?: AbortSignal) => request<VoiceAccess>('demo/voice/access', false, signal),
-    demoTranscribe: (id:string,audio:ArrayBuffer,signal?:AbortSignal) => ai(()=>request<{transcript:string;requires_confirmation:true}>(`demo/voice/transcriptions/${encoded(id)}`,false,signal,'POST',undefined,undefined,audio)),
     demoEvaluateVoice: (id:string,transcript:string,question:DemoVoiceQuestion,signal?:AbortSignal) => ai(()=>request<VoiceAssessment>('demo/voice/evaluations',false,signal,'POST',{request_id:id,exercise_id:'demo',transcript,question})),
     voiceAccess: (signal?: AbortSignal) =>
       request<VoiceAccess>("review/voice/access", true, signal),
-    transcribe: (
-      cardId: string,
-      exerciseId: string,
-      id: string,
-      audio: ArrayBuffer,
-      signal?: AbortSignal,
-    ) =>
-      ai(() => request<{ transcript: string; requires_confirmation: true }>(
-        `cards/${encoded(cardId)}/voice/transcriptions/${encoded(id)}?exercise_id=${encoded(exerciseId)}`,
-        true,
-        signal,
-        "POST",
-        undefined,
-        undefined,
-        audio,
-      )),
     evaluateVoice: (
       cardId: string,
       exerciseId: string,

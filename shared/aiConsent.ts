@@ -2,7 +2,7 @@
 export const aiConsentKey=(owner:string)=>`speakrecall.ai-consent.v1.${owner}`;
 export const aiConsentText={
  title:'AIを使う前に',
- body:'入力した日本語・英語・場面と、音声回答の録音または文字にした英文を、SpeakRecallのサーバーからOpenAIへ送ります。英訳、教材の作成、発話の評価に使います。',
+ body:'入力した日本語・英語・場面と、iPhoneの音声回答を端末内で文字にした英文を、SpeakRecallのサーバーからOpenAIへ送ります。英訳、教材の作成、発話の評価に使います。音声そのものは送りません。',
  note:'同意しなくても、手動登録と復習は使えます。プライバシーの画面で、いつでも取り消せます。',
  agree:'同意して使う',decline:'使わない',
  declined:'AIを使うには、OpenAIへの送信に同意してください。手動登録と復習はそのまま使えます。',

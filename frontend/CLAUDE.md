@@ -8,8 +8,7 @@ React 19 + Vite。状態と画面切替は `src/App.tsx` に集約（ルータ�
 | `src/PhraseRegistration.tsx` | フレーズ追加 |
 | `src/ReviewDeck.tsx` `src/PracticeSession.tsx` | 復習と個別練習 |
 | `src/MyPhrases.tsx` `src/PhraseDetail.tsx` | 一覧と詳細 |
-| `src/WebVoiceAnswer.tsx` `src/webAudio.ts` | 音声回答 |
-| `src/cloudApi.ts` `src/api.ts` `src/voiceApi.ts` | API通信 |
+| `src/cloudApi.ts` `src/api.ts` | API通信。AIへ送る前に `src/aiConsent.ts` で同意を確認する |
 | `src/auth.ts` `src/browserAuth.ts` `src/authSession.ts` | 認証 |
 | `src/McpConsent.tsx` `src/CapturePreferenceSettings.tsx` | ChatGPT連携の同意と設定 |
 

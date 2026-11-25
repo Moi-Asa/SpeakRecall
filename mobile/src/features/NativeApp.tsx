@@ -245,7 +245,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
         </Sheet>
         <Sheet visible={panel==='privacy'} title={t("プライバシー")} onClose={()=>setPanel('')}>
           <Text style={ui.text}>{t("認証と学習データはSupabase、サーバーはRender、教材生成とAI評価はOpenAIを利用します。登録フレーズ・教材・自己評価・日時・利用量を保存します。")}</Text>
-          <Text style={ui.note}>{t("通常の自己評価は録音しません。対応するiOS配布ビルドでは端末内で音声を文字起こしし、確認した英文と問題をLunaへ送信します。クラウド認識を選ぶ場合やExpo Goでは最大15秒の音声もOpenAIへ送信します。録音は処理後に削除し、サーバーに永続保存しません。転写・評価は再送対策で最大15分保持する場合があります。外部サービスの保持は各社の方針に従います。")}</Text>
+          <Text style={ui.note}>{t("通常の自己評価は録音しません。音声で答えるときは端末内で文字にし、文字にした英文と問題だけをLunaへ送信します。音声は送りません。評価は再送対策で最大15分保持する場合があります。外部サービスの保持は各社の方針に従います。")}</Text>
           <Text style={ui.note}>{t("デモの学習履歴は端末内に保存します。匿名音声デモの回数管理には、匿名化した接続元識別子・日時・処理種別・利用量を保存します。機密情報や個人情報を教材や音声に含めないでください。")}</Text>
           <LinkButton label={t("プライバシーポリシー")} onPress={()=>{void Linking.openURL('https://speakrecall.onrender.com/about/privacy.html');}}/>
           <LinkButton label={t("OpenAIのデータ取り扱い")} onPress={()=>{void Linking.openURL('https://developers.openai.com/api/docs/guides/your-data');}}/>

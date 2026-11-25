@@ -4,7 +4,6 @@ import {createAiConsent,aiConsentKey} from '../../shared/aiConsent.ts'
 import {requireAiConsent,setAiConsentHost,withdrawAiConsent} from './aiConsent.ts'
 import {saveQueuedCard,retryMaterials} from './cloudApi.ts'
 import {suggestExpressions} from './api.ts'
-import {createVoiceApi} from './voiceApi.ts'
 const memory=()=>{const map=new Map();return {map,read:k=>map.get(k)??null,write:(k,v)=>{map.set(k,v)},remove:k=>{map.delete(k)}}}
 test('consent is asked once per account, shared by simultaneous requests, and can be withdrawn',async()=>{
  const store=memory();let asked=0
@@ -26,8 +25,8 @@ test('every web request that reaches the AI waits for consent; nothing is fetche
  const data=new Map();globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}
  let fetched=0,agree=false;t.mock.method(globalThis,'fetch',async()=>{fetched++;return Response.json({},{status:500})})
  setAiConsentHost({owner:'a',ask:async()=>agree})
- const signal=new AbortController().signal,voice=createVoiceApi('a',async()=>({Authorization:'Bearer x'}),async()=>{fetched++;return Response.json({},{status:500})},'https://api.example')
- const calls=[()=>saveQueuedCard({japanese:'a',context:'',english:'b',generationId:'c'},'c','a'),()=>retryMaterials('c','a'),()=>suggestExpressions('a','',signal),()=>voice.transcribe('c','e','id',new ArrayBuffer(8),signal),()=>voice.evaluate('c','e','id','x',signal)]
+ const signal=new AbortController().signal
+ const calls=[()=>saveQueuedCard({japanese:'a',context:'',english:'b',generationId:'c'},'c','a'),()=>retryMaterials('c','a'),()=>suggestExpressions('a','',signal)]
  try{
   for(const call of calls)await assert.rejects(call(),/同意/)
   assert.equal(fetched,0)

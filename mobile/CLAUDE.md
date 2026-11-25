@@ -13,6 +13,7 @@ Expo Router（SDK 58）。開発機はWindowsで、Xcodeビルドはできない
 - `X.ios.tsx` と `X.tsx` は対で、propsを揃える。iOSはSwiftUI部品（`@expo/ui`）、Web等は代替表示。
   対象: `GlassButton` `GlassSheet` `PhraseList` `RatingChoices` `Segmented` `AnimatedSymbol` `LearningRing` `LightRing`。
 - `SwiftSymbol.tsx` は `*.ios.tsx` からだけ読み込む（Webには対がない）。
+- 音声はiOSの端末内認識だけ。録音や音声をサーバーへ送る処理を足さない。
 - デモ（端末内のみ）と本番アカウントのデータを混ぜない。デモではAI生成をしない。
 - Reduce Motion / Reduce Transparency / 大きな文字 / VoiceOver を考慮し、ジェスチャーには必ず代替操作を付ける。
 - 光の色（`designTokens.celebration`）は復習完了画面だけ。状態や文字の色に使わない。

@@ -31,6 +31,7 @@ node scripts/check.mjs backend        # backend / web / mobile を選べる
 
 ## 変えると影響が大きい仕様
 
+- 音声評価はiOSだけ。音声は端末内で文字にし、文字だけを送る（Webの音声は2026-11-25に廃止）。
 - 出題は1フレーズ最大4問、「言えた」が2回続いたら終了（習得済みは最初の1問で言えたら終了）。評価は「まだ／言えた」の2択。AI評価だけで履歴や習熟度を更新しない。
 - 復習間隔は 1→3→7日、失敗で1日。習熟度は learning → practicing → mastering。
 - 習熟度と間隔の規則は `shared/domain/mastery.ts`・`reviewSchedule.ts` と、SQLの

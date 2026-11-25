@@ -9,4 +9,4 @@ export function deviceSpeechModule() {
   return module?.supportsOnDeviceRecognition() ? module : null;
 }
 
-export {DeviceSpeechCapture} from './deviceSpeechCapture';
+export {DeviceSpeechCapture,SPEECH_PERMISSION} from './deviceSpeechCapture';
