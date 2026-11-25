@@ -8,6 +8,7 @@ import type {PracticeState} from './practiceModel'
 import {voiceGradeColor,type VoiceAssessment} from '../../shared/voice'
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {reviewSaveFailure} from './reviewSaveFailure'
+import type {ReviewSaveFailure} from './reviewSaveFailure'
 import LoadingLabel from './LoadingLabel'
 import {newId} from './ids'
 import {restoreSession,saveSession,clearSession,attemptEventId,browserCheckpointStorage} from './practiceSessionStorage'
@@ -25,7 +26,7 @@ import type { StoredPhrase, SavedAttempt } from './phraseStorage'
 
 
 
-export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, onReview, onComplete, onAttempts, aiAllowed=true,compact=false,sessionOwner,sessionKind='individual',scheduledSession=false }: { onHome: () => void; phrase?: StoredPhrase; onMaterialsUpdated?: (id: string, materials: PhraseSuggestion) => StoredPhrase|Promise<StoredPhrase>; onReview?: (attempt:Attempt,eventId:string)=>Promise<void>; aiAllowed?:boolean;compact?:boolean;sessionOwner?:string;sessionKind?:SessionKind;scheduledSession?:boolean; onComplete?:()=>void;onAttempts?:(attempts:SavedAttempt[],complete:boolean)=>Promise<void> }) {
+export default function PracticeSession({ onSkip, onRestart, onHome, phrase, onMaterialsUpdated, onReview, onComplete, onAttempts, aiAllowed=true,compact=false,sessionOwner,sessionKind='individual',scheduledSession=false }: { onSkip?:()=>void; onRestart?:()=>Promise<void>; onHome: () => void; phrase?: StoredPhrase; onMaterialsUpdated?: (id: string, materials: PhraseSuggestion) => StoredPhrase|Promise<StoredPhrase>; onReview?: (attempt:Attempt,eventId:string)=>Promise<void>; aiAllowed?:boolean;compact?:boolean;sessionOwner?:string;sessionKind?:SessionKind;scheduledSession?:boolean; onComplete?:()=>void;onAttempts?:(attempts:SavedAttempt[],complete:boolean)=>Promise<void> }) {
  useUiLanguage();
   const [restored]=useState(()=>phrase&&sessionOwner?restoreSession(browserCheckpointStorage,sessionOwner,sessionKind,phrase,scheduledSession):null)
   const [state, dispatch] = useReducer(practiceReducer, phrase, (saved) => restored?.state??createInitialState('flashcard', saved,sessionKind==='review'&&scheduledSession))
@@ -37,7 +38,8 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
   const [choice,setChoice]=useState<LearningChoice|null>(null)
   const [proposal,setProposal]=useState<ClassificationProposal>()
   const [reviewError,setReviewError]=useState(false)
-  const [reviewFailure,setReviewFailure]=useState<{message:string;detail:string}|null>(null)
+  const [reviewFailure,setReviewFailure]=useState<ReviewSaveFailure|null>(null)
+  const [retried,setRetried]=useState(false),[leaving,setLeaving]=useState(false)
   const [reviewPending,setReviewPending]=useState(0)
   const sessionId=useRef(restored?.sessionId??newId())
   type Snapshot={state:PracticeState;sessionId:string}
@@ -118,6 +120,14 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
       if (pending.current === controller) { pending.current = null; setGenerating(false) }
     }
   }
+  // The saved position would bring the same refusal back next time.
+  async function leave(restart:boolean){
+    if(leaving)return
+    setLeaving(true);saves.current?.dispose()
+    if(sessionOwner)clearSession(browserCheckpointStorage,sessionOwner,sessionKind)
+    if(restart&&onRestart)await onRestart()
+    else (onSkip??onHome)()
+  }
   const heading = useRef<HTMLHeadingElement>(null)
   const progressTotal=expectedQuestions(state)
   const exercise = state.exercise
@@ -132,7 +142,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
       {!compact&&<button className="back-button" onClick={onHome}>← {t("復習")}</button>}
       <PracticeProgress current={state.phase==='complete'?progressTotal:state.attempts.length+1} total={progressTotal} label={`${t("問題")} · ${state.phase === 'complete' ? t("完了") : t('{current}問目 / 最大{max}問',{current:state.attempts.length+1,max:state.lesson.manual?1:MAX_ATTEMPTS})}`}/>
       {!compact&&state.phase==='complete'&&<h1 ref={heading} tabIndex={-1}>{t('練習完了')}</h1>}
-      {state.phase === 'complete' && compact ? <p className="form-note">{t("練習を保存しています…")}</p> : state.phase === 'complete' ? (
+      {state.phase === 'complete' && compact ? reviewError ? null : <p className="form-note">{t("練習を保存しています…")}</p> : state.phase === 'complete' ? (
         <div className="phrase-form">
           <p className="form-note">{state.lesson.manual ? t("カードの復習が完了しました。") : state.attempts.length >= MAX_ATTEMPTS ? t("今日はここまで。難しかった表現は、また練習しましょう。") : t("新しい場面での練習まで完了しました。")}</p>
           {state.attempts.map((item, index) => (
@@ -171,7 +181,7 @@ export default function PracticeSession({ onHome, phrase, onMaterialsUpdated, on
       )}
       {checkpointError&&<p role="alert" className="form-error">{t("中断位置をこの端末に保存できません。この画面を閉じると途中から再開できない可能性があります。")}</p>}
       {reviewPending>0&&<p className="form-note" role="status">{t("履歴を保存中…")}</p>}
-      {reviewError&&<div><p className="form-error" role="alert">{t("復習履歴を保存できませんでした。")}{reviewFailure&&<><br/>{t(reviewFailure.message)}{reviewFailure.detail&&<><br/><small>{reviewFailure.detail}</small></>}</>}</p><button className="button button-secondary" onClick={()=>saves.current?.retry()}>{t("履歴の保存を再試行")}</button></div>}    </section>
+      {reviewError&&<div><p className="form-error" role="alert">{t("復習履歴を保存できませんでした。")}{reviewFailure&&<><br/>{t(reviewFailure.message)}{reviewFailure.detail&&<><br/><small>{reviewFailure.detail}</small></>}</>}</p><div className="actions">{reviewFailure?.action==='restart'&&onRestart?<button className="button button-primary" disabled={leaving} onClick={()=>{void leave(true)}}>{t('最新の教材でやり直す')}</button>:reviewFailure?.action==='retry'&&<button className="button button-secondary" disabled={leaving} onClick={()=>{setRetried(true);saves.current?.retry()}}>{t("履歴の保存を再試行")}</button>}{(reviewFailure?.action!=='retry'||retried)&&<button className="button button-secondary" disabled={leaving} onClick={()=>{void leave(false)}}>{t(onSkip?'記録せずに次へ':'記録せずに終える')}</button>}</div></div>}    </section>
   )
 }
 

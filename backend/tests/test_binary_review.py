@@ -28,6 +28,20 @@ def test_binary_history_routes_owned_rpc_without_ai(monkeypatch,questions):
     assert calls[0][1]['p_attempts'][0]['session_id']==data['attempts'][0]['session_id']
     assert calls[0][2]['user'].token=='user-jwt'
 
+def test_optional_grammar_values_reach_the_database_unchanged(monkeypatch):
+    # The database compares the whole label with the saved material, including an empty primary skill.
+    calls=[]
+    async def user(self,request):return CloudUser(str(uuid4()),'user-jwt')
+    async def rpc(self,name,body,**kwargs):calls.append(body)
+    monkeypatch.setattr(SupabaseGateway,'user',user)
+    monkeypatch.setattr(SupabaseGateway,'rpc',rpc)
+    grammar={'tense_time':'past','aspect':'simple','polarity':'affirmative','sentence_type':'statement','structures':[],'primary_skill':None}
+    data=payload();data['attempts'][0].update(question_id='q1',category='application',grammar=grammar)
+    response=TestClient(create_app(config())).post(f'/api/v1/cards/{uuid4()}/attempts',json=data)
+    assert response.status_code==200
+    assert calls[0]['p_attempts'][0]['grammar']==grammar
+    assert calls[0]['p_attempts'][0]['answer'] is None
+
 @pytest.mark.parametrize('change',['version','flag','missing_session','mixed_session','five_questions'])
 def test_binary_history_rejects_mixed_or_ambiguous_records(change):
     data=payload()

@@ -23,3 +23,8 @@ test('attempt save preserves HTTP status and backend code without exposing backe
   return true
  })
 })
+test('a refusal that can never pass offers a way on; a temporary failure offers a retry',()=>{
+ for(const cause of [{status:422},{status:422,code:'invalid_question'},{status:422,code:'invalid_grammar'},{status:409,code:'event_conflict'},Error('Conflicting attempt'),Error('Completed session')])assert.equal(reviewSaveFailure(cause).action,'restart')
+ assert.equal(reviewSaveFailure({status:404,code:'card_not_found'}).action,'skip')
+ for(const cause of [new TypeError('x'),{status:401},{status:403},{status:503,code:'database_error'},Error('x'),null])assert.equal(reviewSaveFailure(cause).action,'retry')
+})

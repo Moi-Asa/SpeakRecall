@@ -40,7 +40,8 @@ export function createLesson(phrase?: StoredPhrase): PracticeLesson {
   return {
     manual: false,
     needsRegeneration: false,
-    variations: variations.map((item, index) => ({ id: item.question_id?`${phrase.id}-${item.question_id}`:`${phrase.id}-variation-${index}`, ...(item.question_id?{question_id:item.question_id,category:item.category,grammar:item.grammar??null,...(item.practiceMethods?.length?{practiceMethods:item.practiceMethods}:{})}:{}), title: material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase' ? 'Situation practice' : 'Variation practice', structure: item.structure, context: material.practice_type && material.practice_type !== 'pattern' ? '場面に合う表現を声に出しましょう。' : base.context, prompt: item.prompt, reference: item.reference })),
+    // An untagged question is identified by its place in the saved list, not in the filtered one.
+    variations: variations.map(item => ({ id: item.question_id?`${phrase.id}-${item.question_id}`:`${phrase.id}-variation-${candidates.indexOf(item)}`, ...(item.question_id?{question_id:item.question_id,category:item.category,grammar:item.grammar??null,...(item.practiceMethods?.length?{practiceMethods:item.practiceMethods}:{})}:{}), title: material.practice_type === 'reaction' || material.practice_type === 'fixed_phrase' ? 'Situation practice' : 'Variation practice', structure: item.structure, context: material.practice_type && material.practice_type !== 'pattern' ? '場面に合う表現を声に出しましょう。' : base.context, prompt: item.prompt, reference: item.reference })),
     conversations: (material.conversations ?? [material.conversation_practice]).map((item,index) => ({...item,id:item.question_id?`${phrase.id}-${item.question_id}`:`${phrase.id}-conversation-${index}`,structure:material.target_structure,title:'Mini conversation'})),
     phraseId: phrase.id,
     initial: base,

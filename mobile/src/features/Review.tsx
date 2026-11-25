@@ -35,6 +35,7 @@ import type { StoredPhrase } from "../../../shared/domain/phraseStorage";
 import { nativeAttemptRecords } from "../../../shared/domain/nativeHistory";
 import { dueCards } from "../../../shared/domain/reviewQueue";
 import { reviewSaveFailure } from "../../../shared/domain/reviewSaveFailure";
+import type { ReviewSaveFailure } from "../../../shared/domain/reviewSaveFailure";
 import {
   getCheckpoint,
   restoreCheckpoint,
@@ -48,10 +49,16 @@ export function Practice({
   card,
   scheduled,
   onDone,
+  onSkip,
+  onRestart,
 }: {
   card: StoredPhrase;
   scheduled: boolean;
   onDone: () => void;
+  /** Leaves this phrase without saving, when its history cannot be accepted. */
+  onSkip: () => void;
+  /** Starts this phrase again with the latest card. */
+  onRestart?: () => void;
 }) {
  useUiLanguage();
  const {height:viewportHeight}=useWindowDimensions();
@@ -62,14 +69,21 @@ export function Practice({
   const [voiceResult,setVoiceResult]=useState<{key:string;result:VoiceAssessment;text:string}|null>(null);
   const [state, setState] = useState<PracticeState | null>(null),
     [busy, setBusy] = useState(true),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [action, setAction] = useState<ReviewSaveFailure["action"]>("retry"),
+    [retried, setRetried] = useState(false);
   const sid = useRef(Crypto.randomUUID()),
     locked = useRef(false),
     pending = useRef<PracticeState | null>(null),
     active = useRef(true);
-  const cardSnapshot = useRef(card).current,
-    callbacks = useRef({ library, onDone });
-  callbacks.current = { library, onDone };
+  const [cardSnapshot, setCardSnapshot] = useState(card),
+    callbacks = useRef({ library, onDone, onSkip, onRestart });
+  callbacks.current = { library, onDone, onSkip, onRestart };
+  function fail(cause: unknown) {
+    const failure = reviewSaveFailure(cause);
+    setAction(failure.action);
+    setError([t(failure.message), failure.detail].filter(Boolean).join(" "));
+  }
   async function persist(next: PracticeState) {
     await setCheckpoint(
       owner,
@@ -118,7 +132,7 @@ export function Practice({
           await persist(initial);
         }
       } catch (cause) {
-        if (alive) setError(reviewSaveFailure(cause).message);
+        if (alive) fail(cause);
       } finally {
         if (alive) setBusy(false);
       }
@@ -128,6 +142,29 @@ export function Practice({
       active.current = false;
     };
   }, [owner, card.id, scheduled]);
+  // A cached card can be replaced by the server's while its first question waits. Answers to the old one would be refused.
+  useEffect(() => {
+    if (card === cardSnapshot || !state || state.attempts.length || state.phase !== "prompt" || pending.current) return;
+    const changed =
+      card.japanese !== cardSnapshot.japanese ||
+      card.english !== cardSnapshot.english ||
+      (!!cardSnapshot.materials && JSON.stringify(card.materials) !== JSON.stringify(cardSnapshot.materials));
+    if (!changed) return;
+    sid.current = Crypto.randomUUID();
+    setCardSnapshot(card);
+    setState(createInitialState("flashcard", card, scheduled));
+  }, [card, cardSnapshot, state, scheduled]);
+  async function leave(restart: boolean) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    // The saved position would bring the same refusal back next time.
+    await removeCheckpoint(owner, kind).catch(() => {});
+    pending.current = null;
+    if (restart) await callbacks.current.library.refresh();
+    else void callbacks.current.library.refresh();
+    if (active.current) (restart ? callbacks.current.onRestart : callbacks.current.onSkip)?.();
+  }
   async function rate(value: BinaryRating, fromVoice = false) {
     if (locked.current || pending.current || !state || !library.canWrite)
       return;
@@ -146,10 +183,7 @@ export function Practice({
     try {
       await persist(next);
     } catch (cause) {
-      if (active.current) {
-        const fail = reviewSaveFailure(cause);
-        setError([fail.message, fail.detail].filter(Boolean).join(" "));
-      }
+      if (active.current) fail(cause);
     } finally {
       locked.current = false;
       if (active.current) setBusy(false);
@@ -182,7 +216,10 @@ export function Practice({
         setError("");
       }
     } catch (cause) {
-      if (active.current) setError(reviewSaveFailure(cause).message);
+      if (active.current) {
+        fail(cause);
+        setRetried(true);
+      }
     } finally {
       locked.current = false;
       if (active.current) setBusy(false);
@@ -240,7 +277,10 @@ export function Practice({
       </ScrollView>
       <View style={styles.dock}>
         <Notice message={t(error)}/>
-        {pending.current&&Boolean(error)?<Button label={t('履歴の保存を再試行')} loading={busy} disabled={!library.canWrite} onPress={()=>{void retry()}}/>:state.phase==='prompt'?<>
+        {pending.current&&Boolean(error)?<>
+          {action==='retry'?<Button label={t('履歴の保存を再試行')} loading={busy} disabled={!library.canWrite} onPress={()=>{void retry()}}/>:action==='restart'&&onRestart?<Button label={t('最新の教材でやり直す')} loading={busy} onPress={()=>{void leave(true)}}/>:null}
+          {action==='restart'&&onRestart||action==='retry'&&(retried||!library.canWrite)?<View style={{alignItems:'center'}}><LinkButton label={t(scheduled?'記録せずに次へ':'記録せずに終える')} disabled={busy} onPress={()=>{void leave(false)}}/></View>:action!=='retry'&&<Button label={t(scheduled?'記録せずに次へ':'記録せずに終える')} loading={busy} onPress={()=>{void leave(false)}}/>}
+        </>:state.phase==='prompt'?<>
           {scheduled&&<VoiceAnswer key={questionKey} cardId={card.id} exerciseId={exercise.id}
             demoQuestion={library.demo?{prompt:exercise.prompt,reference:exercise.reference,target:exercise.structure,forms:card.materials?.target_forms??[],practice_type:card.materials?.practice_type??'pattern',context:exercise.context,partner:exercise.partner??''}:undefined}
             disabled={busy||!!pending.current||!library.canAnswer} onAssessment={(result,text)=>{
@@ -264,7 +304,9 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     [ids, setIds] = useState<string[] | null>(null),
     [index, setIndex] = useState(0),
     [error, setError] = useState(""),
-    [reload, setReload] = useState(0);
+    [reload, setReload] = useState(0),
+    [round, setRound] = useState(0),
+    [skipped, setSkipped] = useState(0);
   const latestCards = useRef(library.cards),
     finished = useRef(new Set<string>());
   latestCards.current = library.cards;
@@ -328,10 +370,10 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     return (
       <View style={ui.page}>
         <ScrollView style={ui.fill} contentContainerStyle={[styles.done,viewport.width>viewport.height&&styles.doneWide]}>
-          <Celebration size={Math.min(viewport.width-40,viewport.width>viewport.height?Math.max(96,viewport.height-270):viewport.height*.42,360)} burst={finished.current.size>0}/>
+          {(!skipped||finished.current.size>0)&&<Celebration size={Math.min(viewport.width-40,viewport.width>viewport.height?Math.max(96,viewport.height-270):viewport.height*.42,360)} burst={finished.current.size>0}/>}
           <View style={styles.doneText}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.doneTitle}>All done!</Text>
-            <Text style={[ui.text,styles.doneNote]}>{t("今日の復習は完了です。")}</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.doneTitle}>{skipped&&!finished.current.size?t("復習を記録できませんでした"):"All done!"}</Text>
+            <Text style={[ui.text,styles.doneNote]}>{skipped?t("記録できなかったフレーズが{count}件あります。",{count:skipped}):t("今日の復習は完了です。")}</Text>
           </View>
         </ScrollView>
         <Button label="＋ Add Phrase" onPress={onAdd} />
@@ -358,9 +400,14 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
         <Text style={[ui.note,{fontVariant:["tabular-nums"]}]}>{remaining}</Text>
       </View>
       <Practice
-        key={card.id}
+        key={`${card.id}:${round}`}
         card={card}
         scheduled
+        onRestart={() => setRound((n) => n + 1)}
+        onSkip={() => {
+          setSkipped((n) => n + 1);
+          setIndex(ids.indexOf(card.id) + 1);
+        }}
         onDone={() => {
           finished.current.add(card.id);
           setIndex(ids.indexOf(card.id) + 1);

@@ -148,6 +148,7 @@ export default function Phrases() {
                   card={card}
                   scheduled={false}
                   onDone={() => setMode("detail")}
+                  onSkip={() => setMode("detail")}
                 />
               </View>
             ) : mode === "edit" ? (

@@ -67,6 +67,11 @@ class PracticeAttemptInput(BaseModel):
     practiceMethods: list[Literal['transformation','expansion','context']] | None = Field(default=None,max_length=3)
     recall_context: Literal['independent','after_reference'] | None = None
 
+    def record(self):
+        # The database compares the label with the saved material, so keep its empty values.
+        grammar={'grammar':self.grammar.model_dump(mode='json')} if self.grammar else {}
+        return {**self.model_dump(mode='json',exclude_none=True),**grammar,'answer':None,'ai_result':None}
+
 
 class AttemptsInput(BaseModel):
     model_config = ConfigDict(extra='forbid')

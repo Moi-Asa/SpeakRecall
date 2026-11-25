@@ -1,4 +1,9 @@
 const english: Record<string,string> = {
+  "最新の教材でやり直す": "Start over with the latest materials",
+  "復習を記録できませんでした": "Review couldn’t be saved",
+  "記録せずに次へ": "Next without saving",
+  "記録せずに終える": "Finish without saving",
+  "記録できなかったフレーズが{count}件あります。": "{count} phrases couldn’t be saved.",
   "Appleでサインイン": "Sign in with Apple",
   "Appleログインを開始できませんでした。": "Couldn’t start Sign in with Apple.",
   "Appleの認証情報を確認できませんでした。": "Couldn’t verify the Apple credential.",
