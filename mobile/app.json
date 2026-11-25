@@ -2,13 +2,13 @@
   "expo": {
     "name": "SpeakRecall",
     "slug": "speakrecall-mobile",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "scheme": "speakrecall",
     "platforms": [
       "ios",
       "web"
     ],
-    "orientation": "default",
+    "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
     "ios": {

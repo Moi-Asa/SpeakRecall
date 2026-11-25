@@ -148,3 +148,17 @@ def test_tagged_attempts_use_owned_v2_rpc_and_keep_client_owner_forbidden(monkey
     assert calls[0][1]['p_attempts'][0]['question_id']=='q1'
     assert calls[0][1]['p_attempts'][0]['answer'] is None
     assert client.post(path,json={'attempts':[{**attempt,'user_id':str(uuid4())}]}).status_code==422
+
+
+def test_the_ready_made_sample_is_a_valid_card():
+ import json,re
+ from pathlib import Path
+ from app.cloud import CardInput, SupabaseGateway
+ source=(Path(__file__).parents[2]/'shared'/'samplePhrase.ts').read_text(encoding='utf-8')
+ sample=json.loads(re.search(r'samplePhrase:PhraseDraft=(\{.*\});',source,re.S).group(1))
+ materials=sample.pop('materials');sample.pop('explanation')
+ materials['practiceType']=materials.pop('practice_type');materials['targetExpression']=materials.pop('target_structure')
+ body=SupabaseGateway.card_body(None,CardInput(**sample,materials=materials,legacy_id='speakrecall-sample-v1'))
+ assert (body['source'],body['practice_type'],body['target_expression'])==('ai','pattern','end up + -ing')
+ assert len(body['materials']['variations'])==5 and len(body['materials']['conversations'])==2
+ assert body['materials']['expressionInsight']['english']==body['english']

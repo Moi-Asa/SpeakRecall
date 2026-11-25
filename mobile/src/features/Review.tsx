@@ -21,6 +21,7 @@ import {
 import * as Crypto from "expo-crypto";
 import { extendReviewDeck } from "../lib/reviewDeck";
 import { openChatGpt } from "../lib/openChatGpt";
+import { samplePhrase, SAMPLE_PHRASE_ID } from "../../../shared/samplePhrase";
 import VoiceAnswer from "./VoiceAnswer";
 import { applyVoiceRating } from "../../../shared/voice";
 import {
@@ -307,7 +308,9 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     [error, setError] = useState(""),
     [reload, setReload] = useState(0),
     [round, setRound] = useState(0),
-    [skipped, setSkipped] = useState(0);
+    [skipped, setSkipped] = useState(0),
+    [adding, setAdding] = useState(false),
+    [addError, setAddError] = useState("");
   const latestCards = useRef(library.cards),
     finished = useRef(new Set<string>());
   latestCards.current = library.cards;
@@ -349,6 +352,18 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
         : extendReviewDeck(previous, library.cards, finished.current),
     );
   }, [library.cards, ids]);
+  async function addSample() {
+    if (adding) return;
+    setAdding(true);
+    setAddError("");
+    try {
+      await library.create(samplePhrase, SAMPLE_PHRASE_ID);
+    } catch {
+      setAddError("見本を追加できませんでした。接続を確認してお試しください。");
+    } finally {
+      setAdding(false);
+    }
+  }
   if (error)
     return (
       <View style={ui.page}>
@@ -392,8 +407,16 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
         <Text style={ui.note}>
           {t("日本語と英語を保存して、声に出す練習を始めましょう。")}
         </Text>
+        <View style={styles.sample}>
+          <Text style={ui.note}>{t("見本")}</Text>
+          <Text style={styles.samplePhrase}>{samplePhrase.japanese}</Text>
+        </View>
         <ContextHint id="navigation" enabled/>
-        <Button label={t("＋ フレーズ追加")} onPress={onAdd} />
+        <Notice message={t(addError)} />
+        <View style={styles.doneActions}>
+          <Button label={t("見本で始める")} loading={adding} disabled={!library.canWrite} onPress={()=>{void addSample();}} />
+          <Button quiet label={t("＋ フレーズ追加")} disabled={adding} onPress={onAdd} />
+        </View>
       </View>
     );
   const remaining = ids.slice(index).filter((id) => library.cards.some((c) => c.id === id)).length;
@@ -421,7 +444,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   );
 }
 const styles = StyleSheet.create({
-  doneActions:{gap:10},done:{flexGrow:1,alignItems:'center',justifyContent:'center',gap:16},doneWide:{flexDirection:'row',gap:32},doneText:{alignItems:'center',gap:8,flexShrink:1},
+  doneActions:{gap:10},sample:{flex:1,justifyContent:"center",gap:8},samplePhrase:{...typography.title,fontWeight:"700",color:colors.text},done:{flexGrow:1,alignItems:'center',justifyContent:'center',gap:16},doneWide:{flexDirection:'row',gap:32},doneText:{alignItems:'center',gap:8,flexShrink:1},
   doneTitle:{fontSize:56,lineHeight:64,fontWeight:'800',letterSpacing:-2,textAlign:'center',color:colors.text},doneNote:{textAlign:'center',color:colors.muted},
   canvas:{backgroundColor:colors.background,gap:8},
   dock:{gap:8},context:{...typography.label,color:colors.muted,marginBottom:12},partner:{marginBottom:16},

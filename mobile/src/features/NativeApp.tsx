@@ -37,6 +37,7 @@ import {
 } from "../components/ui";
 import type { ReactNode } from "react";
 import { CelebrationLayer } from "../components/Celebration";
+import { openTour } from "../components/Tour";
 import { ControlIcon } from "../components/ControlIcon";
 import { LearningRing } from "../components/LearningRing";
 
@@ -306,6 +307,8 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           title={t("使い方")}
           onClose={() => setPanel("")}
         >
+          {/* The sheet has to leave first: iOS shows one at a time. */}
+          <LinkButton label={t("はじめの案内をもう一度見る")} onPress={() => { setPanel(""); setTimeout(openTour, 600); }} />
           <Text style={ui.text}>
             {t("「フレーズ追加」で日本語と英語を保存します。「復習」では問題を見て声に出し、答えを確認して「まだ」「言えた」を選びます。1フレーズ最大4問です。")}</Text>
           <Text style={ui.text}>

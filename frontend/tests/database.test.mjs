@@ -296,6 +296,21 @@ test('four questions are saved one by one, scheduled once, and the migration can
  await asUser(a);await binarySave(rows);assert.equal((await db.query('select count(*)::int n from public.review_history')).rows[0].n,1)
 })
 
+test('the ready-made sample is stored once, uses no AI card and accepts a real review',async()=>{
+ const {samplePhrase,SAMPLE_PHRASE_ID}=await import('../../shared/samplePhrase.ts'),{wireMaterials,normalizeCard}=await import('../../shared/domain/cardWire.ts')
+ const {createInitialState,practiceReducer}=await import('../../shared/domain/practiceModel.ts'),{nativeAttemptRecords}=await import('../../shared/domain/nativeHistory.ts')
+ await asUser(a)
+ const insert=()=>db.query('insert into public.cards(id,japanese,english,context,source,materials,practice_type,target_expression,legacy_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *',[card,samplePhrase.japanese,samplePhrase.english,'','ai',JSON.stringify(wireMaterials(samplePhrase.materials)),'pattern','end up + -ing',SAMPLE_PHRASE_ID])
+ const saved=normalizeCard((await insert()).rows[0])
+ assert.equal(saved.materialStatus,'ready');await assert.rejects(insert())
+ let state=createInitialState('flashcard',saved,true)
+ for(const value of ['not_yet','recalled','recalled'])state=practiceReducer(practiceReducer(state,{type:'reveal'}),{type:'rate',value,practicedAt:'2026-11-25T00:00:00.000Z'})
+ assert.equal(state.phase,'complete')
+ const rows=nativeAttemptRecords(state,binarySid)
+ await db.query('select public.speakrecall_attempts_v3($1,$2,$3,$4)',[card,JSON.stringify(rows),true,true])
+ assert.equal((await db.query('select count(*)::int as n from public.practice_attempts')).rows[0].n,3)
+ await db.exec('reset role');assert.equal((await db.query('select count(*)::int as n from public.ai_usage')).rows[0].n,0)
+})
 test('service-wide limits stop new AI cards and suggestions without touching personal limits',async()=>{
  await db.exec('reset role')
  for(const file of ['20261126_public_limits.sql','20261127_service_usage.sql']){const migration=await readFile(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8');await db.exec(migration);await db.exec(migration)}
