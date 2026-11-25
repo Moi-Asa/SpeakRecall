@@ -6,6 +6,8 @@ import {GlassSheet} from '../components/GlassSheet';
 import {LiquidDock} from '../components/LiquidDock';
 import {MotionText,AmbientResponse} from '../components/MotionText';
 import {AppearancePreview} from '../components/Appearance';
+import {ControlIcon} from '../components/ControlIcon';
+import {ThinkingCapsule,ThinkingDots,ThinkingText} from '../components/Thinking';
 import {ui,colors} from '../components/ui';
 
 export default function ComponentGallery(){
@@ -35,6 +37,8 @@ function Samples(){
   <Text style={ui.note} accessibilityLiveRegion="polite">Actions: {calls}</Text>
   <View style={{position:'relative'}}><AmbientResponse signal={ambient}/><MotionText transitionKey={saved} live><Text style={ui.text}>Saved: {saved}</Text></MotionText></View>
   <GlassButton label="Simulate save" loading={busy} onPress={run}/><GlassButton label="Cancel save" disabled={!busy} onPress={stop}/>
+  <Text accessibilityRole="header" style={ui.section}>Thinking</Text><ThinkingCapsule label="Preview waiting"/>
+  <View style={{alignItems:'center',gap:4}}><ControlIcon size={72} loading busyContent={<ThinkingDots size={28}/>} name="mic" fallback="♩" label="Preview microphone" onPress={()=>setCalls(value=>value+1000)}/><ThinkingText style={ui.note}>AI評価中…</ThinkingText></View>
   <Text accessibilityRole="header" style={ui.section}>LiquidDock</Text>
   <LiquidDock selected={selected} label="Preview navigation" items={['Review','Add','Phrases'].map((label,i)=>({id:label,label,onSelect:()=>setSelected(i)}))}/>
   <Text style={ui.note} accessibilityLiveRegion="polite">Selected: {['Review','Add','Phrases'][selected]}</Text>

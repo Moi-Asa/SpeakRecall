@@ -2,6 +2,7 @@ import {useState,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {WebVoiceBody} from '../src/WebVoiceAnswer'
 import type {WebVoiceApi} from '../src/voiceApi'
+import '../src/index.css'
 import '../src/App.css'
 export default function Fixture(){
  const [saved,setSaved]=useState('未保存'),[mode,setMode]=useState<'missing'|'uncertain'|'failed'>('missing'),[closed,setClosed]=useState(false)

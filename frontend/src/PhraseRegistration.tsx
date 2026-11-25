@@ -147,7 +147,7 @@ function AIRegistration({ onSave, onPractice, onHome, onQueue, input, setInput }
           <p className="form-note">{t("短文や日英混在の判定はここで変更できます。両方入力すると、AIに言い換えさせず確認へ進みます。")}</p><p className="form-note">{t("ManualはAI枠を使いません。AI枠は保存時に1枚分を使用し、教材の再試行では追加消費しません。")}</p></Disclosure>
           {input.trim()&&detectLanguage(input).ambiguous&&language==='auto'&&<p className="form-note">{t("短文や日英混在の場合は、上の補助項目で判定を変更できます。")}</p>}
           {error && <p id="phrase-error" className="form-error" role="alert">{t(error)}</p>}
-          <GlassButton primary type="submit" loading={loading}>{loading ? t("準備中…") : t(registrationActionLabel(input,language,other))}</GlassButton>
+          <GlassButton primary type="submit" loading={loading} thinking={t("準備中…")}>{t(registrationActionLabel(input,language,other))}</GlassButton>
         </form>
       ) : step === 'confirm' ? (
         <form className="phrase-form" onSubmit={save} noValidate aria-busy={loading}>

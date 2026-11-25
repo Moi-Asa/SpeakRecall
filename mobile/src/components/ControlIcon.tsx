@@ -1,4 +1,5 @@
 import {useState} from "react";
+import type {ReactNode} from "react";
 import {colors,control,radius} from "./ui";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import {GlassSurface} from "./GlassSurface";
@@ -16,6 +17,7 @@ export function ControlIcon({
   size = 44,
   disabled = false,
   loading = false,
+  busyContent,
 }: {
   name: SFSymbol;
   label: string;
@@ -26,6 +28,8 @@ export function ControlIcon({
   size?: number;
   disabled?: boolean;
   loading?: boolean;
+  /** Replaces the spinner, and stays at full strength. */
+  busyContent?: ReactNode;
 }) {
   const { reduceMotion } = useAppearance();
   const [focused,setFocused]=useState(false);
@@ -53,10 +57,10 @@ export function ControlIcon({
         styles.button,
         { width: size, height: size },
         pressed&&styles.pressed, focused&&styles.focused,
-        (disabled||loading)&&styles.disabled,
+        (disabled||loading)&&!(loading&&busyContent)&&styles.disabled,
       ]}
     >
-      {loading ? reduceMotion?<Text style={styles.text}>…</Text>:<ActivityIndicator color={colors.text}/> : icon}
+      {loading ? busyContent ?? (reduceMotion?<Text style={styles.text}>…</Text>:<ActivityIndicator color={colors.text}/>) : icon}
     </Pressable>
   );
   // The glass clips to its circle, so the count sits outside it. The button's label already says what it counts.

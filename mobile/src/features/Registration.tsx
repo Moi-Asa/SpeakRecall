@@ -13,6 +13,7 @@ import { useLibrary } from "../lib/library";
 import { demoSuggestion } from "../lib/demo";
 import { spentQuota } from "../../../shared/aiQuota";
 import { QuotaNote } from "../components/QuotaNote";
+import { ThinkingCapsule, useThinking } from "../components/Thinking";
 import { Segmented } from "../components/Segmented";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
 
@@ -45,6 +46,9 @@ export default function Registration() {
     : null;
   const spent = lib.demo || manual ? null : spentQuota(lib.usage),
     offerManual = !!spent && stage === "input";
+  // Only the AI suggestion. Checking a manual pair and saving are not AI.
+  const asking = busy === "prepare" && !manual && !sample,
+    thinking = useThinking(asking);
   async function run(name: string, task: () => Promise<void>) {
     if (operation.current) return;
     operation.current = true;
@@ -309,7 +313,7 @@ export default function Registration() {
             )}
           </ScrollView>
           <Notice message={t(error)} />
-          <GlassButton primary
+          {thinking ? <ThinkingCapsule label={t("準備中…")}/> : <GlassButton primary
             label={
               offerManual
                 ? t("手動で登録")
@@ -321,8 +325,9 @@ export default function Registration() {
                   ? t("保存する")
                   : t("保存して教材を準備")
             }
-            loading={!!busy}
+            loading={!!busy && !asking}
             disabled={
+              asking ||
               !lib.canWrite ||
               (!manual && quota === 0 && !offerManual) ||
               (manual && (!jp.trim() || !en.trim()))
@@ -331,7 +336,7 @@ export default function Registration() {
               if (offerManual) useManual();
               else void (stage === "input" ? prepare() : save());
             }}
-          />
+          />}
           <View style={ui.row}>
             <LinkButton
               label={

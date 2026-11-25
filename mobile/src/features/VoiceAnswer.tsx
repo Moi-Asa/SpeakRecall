@@ -20,6 +20,7 @@ import { useLibrary } from "../lib/library";
 import { Button, LinkButton, Notice, ui, colors } from "../components/ui";
 import { ControlIcon } from "../components/ControlIcon";
 import { AnimatedSymbol } from "../components/AnimatedSymbol";
+import { ThinkingDots, ThinkingText, useThinking } from "../components/Thinking";
 import type { VoiceAccess, VoiceAssessment, DemoVoiceQuestion } from "../../../shared/voice";
 
 import {deviceSpeechModule,DeviceSpeechCapture} from '../lib/onDeviceSpeech';
@@ -279,6 +280,7 @@ export default function VoiceAnswer({
     const value=await (lib.demo&&demoQuestion?lib.api.demoEvaluateVoice(id.current,answer.trim(),demoQuestion,controller().signal):lib.api.evaluateVoice(cardId,exerciseId,id.current,answer.trim(),controller().signal));
     if(active.current&&generation===epoch.current)onAssessment(value,answer);
   }
+  const thinking = useThinking(phase === "transcribing" || phase === "evaluating");
   const busy =
       phase === "access" || phase === "starting" || phase === "transcribing" || phase === "evaluating",
     reason =
@@ -292,6 +294,7 @@ export default function VoiceAnswer({
         <ControlIcon
           size={72}
           loading={busy}
+          busyContent={thinking?<ThinkingDots size={28}/>:undefined}
           disabled={disabled||busy||(phase!=='recording'&&!access?.enabled)}
           active={phase==='recording'}
           name={phase==='recording'?'stop.fill':'mic'}
@@ -302,7 +305,7 @@ export default function VoiceAnswer({
             if(phase==='recording')void finish();else void start();
           }}
         />
-        <View style={{flexDirection:"row",alignItems:"center",gap:6}}>{phase==="recording"&&<AnimatedSymbol name="mic.fill" size={14} color={colors.active} effect="breathe" fallback={null}/>}<Text style={[ui.note,{flexShrink:1}]} accessibilityLiveRegion="polite">{t(phase==='recording'?'録音中 · 最大15秒':phase==='transcribing'?'送信・文字起こし中…':phase==='evaluating'?'AI評価中…':phase==='access'?'利用権限を確認中…':deviceSpeechModule()?'最大15秒 · 端末内認識':'最大15秒 · 音声はOpenAIへ送信')}</Text></View>
+        <View style={{flexDirection:"row",alignItems:"center",gap:6}}>{phase==="recording"&&<AnimatedSymbol name="mic.fill" size={14} color={colors.active} effect="breathe" fallback={null}/>}{thinking?<ThinkingText style={ui.note}>{t(phase==='transcribing'?'送信・文字起こし中…':'AI評価中…')}</ThinkingText>:<Text style={[ui.note,{flexShrink:1}]} accessibilityLiveRegion="polite">{t(phase==='recording'?'録音中 · 最大15秒':phase==='transcribing'?'送信・文字起こし中…':phase==='evaluating'?'AI評価中…':phase==='access'?'利用権限を確認中…':deviceSpeechModule()?'最大15秒 · 端末内認識':'最大15秒 · 音声はOpenAIへ送信')}</Text>}</View>
         {!busy&&!error&&!access?.enabled&&<Text style={ui.note}>{t(reason)}</Text>}
         {!!text&&!busy&&!!error&&<Button label={t("この英文を評価")} onPress={()=>{void run(()=>assess(text,epoch.current));}}/>}
         <Notice message={error}/>

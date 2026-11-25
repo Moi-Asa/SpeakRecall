@@ -2,6 +2,7 @@ import VoiceFeedback from './VoiceFeedback'
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {useEffect,useMemo,useRef,useState} from 'react'
 import LoadingLabel from './LoadingLabel'
+import {ThinkingDots,ThinkingText,useThinking} from './Thinking'
 import {BrowserCapture,recordingWave} from './webAudio'
 import {createVoiceApi,VoiceError} from './voiceApi'
 import type {WebVoiceApi} from './voiceApi'
@@ -84,15 +85,16 @@ export function WebVoiceBody({owner,card,exercise,disabled,demoQuestion,onAssess
   if(active.current&&version===generation.current){setResult(value);setPhase('idle');onAssessment?.(value,answer)}
  }
  async function evaluate(){await run('evaluating',version=>assess(text,version))}
+ const thinking=useThinking(phase==='transcribing'||phase==='evaluating')
  const busy=['access','starting','transcribing','evaluating'].includes(phase)
  const response=<>{error&&<p role="alert" className="form-error">{t(error)}</p>} {text&&<><div className="field"><label htmlFor="voice-transcript">{t("認識した英文 · 誤認識があれば修正")}</label><textarea id="voice-transcript" lang="en" value={text} maxLength={500} disabled={busy} onChange={event=>{setText(event.target.value);setResult(null);id.current=crypto.randomUUID()}}/></div><button type="button" className="button button-primary" aria-busy={phase==='evaluating'} disabled={busy||disabled||!text.trim()} onClick={()=>{void evaluate()}}><LoadingLabel busy={phase==='evaluating'}>{t("この英文を評価")}</LoadingLabel></button><button type="button" className="text-button" disabled={busy||disabled} onClick={()=>{void start()}}>{t("録音し直す")}</button></>}
  {result&&<div className="phrase-source" role="status"><h3 style={{color:voiceGradeColor(result.label)}}>AI: {t(result.label)}</h3><p className="form-note">{t("意味:")}{result.meaning==='correct'?'OK':result.meaning==='incorrect'?t("要確認"):t("判断不能")} {t("· 文法:")}{result.grammar==='correct'?'OK':result.grammar==='needs_work'?t("もう一歩"):t("判断不能")} {t("· 対象表現:")}{result.target==='used'?t("使えている"):result.target==='missing'?t("未使用"):result.target==='not_required'?t("指定なし"):t("判断不能")}</p><VoiceFeedback result={result}/><p className="form-note">{result.recommended_rating===null?t("AIでは確定しません。自分で選ぶか通常の復習へ戻れます。"):t("提案は変更できます。自分で選ぶと履歴を保存します。")}</p><div className="voice-ratings"><button type="button" disabled={busy||disabled} className={`button ${result.recommended_rating==='recalled'?'button-primary':'button-secondary'}`} onClick={()=>onRate('recalled')}>{t("言えたとして保存")}</button><button type="button" disabled={busy||disabled} className={`button ${result.recommended_rating==='not_yet'?'button-primary':'button-secondary'}`} onClick={()=>onRate('not_yet')}>{t("まだとして保存")}</button></div></div>} </>
  if(inline)return <div className="web-voice-inline">
   {text&&<p className="voice-preview" lang="en" aria-live="polite">{text}</p>}
-  <button type="button" className={`voice-trigger ${phase==='recording'?'is-recording':''}`} disabled={disabled||busy||(phase!=='recording'&&!access?.enabled)} aria-label={t(phase==='recording'?'録音を停止':'録音を開始')} aria-busy={busy} onClick={()=>{if(phase==='recording')void transcribe();else void start();}}>
-   <LoadingLabel busy={busy}>{phase==='recording'?<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>:<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>}</LoadingLabel>
+  <button type="button" className={`voice-trigger ${phase==='recording'?'is-recording':''} ${thinking?'is-thinking':''}`} disabled={disabled||busy||(phase!=='recording'&&!access?.enabled)} aria-label={t(phase==='recording'?'録音を停止':'録音を開始')} aria-busy={busy} onClick={()=>{if(phase==='recording')void transcribe();else void start();}}>
+   {thinking?<ThinkingDots size={28}/>:<LoadingLabel busy={busy}>{phase==='recording'?<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>:<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>}</LoadingLabel>}
   </button>
-  <p className="form-note" role="status">{t(phase==='recording'?'録音中 · 最大15秒':phase==='transcribing'?'送信・文字起こし中…':phase==='evaluating'?'AI評価中…':phase==='access'?'利用権限を確認中…':'最大15秒 · 音声はOpenAIへ送信')}</p>
+  <p className="form-note" role="status">{thinking?<ThinkingText>{t(phase==='transcribing'?'送信・文字起こし中…':'AI評価中…')}</ThinkingText>:t(phase==='recording'?'録音中 · 最大15秒':phase==='transcribing'?'送信・文字起こし中…':phase==='evaluating'?'AI評価中…':phase==='access'?'利用権限を確認中…':'最大15秒 · 音声はOpenAIへ送信')}</p>
   {!busy&&!access?.enabled&&<p className="form-note">{t('音声・AI評価は有料ユーザー向けです。利用権限と上限はサーバーで確認します。')}</p>}
   {error&&<p role="alert" className="form-error">{t(error)}</p>}
   {text&&!busy&&<div className="voice-form">{response}</div>}
