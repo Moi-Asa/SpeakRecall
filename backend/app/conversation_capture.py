@@ -1,4 +1,4 @@
-"""Bounded conversation-end capture; selection happens in the connected assistant (ChatGPT or Claude).
+"""Bounded conversation-end capture; selection happens in the connected ChatGPT.
 
 Only selected phrases and brief evidence reach SpeakRecall, never a transcript.
 This is not a background listener. Selected phrases can queue the existing material worker.

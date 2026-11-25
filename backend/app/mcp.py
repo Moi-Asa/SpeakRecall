@@ -9,7 +9,6 @@ import json
 import re
 import secrets
 from pathlib import Path
-from typing import NamedTuple
 from urllib.parse import parse_qsl, urlencode
 from uuid import UUID, uuid4
 
@@ -24,8 +23,6 @@ from app.conversation_capture import (CAPTURE_INSTRUCTIONS, ConversationCapture,
 
 CLIENT = 'speakrecall-chatgpt'
 CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
-CLAUDE_CLIENT = 'speakrecall-claude'
-CLAUDE_CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
 SCOPE = 'phrases:write'
 VERSION = '2025-11-25'
 CHALLENGE_FILE = Path(__file__).resolve().parents[1] / 'public' / 'openai-apps-challenge'
@@ -34,28 +31,6 @@ INSTRUCTIONS = CAPTURE_INSTRUCTIONS + (
     'A previous successful save must not be described as a new save on duplicate. '
     'A deleted-card result is not a successful save.'
 )
-
-
-class Client(NamedTuple):
-    key: str  # Stored with the grant; also the import source of saved cards.
-    name: str
-    callback: str
-
-
-# Pre-registered public clients. Each code returns only to its own callback.
-CLIENTS = {
-    CLIENT: Client('chatgpt', 'ChatGPT', CALLBACK),
-    CLAUDE_CLIENT: Client('claude', 'Claude', CLAUDE_CALLBACK),
-}
-
-
-def stored_client(result) -> Client:
-    # Databases without the Claude migration hold ChatGPT grants only.
-    key = result.get('client', 'chatgpt')
-    for client in CLIENTS.values():
-        if client.key == key:
-            return client
-    raise HTTPException(503, 'MCP configuration required')
 
 
 def digest(value: str) -> str:
@@ -143,25 +118,19 @@ def register_mcp(app, settings, cloud):
     async def authorize(request: Request):
         enabled()
         query = request.query_params
-        required = {'response_type', 'client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state'}
-        if any(len(query.getlist(k)) != 1 for k in required) or any(len(query.getlist(k)) > 1 for k in ('resource', 'scope')):
+        required = {'response_type', 'client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'resource', 'scope', 'state'}
+        if any(len(query.getlist(k)) != 1 for k in required):
             return oauth_error('invalid_request')
-        client = CLIENTS.get(query['client_id'])
-        if client is None or query['redirect_uri'] != client.callback:
+        if query['client_id'] != CLIENT or query['redirect_uri'] != CALLBACK:
             return oauth_error('invalid_client')  # Never redirect to an unverified URI.
-        # One resource and one scope exist, so an omitted value can only mean these.
-        if query.get('resource', resource) != resource:
+        if query['resource'] != resource:
             return oauth_error('invalid_target')
-        if query.get('scope', SCOPE) != SCOPE:
+        if query['scope'] != SCOPE:
             return oauth_error('invalid_scope')
         if (query['response_type'] != 'code' or query['code_challenge_method'] != 'S256'
                 or not re.fullmatch(r'[A-Za-z0-9_-]{43}', query['code_challenge']) or not 1 <= len(query['state']) <= 1024):
             return oauth_error('invalid_request')
-        body = {'p_id': str(uuid4()), 'p_challenge': query['code_challenge'], 'p_state': query['state'], 'p_resource': resource}
-        if client.key == 'chatgpt':
-            result = await rpc('begin', body)
-        else:
-            result = await rpc('begin_client', {**body, 'p_client': client.key})
+        result = await rpc('begin', {'p_id': str(uuid4()), 'p_challenge': query['code_challenge'], 'p_state': query['state'], 'p_resource': resource})
         if result.get('status') != 'pending':
             return oauth_error('temporarily_unavailable', 429)
         # Fragment survives first-party Google/OTP login via sessionStorage,
@@ -174,10 +143,10 @@ def register_mcp(app, settings, cloud):
         enabled()
         await cloud.user(request)
         result = await rpc('details', {'p_id': str(request_id)})
-        if result.get('status') != 'pending':
+        # The database can still hold requests from a retired client.
+        if result.get('status') != 'pending' or result.get('client', 'chatgpt') != 'chatgpt':
             return response({'error': 'expired_request'}, 410)
-        client = stored_client(result)
-        return response({'request_id': str(request_id), 'client_name': client.name, 'scope': SCOPE, 'redirect_uri': client.callback})
+        return response({'request_id': str(request_id), 'client_name': 'ChatGPT', 'scope': SCOPE, 'redirect_uri': CALLBACK})
 
     @app.post('/api/v1/mcp/consent')
     async def consent(request: Request, data: Decision):
@@ -189,7 +158,7 @@ def register_mcp(app, settings, cloud):
             return response({'error': 'expired_request'}, 410)
         params = {'iss': issuer, 'state': result['state']}
         params.update({'code': code} if data.approve else {'error': 'access_denied'})
-        return response({'redirect_url': stored_client(result).callback + '?' + urlencode(params)})
+        return response({'redirect_url': CALLBACK + '?' + urlencode(params)})
 
     @app.post('/api/v1/mcp/disconnect')
     async def disconnect(request: Request):
@@ -223,23 +192,18 @@ def register_mcp(app, settings, cloud):
         except (UnicodeError, ValueError):
             return oauth_error('invalid_request')
         data = dict(pairs)
-        client = CLIENTS.get(data.get('client_id'))
-        if len(data) != len(pairs) or request.headers.get('Authorization') or client is None:
+        if len(data) != len(pairs) or request.headers.get('Authorization') or data.get('client_id') != CLIENT:
             return oauth_error('invalid_client')
         if data.get('grant_type') != 'authorization_code':
             return oauth_error('unsupported_grant_type')
-        if data.get('resource', resource) != resource:
+        if data.get('resource') != resource:
             return oauth_error('invalid_target')
-        if (data.get('redirect_uri') != client.callback or not re.fullmatch(r'[A-Za-z0-9._~-]{43,128}', data.get('code_verifier', ''))
+        if (data.get('redirect_uri') != CALLBACK or not re.fullmatch(r'[A-Za-z0-9._~-]{43,128}', data.get('code_verifier', ''))
                 or not re.fullmatch(r'[A-Za-z0-9_-]{43}', data.get('code', ''))):
             return oauth_error('invalid_grant')
         access = 'sr_mcp_' + secrets.token_urlsafe(32)
-        body = {'p_code_hash': digest(data['code']), 'p_challenge': challenge(data['code_verifier']),
-                'p_resource': resource, 'p_token_hash': digest(access)}
-        if client.key == 'chatgpt':
-            result = await rpc('exchange', body)
-        else:
-            result = await rpc('exchange_client', {**body, 'p_client': client.key})
+        result = await rpc('exchange', {'p_code_hash': digest(data['code']), 'p_challenge': challenge(data['code_verifier']),
+                                      'p_resource': resource, 'p_token_hash': digest(access)})
         if result.get('status') != 'issued':
             return oauth_error('invalid_grant')
         # One-hour prototype; no refresh/offline access. Reconnect after expiry.
@@ -248,7 +212,7 @@ def register_mcp(app, settings, cloud):
     @app.api_route('/mcp', methods=['GET', 'POST', 'DELETE'])
     async def mcp(request: Request):
         enabled()
-        if request.headers.get('origin') not in (None, issuer, frontend, 'https://chatgpt.com', 'https://claude.ai'):
+        if request.headers.get('origin') not in (None, issuer, frontend, 'https://chatgpt.com'):
             return response({'error': 'invalid_origin'}, 403)
         supplied = request.headers.get('Authorization', '')
         if not re.fullmatch(r'Bearer sr_mcp_[A-Za-z0-9_-]{43}', supplied):
