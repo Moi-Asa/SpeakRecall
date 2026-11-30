@@ -6,6 +6,8 @@ export class DeviceSpeechCapture {
   private grace?: ReturnType<typeof setTimeout>;
   private cancelled = false;
   private done = false;
+  // An aborted session can still send its end. Only this session's own signs of life count.
+  private live = false;
   private stopping = false;
   private text = '';
   private lastVoice = 0;
@@ -19,15 +21,16 @@ export class DeviceSpeechCapture {
     if (this.cancelled) return;
     if (!permission.granted) throw Error(SPEECH_PERMISSION);
     this.subscriptions = [
-      this.module.addListener('result', event => {if(this.cancelled||this.done)return;this.text=(event.results[0]?.transcript??this.text).slice(0,500);this.partial(this.text);}),
-      this.module.addListener('end', () => this.complete()),
+      this.module.addListener('start', () => {this.live=true;}),
+      this.module.addListener('result', event => {if(this.cancelled||this.done)return;this.live=true;this.text=(event.results[0]?.transcript??this.text).slice(0,500);this.partial(this.text);}),
+      this.module.addListener('end', () => {if(this.live||this.stopping)this.complete();}),
       this.module.addListener('error', () => {
         if (this.cancelled || this.done) return;
         this.done = true; this.cleanup(); this.module.abort();
         this.failed('端末内で認識できませんでした。もう一度お試しください。');
       }),
       this.module.addListener('volumechange', event => {
-        if (event.value > 0) this.lastVoice = Date.now();
+        if (event.value > 0) {this.lastVoice = Date.now();this.live=true;}
         else if (this.lastVoice && Date.now()-this.lastVoice >= 2000) this.stop();
       }),
     ];

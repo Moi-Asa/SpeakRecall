@@ -31,3 +31,10 @@ test('corrupt, future and unknown hint preferences never suppress known hints',(
  for(const raw of ['{','null','{"version":2,"seen":["swipe"]}','{"version":1,"seen":["unknown"]}'])assert.equal(createHintStore(raw).seen('swipe'),false);
  assert.equal(createHintStore('{"version":1,"seen":["swipe",null,1]}').seen('swipe'),true);
 });
+test('a dropped connection keeps write access; only 401/403 or another account removes it',async()=>{
+ const {accessAfterRefreshFailure}=await import('../src/lib/libraryAccess.ts');
+ assert.equal(accessAfterRefreshFailure({owner:'a',allowed:true},'a',false),true);
+ assert.equal(accessAfterRefreshFailure({owner:'a',allowed:true},'a',true),false);
+ assert.equal(accessAfterRefreshFailure({owner:'b',allowed:true},'a',false),false);
+ assert.equal(accessAfterRefreshFailure({owner:'a',allowed:false},'a',false),false);
+});

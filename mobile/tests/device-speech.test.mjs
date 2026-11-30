@@ -36,3 +36,15 @@ test('interim text is emitted while recording and late results after cancel are 
  assert.deepEqual(partial,['I used','I used to work here.']);assert.deepEqual(complete,[])
  capture.cancel();result({results:[{transcript:'late private text'}]});assert.equal(partial.length,2)
 })
+
+test('a new session ignores the end of the session it replaced',async()=>{
+ const f=fixture();await f.capture.start()
+ f.handlers.get('end')()
+ assert.deepEqual([f.results,f.errors],[[],[]]);assert.ok(f.handlers.size>0)
+ f.handlers.get('start')();f.handlers.get('result')({results:[{transcript:'Say it again.'}]});f.handlers.get('end')()
+ assert.deepEqual(f.results,['Say it again.'])
+})
+test('stopping still ends a session that never showed signs of life',async()=>{
+ const f=fixture();await f.capture.start();f.capture.stop();f.handlers.get('end')()
+ assert.deepEqual(f.results,[]);assert.equal(f.errors.length,1)
+})

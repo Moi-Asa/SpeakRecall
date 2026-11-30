@@ -19,7 +19,7 @@ export function NativeLiquidDock({owner}:{owner:string}){useUiLanguage();const {
           {...(glass?{}:{backgroundColor:colors.surface})}
           labelStyle={{ fontSize: 11 }}
           iconColor={{ default: colors.muted, selected: colors.text }}
-          minimizeBehavior="onScrollDown"
+          minimizeBehavior="never"
           sidebarAdaptable={false}
         >
           {due>0&&!reviewing&&tall&&<NativeTabs.BottomAccessory><ReviewAccessory count={due}/></NativeTabs.BottomAccessory>}

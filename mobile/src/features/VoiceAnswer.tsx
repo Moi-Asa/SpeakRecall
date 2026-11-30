@@ -120,6 +120,15 @@ function DeviceVoiceAnswer({
     }).catch(()=>{if(alive&&!shown){answered=true;setAccess(null);checked();setError('音声の利用権限を確認できません。通常の復習は続けられます。');}});
     return()=>{alive=false;value.abort();};
   },[lib.api,lib.demo,owner,cardId,exerciseId]);
+  /** Discards what was heard and listens again, before anything is sent. */
+  async function restart() {
+    if (phase !== "recording") return;
+    cancel();
+    setError("");
+    // Lets the recognizer close the previous session first.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    if (active.current) await start();
+  }
   async function start() {
     await run(async () => {
       const generation = epoch.current;
@@ -159,6 +168,9 @@ function DeviceVoiceAnswer({
   return (
     <View style={{ alignItems: "center", gap:4 }}>
       {!!liveText&&<Text style={[ui.note,{fontSize:13,textAlign:'center',maxHeight:60}]} numberOfLines={3} accessibilityLiveRegion="polite">{liveText}</Text>}
+      <View style={{flexDirection:"row",alignItems:"center",gap:20}}>
+      {/* Same width on both sides keeps the microphone centred. */}
+      <View style={{width:44}}>{phase==='recording'&&<ControlIcon name="arrow.counterclockwise" fallback="↺" label={t("言い直す")} onPress={()=>{void restart();}}/>}</View>
       <ControlIcon
         size={72}
         loading={busy}
@@ -173,9 +185,11 @@ function DeviceVoiceAnswer({
           if(phase==='recording')capture.current?.stop();else void start();
         }}
       />
+      <View style={{width:44}}/>
+      </View>
       <View style={{flexDirection:"row",alignItems:"center",gap:6}}>{phase==="recording"&&<AnimatedSymbol name="mic.fill" size={14} color={colors.active} effect="breathe" fallback={null}/>}{thinking?<ThinkingText style={ui.note}>{t('AI評価中…')}</ThinkingText>:<Text style={[ui.note,{flexShrink:1}]} accessibilityLiveRegion="polite">{t(phase==='recording'?'聞き取り中 · 最大15秒':phase==='evaluating'?'AI評価中…':phase==='access'?'利用権限を確認中…':'最大15秒 · 端末内認識')}</Text>}</View>
       {!busy&&!error&&!access?.enabled&&<Text style={ui.note}>{t("音声・AI評価は今は使えません。通常の復習は続けられます。")}</Text>}
-      {!!text&&!busy&&!!error&&<Button label={t("この英文を評価")} onPress={()=>{void run(()=>assess(text,epoch.current));}}/>}
+      {!!text&&!busy&&!!error&&<><Button label={t("この英文を評価")} onPress={()=>{void run(()=>assess(text,epoch.current));}}/><LinkButton label={t("言い直す")} onPress={()=>{setError("");void start();}}/></>}
       <Notice message={t(error)}/>
       {error===SPEECH_PERMISSION&&<LinkButton label={t('マイクの設定を開く')} onPress={()=>{void Linking.openSettings();}}/>}
     </View>

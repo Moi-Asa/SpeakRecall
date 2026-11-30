@@ -34,4 +34,4 @@ Expoの確認（`expo install --check`）は、SDK 58の細かい更新（例: e
 
 ## 未確認
 
-`expo-updates` を含むビルドの作成、更新の配信、iPhone実機。iOSが出す部分の言語、App Storeの言語欄。
+更新の配信、iPhone実機。iOSが出す部分の言語、App Storeの言語欄。

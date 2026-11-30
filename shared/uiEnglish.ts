@@ -1,4 +1,5 @@
 const english: Record<string,string> = {
+  "言い直す": "Say it again",
   "言いたいことを書く": "Write what you want to say",
   "思い出して、声に出す": "Recall it, say it",
   "ちょうどいい日に、また": "Again, on the right day",

@@ -15,6 +15,7 @@ import { apiUrl, supabase } from "./supabase";
 import { createNativeApi, NativeApiError } from "./apiClient";
 import { aiConsent } from "./aiConsent";
 import { removeCheckpoint } from "./checkpoint";
+import { accessAfterRefreshFailure, LIBRARY_RETRY_SECONDS } from "./libraryAccess";
 import type { NativeApi } from "./apiClient";
 import { demoCards, memoryCards } from "./demo";
 import {
@@ -73,6 +74,7 @@ const initial: Snapshot = {
   allowed: false,
   error: "",
 };
+const offlineMessage = "最新データを取得できません。保存済みの内容は閲覧できます。";
 const Context = createContext<Library | null>(null);
 const key = (owner: string) => `speakrecall.native.cards.v1.${owner}`;
 /** Removes the cards and voice access remembered for an account that left or lost access. */
@@ -176,11 +178,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         owner: expected,
         cards: denied ? [] : previous.cards,
         usage: null,
-        allowed: false,
+        allowed: accessAfterRefreshFailure(previous, expected, denied),
         ready: true,
-        error: denied
-          ? "ログインと利用権限を確認してください。"
-          : "最新データを取得できません。保存済みの内容は閲覧できます。",
+        error: denied ? "ログインと利用権限を確認してください。" : offlineMessage,
       }));
     } finally {
       if (generation === epoch.current) refreshing.current = false;
@@ -239,6 +239,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         card.materialStatus === "pending" ||
         card.materialStatus === "processing",
     );
+  const offline = snapshot.owner === owner && snapshot.error === offlineMessage;
   useEffect(() => {
     if (!owner || owner === "demo") return;
     const update = () => {
@@ -247,12 +248,17 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     const subscription = AppState.addEventListener("change", (value) => {
       if (value === "active") void refresh();
     });
-    const timer = pending ? setInterval(update, 3000) : null;
+    // A failed refresh is retried instead of waiting for the app to come back to the foreground.
+    const timer = pending
+      ? setInterval(update, 3000)
+      : offline
+        ? setInterval(update, LIBRARY_RETRY_SECONDS * 1000)
+        : null;
     return () => {
       subscription.remove();
       if (timer) clearInterval(timer);
     };
-  }, [owner, pending, refresh]);
+  }, [owner, pending, offline, refresh]);
   function assertOwner(expected: string | null) {
     if (
       !expected ||
