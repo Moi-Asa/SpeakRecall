@@ -33,3 +33,9 @@ iPhone実機（言い直しの動き、聞き取りの再開、下のバーの�
 残る点：アプリ起動直後、最初の取得が終わるまでは今までどおり押せない。Renderの無料プランが起動待ちの間は数十秒かかることがある。
 
 確認：`node scripts/check.mjs mobile` 成功、iOS書き出し成功。実機は未確認。
+
+公開（2026-11-30）：コミット6d1669fをmainへpush。EAS Update（production / iOS / runtime 1.0.0）update group 4480edb2-ae5c-496d-b56c-7b1b9cb62839。実機での受信は未確認。
+
+## 下のバーが復習のページだけ短い（再修正、2026-11-30）
+
+`minimizeBehavior="never"` の更新後も治らなかった（本人報告）。復習タブだけ `BottomAccessory`（復習 残り◯）を外していたため、UIKitがタブバーを別の形で組み直していたと推定。帯は対象があればどのタブでも出すようにした（`NativeLiquidDock.tsx`）。残数が0になったときは帯が消える。確認：mobileチェック成功、iOS書き出し成功。実機は未確認。

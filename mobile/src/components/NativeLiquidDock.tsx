@@ -1,7 +1,6 @@
 // Keep UIKit's native Liquid Glass tabs and native navigation/accessibility behavior.
 import {useMemo} from 'react';
 import {useWindowDimensions} from 'react-native';
-import {usePathname} from 'expo-router';
 import {NativeTabs} from 'expo-router/native-tabs';
 import {dueCards} from '../../../shared/domain/reviewQueue';
 import {useLibrary} from '../lib/library';
@@ -10,8 +9,8 @@ import {uiText as t,useUiLanguage} from '../lib/uiLanguage';
 import {colors} from './ui';
 import {useAppearance} from './Appearance';
 export function NativeLiquidDock({owner}:{owner:string}){useUiLanguage();const {glass}=useAppearance(),{cards}=useLibrary(),due=useMemo(()=>dueCards(cards).length,[cards]);
- // The review tab already shows the count, and short screens need the height.
- const reviewing=usePathname().startsWith('/review'),tall=useWindowDimensions().height>=650;
+ // Short screens need the height. The accessory stays on every tab: removing it on one tab makes UIKit lay the tab bar out differently there.
+ const tall=useWindowDimensions().height>=650;
  return (
         <NativeTabs
           key={owner}
@@ -22,7 +21,7 @@ export function NativeLiquidDock({owner}:{owner:string}){useUiLanguage();const {
           minimizeBehavior="never"
           sidebarAdaptable={false}
         >
-          {due>0&&!reviewing&&tall&&<NativeTabs.BottomAccessory><ReviewAccessory count={due}/></NativeTabs.BottomAccessory>}
+          {due>0&&tall&&<NativeTabs.BottomAccessory><ReviewAccessory count={due}/></NativeTabs.BottomAccessory>}
           <NativeTabs.Trigger
             name="review"
             disableAutomaticContentInsets
