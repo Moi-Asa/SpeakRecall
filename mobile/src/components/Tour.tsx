@@ -10,6 +10,7 @@ import type { TourScene } from "../../../shared/tour";
 import { designTokens as tokens } from "../../../shared/designTokens";
 import { ControlIcon } from "./ControlIcon";
 import { Button, LinkButton, colors, radius } from "./ui";
+import { setHintsCovered } from "../lib/contextHints";
 
 const native = Platform.OS !== "web";
 const listeners = new Set<() => void>();
@@ -27,16 +28,17 @@ export function TourGate() {
         AccessibilityInfo.isReduceMotionEnabled().catch(() => true),
         // A browser cannot tell and always answers yes.
         native ? AccessibilityInfo.isScreenReaderEnabled().catch(() => true) : false,
-      ]).then(([reduced, spoken]) => { if (alive) setShown({ still: reduced || spoken }); });
+      ]).then(([reduced, spoken]) => { if (alive) { setHintsCovered(true); setShown({ still: reduced || spoken }); } });
     void AsyncStorage.getItem(TOUR_KEY)
-      .then((value) => { if (alive && value !== "seen") show(); })
-      .catch(() => { /* Without the note it would return on every launch, so it is left out. */ });
+      .then((value) => { if (!alive) return; if (value !== "seen") show(); else setHintsCovered(false); })
+      .catch(() => { setHintsCovered(false); /* Without the note it would return on every launch, so it is left out. */ });
     listeners.add(show);
     return () => { alive = false; listeners.delete(show); };
   }, []);
   if (!shown) return null;
   return <Tour still={shown.still} onClose={() => {
     setShown(null);
+    setHintsCovered(false);
     void AsyncStorage.setItem(TOUR_KEY, "seen").catch(() => {});
   }} />;
 }
