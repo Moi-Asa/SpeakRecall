@@ -44,6 +44,8 @@ AI全体の上限（`supabase/migrations/20261126_public_limits.sql`、`service_
 文言: 紹介ページ、プライバシー、iOSとWebの表示は、開ける前でも後でも正しい文に直した（[記録](records/PUBLIC-WORDS-20261125.md)）。利用規約も改定した（本人が承認。専門家の確認は受けていない）。
 ## 2. App Store Connectで入力するもの（本人の操作）
 
+説明文・キーワード・審査メモの案は [APP_STORE_TEXT.md](APP_STORE_TEXT.md)（2026-11-30、未承認）。
+
 | 項目 | 案 |
 |---|---|
 | 名前 | SpeakRecall（30文字以内。空き状況は未確認） |
