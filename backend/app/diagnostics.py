@@ -34,7 +34,7 @@ def validation_issues(error: ValidationError):
 def failure_info(error: BaseException):
     if isinstance(error,HTTPException) and isinstance(error.detail,dict):
         detail=error.detail
-        allowed={'invalid_materials','generation_failed','generation_timeout','generation_refused','provider_quota','provider_busy','ai_not_configured','database_error'}
+        allowed={'invalid_materials','generation_failed','generation_timeout','generation_refused','provider_quota','provider_busy','provider_unavailable','ai_not_configured','database_error'}
         code=detail.get('code')
         return {'code':code if code in allowed else 'request_failed',
                 'reason':detail.get('reason',''), 'issues':detail.get('issues',[])}

@@ -16,6 +16,7 @@ from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.phrases import failure
+from app.ai_cost import AiBudgetError, CostGuard, ai_api_key, token_cost_microusd, transcription_microusd
 from app.target_matching import matches_target
 
 MAX_AUDIO_SECONDS=15
@@ -151,7 +152,7 @@ class VoiceService:
         self.pending=set()
 
     async def access(self,user):
-        if not self.settings.voice_enabled or not self.settings.openai_api_key.get_secret_value() or self.settings.voice_monthly_budget_microusd<=0:
+        if not self.settings.voice_enabled or not self.settings.ai_configured or self.settings.voice_monthly_budget_microusd<=0:
             return {'enabled':False,'reason':'voice_disabled','max_seconds':MAX_AUDIO_SECONDS}
         access=await self.cloud.rpc('speakrecall_voice_access',{'p_user':user.id})
         return {'enabled':access.get('enabled') is True,'reason':None if access.get('enabled') is True else 'voice_pro_required','max_seconds':MAX_AUDIO_SECONDS}
@@ -177,7 +178,7 @@ class VoiceService:
             if old_hash!=digest:raise failure(409,'event_conflict','同じリクエストで内容を変更できません。')
             return result
         if key in self.pending:raise failure(409,'voice_busy','送信中です。しばらくしてから再試行してください。')
-        self.pending.add(key);started=time.monotonic();reserved=False;metrics={}
+        self.pending.add(key);started=time.monotonic();reserved=False;metrics={};costs=CostGuard(self.settings,self.cloud);cost_id=None;key_context=None
         try:
             reservation=await self.reserve(user,request_id,operation,digest)
             if reservation.get('allowed') is not True:
@@ -185,13 +186,25 @@ class VoiceService:
                 if code not in ('voice_pro_required','voice_request_used','voice_quota','voice_recording_quota','voice_rate_limit','voice_budget'):code='voice_budget'
                 raise failure(409 if code=='voice_request_used' else 429,code,'音声の利用枠・送信状態を確認してください。通常の復習は続けられます。')
             reserved=True
+            model=self.settings.openai_voice_evaluation_model if operation=='evaluate' else self.settings.openai_transcription_model
+            try:
+                cost_id,_,api_key=await costs.reserve(user_id=getattr(user,'id',None),feature='voice_'+operation,model=model,amount=RESERVE_BY_OPERATION[operation])
+            except AiBudgetError as budget:
+                metrics['error_code']=budget.code
+                raise failure(*budget.response()) from None
+            key_context=ai_api_key.set(api_key)
             async with asyncio.timeout(35):result=await provider(metrics)
             self.cache[key]=(time.monotonic(),digest,result)
             asyncio.get_running_loop().call_later(900,self.cache.pop,key,None)
             while len(self.cache)>128:self.cache.popitem(last=False)
+            await costs.settle(cost_id,success=True,cost=self.cost(metrics),usage=self.usage(metrics))
             await self.finish(request_id,'succeeded',started,metrics)
             return result
         except BaseException as error:
+            if cost_id:await asyncio.shield(costs.settle(cost_id,success=False,cost=self.cost(metrics),usage=self.usage(metrics),error='provider_failed'))
+            if metrics.get('error_code') in ('free_ai_budget','pro_ai_budget','ai_not_configured','ai_budget_unavailable'):
+                if reserved:await asyncio.shield(self.finish(request_id,'failed',started,{'error_code':metrics['error_code']}))
+                raise
             status=getattr(error,'status_code',None)
             metrics['error_code']=('provider_token_invalidated' if getattr(error,'code',None)=='token_invalidated' else
                 'provider_auth' if status in (401,403) else 'provider_limit' if status==429 else
@@ -201,7 +214,20 @@ class VoiceService:
                 code='voice_provider_auth' if status in (401,403) else 'voice_provider_limit' if status==429 else 'voice_provider_failed'
                 raise failure(503,code,'音声処理を完了できません。通常の復習へ戻れます。') from None
             raise
-        finally:self.pending.discard(key)
+        finally:
+            if key_context is not None:ai_api_key.reset(key_context)
+            self.pending.discard(key)
+
+    def cost(self,metrics):
+        """Estimated micro-USD; None keeps the whole reservation when usage is unknown."""
+        if metrics.get('audio_seconds') is not None and metrics.get('model')==self.settings.openai_transcription_model:
+            return transcription_microusd(metrics['model'],metrics['audio_seconds'])
+        if metrics.get('input_tokens') is None:return None
+        return token_cost_microusd(self.settings,metrics.get('model',''),metrics['input_tokens'],0,metrics.get('output_tokens',0))
+
+    def usage(self,metrics):
+        return {'usage_known':metrics.get('input_tokens') is not None,'model':metrics.get('model'),'input_tokens':metrics.get('input_tokens'),
+                'output_tokens':metrics.get('output_tokens'),'audio_seconds':metrics.get('audio_seconds')}
 
     async def finish(self,request_id,status,started,metrics):
         # Metadata only: never log audio, transcripts, prompts, or provider error bodies.
@@ -214,7 +240,7 @@ class VoiceService:
         payload=json.dumps([str(card_id),exercise_id,q],sort_keys=True).encode()+data
         async def provider(metrics):
             metrics.update(model=self.settings.openai_transcription_model,audio_seconds=seconds)
-            async with AsyncOpenAI(api_key=self.settings.openai_api_key.get_secret_value(),base_url='https://api.openai.com/v1',timeout=30,max_retries=0) as client:
+            async with AsyncOpenAI(api_key=ai_api_key.get(),base_url='https://api.openai.com/v1',timeout=30,max_retries=0) as client:
                 result=await client.audio.transcriptions.create(model=self.settings.openai_transcription_model,file=('answer.wav',data,'audio/wav'),extra_body={'languages':['en']})
             if not isinstance(result.text,str):raise ValueError('Unusable transcript')
             text=result.text.strip()
@@ -228,7 +254,7 @@ class VoiceService:
         if len(payload.encode())>18000:raise failure(422,'invalid_question','問題が長すぎます。通常の復習を利用してください。')
         async def provider(metrics):
             metrics.update(model=self.settings.openai_voice_evaluation_model)
-            async with AsyncOpenAI(api_key=self.settings.openai_api_key.get_secret_value(),base_url='https://api.openai.com/v1',timeout=30,max_retries=0) as client:
+            async with AsyncOpenAI(api_key=ai_api_key.get(),base_url='https://api.openai.com/v1',timeout=30,max_retries=0) as client:
                 response=await client.responses.parse(model=self.settings.openai_voice_evaluation_model,reasoning={'effort':'none'},store=False,max_output_tokens=256,instructions=INSTRUCTIONS,input=payload,text_format=CompactAssessment)
             if response.usage:metrics.update(input_tokens=response.usage.input_tokens,output_tokens=response.usage.output_tokens)
             if response.status!='completed' or response.output_parsed is None:raise ValueError('No assessment')

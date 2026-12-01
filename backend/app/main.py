@@ -16,6 +16,7 @@ from app.japanese_prompt import EnglishPromptRequest,JapanesePromptResult
 from app.phrases import generate_japanese_prompt
 from app.cloud import SupabaseGateway, CardInput, ReviewInput, AttemptsInput, QueuedCardInput, AccountDeletionInput
 from app.diagnostics import PROMPT_VERSION, failure_info, write_failure
+from app.ai_cost import AiBudgetError, CostGuard, ai_api_key, reserve_text_amount, usage_fields
 from app.phrases import (GenerateRequest, MaterialsRequest, PhraseSuggestion, ConfirmedMaterials,
     ExpressionSuggestions, UsageLimiter, failure, generate_suggestion, suggest_expressions,
     generate_materials, ai_metrics)
@@ -50,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_demo_voice(app,settings,cloud)
     app.add_middleware(GZipMiddleware,minimum_size=1000)
     limiter=UsageLimiter(settings.ai_requests_per_hour)
+    costs=CostGuard(settings,cloud)
 
     @app.get('/api/v1/health')
     def health(): return {'status':'healthy','service':'speakrecall-api'}
@@ -89,24 +91,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def ai_request(request, payload, stage, provider, draft=False):
         if not settings.supabase_configured and settings.allow_local_ai:
             # Explicit opt-in for isolated local development/tests only; default is disabled.
-            if not settings.openai_api_key.get_secret_value(): raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
+            if not settings.openai_key('free'): raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
             limiter.reserve()
             return await provider(payload,settings)
         user=await cloud.user(request)
-        if not settings.openai_api_key.get_secret_value(): raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
+        if not settings.ai_configured: raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
         try: job=UUID(request.headers.get('X-Generation-Id',''))
         except ValueError: raise failure(422,'generation_id_required','新しいカード登録を開始してください。') from None
-        request_id,reservation=await cloud.begin(user,job,stage,payload,**({'draft':True} if draft else {}))
-        if reservation.get('cached'): return reservation['result']
         model,effort=settings.ai_route(materials=stage!='suggest' and not isinstance(payload,ClassifyRequest))
-        metrics={'calls':0,'input':0,'output':0,'model':model,'reasoning_effort':effort}
+        # The budget comes first, so a full budget never uses up a card from the monthly allowance.
+        try:
+            cost_id,_,key=await costs.reserve(user_id=user.id,feature=provider.__name__,model=model,
+                amount=reserve_text_amount(settings,model,len(payload.model_dump_json()),3600))
+        except AiBudgetError as error:
+            raise failure(*error.response()) from None
+        key_context=ai_api_key.set(key)
+        try:
+            try:
+                request_id,reservation=await cloud.begin(user,job,stage,payload,**({'draft':True} if draft else {}))
+            except BaseException:
+                await asyncio.shield(costs.settle(cost_id,success=False,cost=0,usage={},error='not_started'))
+                raise
+            if reservation.get('cached'):
+                await costs.settle(cost_id,success=True,cost=0,usage={},error='cached')
+                return reservation['result']
+            return await run_provider(request_id,cost_id,payload,stage,provider,model,effort)
+        finally: ai_api_key.reset(key_context)
+
+    async def run_provider(request_id,cost_id,payload,stage,provider,model,effort):
+        metrics={'calls':0,'input':0,'output':0,'cached':0,'model':model,'reasoning_effort':effort}
         context=ai_metrics.set(metrics)
         started=time.monotonic()
         try:
             result=await provider(payload,settings)
+            await costs.settle(cost_id,success=True,cost=costs.usage_cost(metrics['model'],metrics),usage=usage_fields(metrics['model'],metrics))
             await cloud.finish(request_id,True,result.model_dump(mode='json',by_alias=True),metrics)
             return result
         except BaseException as error:
+            # No provider call means no cost; a call with unknown usage keeps the whole reservation.
+            spent=0 if not metrics['calls'] else costs.usage_cost(metrics['model'],metrics)
+            await asyncio.shield(costs.settle(cost_id,success=False,cost=spent,usage=usage_fields(metrics['model'],metrics),error=(failure_info(error) or {}).get('code')))
             record={'request_id':request_id,'stage':stage,'operation':type(payload).__name__,'model':metrics['model'],'reasoning_effort':metrics['reasoning_effort'],
                     'prompt_version':metrics.get('prompt_version',PROMPT_VERSION),'input_tokens':metrics.get('input') if metrics.get('usage_known') else None,'output_tokens':metrics.get('output') if metrics.get('usage_known') else None,'at':datetime.now(timezone.utc).isoformat(),
                     'duration_ms':round((time.monotonic()-started)*1000),**failure_info(error)}
@@ -138,7 +162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post('/api/v1/cards/ai')
     async def save_ai(request:Request,data:QueuedCardInput):
         user=await cloud.user(request)
-        if not settings.openai_api_key.get_secret_value():raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
+        if not settings.ai_configured:raise failure(503,'ai_not_configured','AI生成の設定が必要です。')
         payload=data.model_dump(mode='json',exclude={'id','generation_id'},exclude_none=True)
         return await cloud.rpc('speakrecall_save_ai',{'p_card':str(data.id),'p_generation':str(data.generation_id),'p_payload':payload},user=user)
 

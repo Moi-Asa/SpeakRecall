@@ -33,7 +33,48 @@ class Settings(BaseSettings):
     @property
     def supabase_configured(self) -> bool:
         return bool(self.supabase_url and self.supabase_publishable_key.get_secret_value() and self.supabase_service_role_key.get_secret_value())
+    # One key per OpenAI project. When either is set, each plan uses only its own key.
+    # OPENAI_API_KEY alone is the old single-project setting and serves both plans until the split.
     openai_api_key: SecretStr = SecretStr('')
+    openai_api_key_free: SecretStr = SecretStr('')
+    openai_api_key_pro: SecretStr = SecretStr('')
+    free_monthly_budget_usd: float = Field(default=30,ge=0,le=100000)
+    free_monthly_alert_usd: float = Field(default=20,ge=0,le=100000)
+    # 0 means Pro is limited only by its per-user limits and the OpenAI project budget.
+    pro_monthly_budget_usd: float = Field(default=0,ge=0,le=1000000)
+    pro_monthly_alert_usd: float = Field(default=0,ge=0,le=1000000)
+    # Optional price overrides: {"model": [input, cached_input, output]} in USD per one million tokens.
+    ai_prices_json: str = ''
+
+    @property
+    def ai_keys_separated(self) -> bool:
+        return bool(self.openai_api_key_free.get_secret_value() or self.openai_api_key_pro.get_secret_value())
+
+    def openai_key(self, plan: str) -> str:
+        """The key for one plan. Never returns the other plan's key."""
+        if self.ai_keys_separated:
+            return (self.openai_api_key_pro if plan == 'pro' else self.openai_api_key_free).get_secret_value()
+        return self.openai_api_key.get_secret_value()
+
+    @property
+    def ai_configured(self) -> bool:
+        return bool(self.openai_key('free') or self.openai_key('pro'))
+
+    @property
+    def free_budget_microusd(self) -> int:
+        return round(self.free_monthly_budget_usd*1_000_000)
+
+    @property
+    def free_alert_microusd(self) -> int:
+        return round(self.free_monthly_alert_usd*1_000_000)
+
+    @property
+    def pro_budget_microusd(self) -> int:
+        return round(self.pro_monthly_budget_usd*1_000_000)
+
+    @property
+    def pro_alert_microusd(self) -> int:
+        return round(self.pro_monthly_alert_usd*1_000_000)
     openai_expression_model: str = Field(default='gpt-6-luna',min_length=1,max_length=120)
     openai_materials_model: str = Field(default='gpt-6.1-terra',min_length=1,max_length=120)
     ai_compact_materials: bool = True

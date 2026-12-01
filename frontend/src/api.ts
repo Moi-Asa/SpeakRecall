@@ -5,6 +5,10 @@ import {requireAiConsent} from './aiConsent.ts'
 import {distinctVariations,hasValidLearningReferences} from './variationValidation.ts'
 const errors: Record<string, string> = {
   service_quota: '今月のAI作成の受付を終了しました。手動登録と復習は引き続き利用できます。',
+  free_ai_budget: '現在、無料プランのAI機能の利用上限に達しています。保存済みのカードは引き続き復習できます。',
+  pro_ai_budget: 'AI機能の利用が一時的に集中しています。保存済みのカードは引き続き復習できます。',
+  provider_unavailable: 'AIに接続できませんでした。しばらくしてからお試しください。',
+  ai_budget_unavailable: 'AIの利用状況を確認できませんでした。しばらくしてからお試しください。',
  monthly_quota: '今月のAIカード枠を使い切りました。Manual登録と復習は利用できます。',
   cloud_not_configured: 'Supabaseの設定が必要です。手動登録はローカルモードで利用できます。',
   sign_in_required: 'ログインしてください。',

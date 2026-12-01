@@ -9,23 +9,29 @@ from app.config import Settings
 from app.diagnostics import failure_info
 from app.phrases import MaterialsRequest, ConfirmedMaterials, generate_materials, ai_metrics
 from app.prompts import prompt_for
+from app.ai_cost import AiBudgetError, CostGuard, ai_api_key, reserve_text_amount, usage_fields
 
 logger=logging.getLogger('speakrecall.material_worker')
 
 async def process_one(settings:Settings,cloud:SupabaseGateway|None=None)->bool:
     cloud=cloud or SupabaseGateway(settings)
-    if not settings.openai_api_key.get_secret_value():
+    if not settings.ai_configured:
         return False
     model,effort=settings.ai_route(materials=True)
     version,_=prompt_for('compact_materials' if settings.ai_compact_materials else 'materials')
     job=await cloud.rpc('speakrecall_claim_material',{'p_model':model,'p_prompt':version})
     if not job:return False
-    metrics={'calls':0,'input':0,'output':0,'usage_known':False,'model':model,'reasoning_effort':effort,'prompt_version':version}
+    metrics={'calls':0,'input':0,'output':0,'cached':0,'usage_known':False,'model':model,'reasoning_effort':effort,'prompt_version':version}
     context=ai_metrics.set(metrics);started=time.monotonic()
-    result=None;error=None;retry=False;failure_details=None
+    result=None;error=None;retry=False;failure_details=None;costs=CostGuard(settings,cloud);cost_id=None
     try:
         payload=MaterialsRequest.model_validate({key:value for key,value in job['payload'].items() if key in ('japanese','context','english','learning_choice')})
-        generated=await generate_materials(payload,settings)
+        # The job owner's plan picks the key and the budget. A full Free budget is not retried by the queue.
+        cost_id,_,key=await costs.reserve(user_id=job.get('user_id'),feature='material_worker',model=model,
+            amount=reserve_text_amount(settings,model,len(payload.model_dump_json()),3600),request_id=job['lease_token'])
+        key_context=ai_api_key.set(key)
+        try:generated=await generate_materials(payload,settings)
+        finally:ai_api_key.reset(key_context)
         result=ConfirmedMaterials.model_validate(generated.model_dump(by_alias=True))
         insight=job['payload'].get('insight')
         if insight and insight.get('english')==payload.english:
@@ -34,6 +40,9 @@ async def process_one(settings:Settings,cloud:SupabaseGateway|None=None)->bool:
     except asyncio.CancelledError:
         # Lease remains durable. Another process recovers it; never claim success on cancellation.
         raise
+    except AiBudgetError as exc:
+        error=exc.code;failure_details={'code':exc.code,'reason':'','issues':[]}
+        logger.warning('material_budget job=%s code=%s',job['id'],error)
     except Exception as exc:
         info=failure_info(exc);failure_details=info;error=info.get('code') or 'generation_failed'
         retry=error in ('generation_timeout','provider_busy','provider_unavailable','generation_failed')
@@ -42,11 +51,11 @@ async def process_one(settings:Settings,cloud:SupabaseGateway|None=None)->bool:
         ai_metrics.reset(context)
     metrics['failure']=failure_details
     metrics['duration_ms']=round((time.monotonic()-started)*1000)
-    # Cost estimate, not an invoice. Unknown usage stays explicitly unknown.
-    rates={'gpt-6-luna':(.1,.5),'gpt-6.1-terra':(1,5)}
-    if metrics.get('usage_known') and model in rates:
-        a,b=rates[model];metrics['estimated_cost_usd']=(metrics['input']*a+metrics['output']*b)/1_000_000
-    else:metrics['estimated_cost_usd']=None
+    # Cost estimate, not an invoice. Unknown usage stays explicitly unknown here and keeps the reservation in the ledger.
+    cost=costs.usage_cost(model,metrics)
+    metrics['estimated_cost_usd']=None if cost is None else cost/1_000_000
+    if cost_id:
+        await costs.settle(cost_id,success=error is None,cost=0 if not metrics['calls'] else cost,usage=usage_fields(model,metrics),error=error)
     body={'p_job':job['id'],'p_token':job['lease_token'],'p_result':result,'p_error':error,'p_retry':retry,'p_metrics':metrics}
     # Retry ONLY the fenced database commit, never the provider call.
     for attempt in range(3):

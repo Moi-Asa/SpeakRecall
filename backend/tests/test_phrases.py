@@ -96,12 +96,20 @@ def test_missing_key():
     assert response.json()["detail"]["code"] == "ai_not_configured"
 
 
-@pytest.mark.parametrize("provider_response", [completed({"english":"missing fields"}), completed({**SUGGESTION,"english":" "}), httpx.Response(200,json={"status":"incomplete"}), httpx.Response(500,text="test-server-secret")])
+@pytest.mark.parametrize("provider_response", [completed({"english":"missing fields"}), completed({**SUGGESTION,"english":" "}), httpx.Response(200,json={"status":"incomplete"})])
 def test_invalid_provider_output_is_safe(monkeypatch, provider_response):
     client = client_for(monkeypatch, lambda request: provider_response)
     response = client.post("/api/v1/phrases/generate", json={"japanese":"こんにちは"})
     assert response.status_code == 502
     assert response.json()["detail"]["code"] in ("generation_failed", "invalid_materials")
+    assert "test-server-secret" not in response.text
+
+
+def test_provider_outage_is_reported_separately(monkeypatch):
+    client = client_for(monkeypatch, lambda request: httpx.Response(500,text="test-server-secret"))
+    response = client.post("/api/v1/phrases/generate", json={"japanese":"こんにちは"})
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "provider_unavailable"
     assert "test-server-secret" not in response.text
 
 

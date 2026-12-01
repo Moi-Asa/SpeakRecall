@@ -18,7 +18,8 @@ from collections import deque
 from threading import Lock
 from typing import Literal, Annotated
 
-from openai import AsyncOpenAI, APITimeoutError, RateLimitError, AuthenticationError, OpenAIError
+from openai import AsyncOpenAI, APITimeoutError, RateLimitError, AuthenticationError, OpenAIError, APIConnectionError, InternalServerError, PermissionDeniedError
+from app.ai_cost import ai_api_key
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator, field_validator
 from pydantic_core import PydanticCustomError
@@ -415,7 +416,8 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     try:
         async with asyncio.timeout(settings.ai_timeout_seconds):
             async with AsyncOpenAI(
-                api_key=settings.openai_api_key.get_secret_value(),
+                # The plan's key chosen by CostGuard; only isolated local development falls back to the Free key.
+                api_key=ai_api_key.get() or settings.openai_key('free'),
                 base_url="https://api.openai.com/v1",
                 timeout=settings.ai_timeout_seconds,
                 max_retries=0,
@@ -434,6 +436,8 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                     metrics['usage_known']=True
                     metrics['input'] += response.usage.input_tokens
                     metrics['output'] += response.usage.output_tokens
+                    details=getattr(response.usage,'input_tokens_details',None)
+                    metrics['cached']=metrics.get('cached',0)+(getattr(details,'cached_tokens',0) or 0)
                 if any(part.type == "refusal" for output in response.output if output.type == "message" for part in output.content):
                     raise failure(422, "generation_refused", "この内容の候補を作成できませんでした。表現を変えてお試しください。")
                 if response.status != "completed" or response.output_parsed is None:
@@ -469,10 +473,12 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     except (TimeoutError, APITimeoutError):
         raise failure(504, "generation_timeout", "生成に時間がかかっています。もう一度お試しください。") from None
     except RateLimitError as error:
-        if error.code == "insufficient_quota":
+        if error.code in ("insufficient_quota", "billing_hard_limit_reached", "budget_exceeded"):
             raise failure(429, "provider_quota", "AIの利用枠に達しました。管理者にご確認ください。") from None
         raise failure(429, "provider_busy", "AIが混み合っています。少し待ってからお試しください。") from None
-    except AuthenticationError:
+    except (InternalServerError, APIConnectionError):
+        raise failure(503, "provider_unavailable", "AIに接続できませんでした。しばらくしてからお試しください。") from None
+    except (AuthenticationError, PermissionDeniedError):
         raise failure(503, "ai_not_configured", "AI生成の設定を確認できませんでした。管理者にご確認ください。") from None
     except (OpenAIError, ValueError, TypeError, KeyError, AttributeError, ValidationError):
         raise failure(502, "generation_failed", "英語の候補を作成できませんでした。しばらくしてからお試しください。") from None

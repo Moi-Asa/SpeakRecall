@@ -52,7 +52,7 @@ class DemoVoiceService(VoiceService):
 def register_demo_voice(app, settings, cloud):
     def actor(request):
         if not (settings.voice_enabled and settings.voice_demo_enabled and settings.supabase_configured and
-                settings.openai_api_key.get_secret_value() and settings.voice_monthly_budget_microusd > 0):
+                settings.ai_configured and settings.voice_monthly_budget_microusd > 0):
             raise failure(403,'voice_demo_disabled','音声デモは準備中です。')
         # Do not trust a client-supplied forwarded header or device ID for quota identity.
         address = request.client.host if request.client else 'unknown'
