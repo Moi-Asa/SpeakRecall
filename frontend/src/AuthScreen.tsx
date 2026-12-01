@@ -7,11 +7,14 @@ import {appleLogin,googleLogin} from './authSession'
 const publicSignup=import.meta.env.VITE_PUBLIC_SIGNUP==='true'
 const inviteOnly=!publicSignup&&(import.meta.env.PROD||import.meta.env.VITE_INVITE_ONLY==='true')
 const emailLink=inviteOnly||publicSignup
+// Sign-in only (never sign-up) with a password, for accounts made in Supabase such as the ChatGPT review account.
+const passwordLogin=import.meta.env.VITE_PASSWORD_LOGIN==='true'
 // Hidden until the Apple web credentials are set up in Supabase.
 const appleReady=import.meta.env.VITE_APPLE_LOGIN==='true'
 export default function AuthScreen(){
  useUiLanguage();
- const [signup,setSignup]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(oauthReturnMessage)
+ const [signup,setSignup]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(oauthReturnMessage),[byPassword,setByPassword]=useState(false)
+ const linkOnly=emailLink&&!byPassword
  async function google(){
   if(!supabase||busy)return
   setBusy(true);setMessage('')
@@ -27,8 +30,9 @@ export default function AuthScreen(){
  async function submit(event:FormEvent){
   event.preventDefault();if(!supabase||busy)return;setBusy(true);setMessage('')
   try{
-   const result=emailLink?await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:publicSignup,emailRedirectTo:window.location.origin}}):signup?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password})
+   const result=linkOnly?await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:publicSignup,emailRedirectTo:window.location.origin}}):signup&&!byPassword?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password})
    if(result.error)throw new Error()
+   if(byPassword)return
    if(inviteOnly)setMessage('登録済みのアドレスにログイン用メールを送信します。メールをご確認ください。')
    else if(publicSignup)setMessage('ログイン用メールを送信しました。メールのリンクを開いてください。')
    else if(signup&&!result.data.session)setMessage('確認メールを送信しました。メールのリンクを開いてからログインしてください。')
@@ -50,9 +54,10 @@ export default function AuthScreen(){
   <p className="form-note auth-divider">{t("またはメールでログイン")}</p>
   <form className="phrase-form" onSubmit={submit} aria-describedby={inviteOnly?'auth-invite':undefined}>
    <div className="field"><label htmlFor="auth-email">{t("メールアドレス")}</label><input id="auth-email" type="email" autoComplete="email" value={email} required onChange={e=>setEmail(e.target.value)} disabled={busy}/></div>
-   {!emailLink&&<div className="field"><label htmlFor="auth-password">{t("パスワード")}</label><input id="auth-password" type="password" autoComplete={signup?'new-password':'current-password'} minLength={8} value={password} required onChange={e=>setPassword(e.target.value)} disabled={busy}/></div>}
+   {!linkOnly&&<div className="field"><label htmlFor="auth-password">{t("パスワード")}</label><input id="auth-password" type="password" autoComplete={signup?'new-password':'current-password'} minLength={8} value={password} required onChange={e=>setPassword(e.target.value)} disabled={busy}/></div>}
    {message&&<p className="form-note" role="status">{t(message)}</p>}
-   <button className="button button-primary" disabled={busy}>{busy?t("処理中…"):emailLink?t("ログインリンクを送る"):signup?t("アカウントを作成"):t("ログイン")}</button>
+   <button className="button button-primary" disabled={busy}>{busy?t("処理中…"):linkOnly?t("ログインリンクを送る"):signup&&!byPassword?t("アカウントを作成"):t("ログイン")}</button>
+   {emailLink&&passwordLogin&&<button type="button" className="button button-secondary" disabled={busy} onClick={()=>{setByPassword(!byPassword);setPassword('');setMessage('')}}>{byPassword?t("メールのリンクでログイン"):t("パスワードでログイン")}</button>}
    {!emailLink&&<button type="button" className="button button-secondary" disabled={busy} onClick={()=>{setSignup(!signup);setMessage('')}}>{signup?t("ログインへ"):t("アカウントを作成")}</button>}
   </form>
  </section>

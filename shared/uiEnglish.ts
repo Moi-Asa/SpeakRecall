@@ -67,6 +67,8 @@ const english: Record<string,string> = {
   "AI機能の利用が一時的に集中しています。保存済みのカードは引き続き復習できます。": "AI features are busy right now. You can still review your saved cards.",
   "AIに接続できませんでした。しばらくしてからお試しください。": "Couldn't connect to the AI. Please try again later.",
   "AIの利用状況を確認できませんでした。しばらくしてからお試しください。": "Couldn't check AI availability. Please try again later.",
+  "パスワードでログイン": "Sign in with a password",
+  "メールのリンクでログイン": "Sign in with an email link",
   "今月のAI作成の受付を終了しました。手動登録と復習は引き続き利用できます。": "AI creation is closed for this month. You can still add phrases manually and review.",
   "ログイン用メールを送信しました。メールのリンクを開いてください。": "We sent you a login email. Open the link in it.",
   "続けると、": "By continuing, you agree to the ",
