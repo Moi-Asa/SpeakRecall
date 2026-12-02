@@ -36,6 +36,7 @@ const ReclassifyPhrase=lazy(()=>import('./ReclassifyPhrase'))
 const ReviewDeck=lazy(()=>import('./ReviewDeck'))
 import {japanDay} from './reviewQueue'
 import {clearSession,browserCheckpointStorage} from './practiceSessionStorage'
+import {sendSignupSource} from './signupSource.ts'
 
 function localLibrary(){try{return {phrases:readPhrases(localStorage),error:''}}catch{return {phrases:[] as StoredPhrase[],error:'このブラウザの保存データを読み込めません。元のデータは変更していません。'}}}
 export default function App(){
@@ -70,6 +71,7 @@ export default function App(){
    const result=await cloud.bootstrap(owner);if(actor.current!==owner)return
    if(!result.access.allowed){setAccess('denied');setSnapshotReady(false);clearLibraryCache(localStorage,owner);setLibrary({phrases:[],error:''});setUsage(null);setMessage('');return}
    setAccess('allowed');setSnapshotReady(true)
+   void sendSignupSource(localStorage,value=>cloud.sendSignupSource(owner,value))
    if(revision.current===version)setLibrary({phrases:result.cards,error:''})
    setUsage(result.usage)
   }catch(cause){if(actor.current===owner){if(cause instanceof cloud.CloudError&&[401,403].includes(cause.status)){clearLibraryCache(localStorage,owner);setSnapshotReady(false);setLibrary({phrases:[],error:''})}setAccess(cause instanceof cloud.CloudError&&cause.status===403?'denied':'error');setUsage(null);setMessage('最新データを取得できませんでした。接続を確認して再試行してください。前回のカードは表示できます。')}}

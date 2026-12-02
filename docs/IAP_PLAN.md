@@ -83,3 +83,7 @@ Proで外れる上限に当たったとき、Proの画面を自動で開く（�
 
 `APP_STORE_ENABLED=true` と通知URLの設定後、TestFlightの1.1.0（16）で、manual_proでない別のアカウントが月額を購入。DBに `plan=pro, manual_pro=false, environment=Sandbox, product=pro.monthly, status=active, auto_renew=true`、期限は購入の約1日後（TestFlightの更新は1日ごと）。Appleの署名の確認と、アカウントへの結びつけまでは本番で動いた。更新・自動更新の停止・期限切れ・復元の通知は未確認。
 - 同日、iPhoneの設定で自動更新を止めた。約3分後に `auto_renew=false`（plan=pro, status=activeのまま）。Appleのサーバー通知（Sandbox）が届き、署名の確認と反映まで動いた。期限（2026-12-03 16:07）の後にFreeへ戻るかは未確認。
+
+## Web版の流入元（UTM）の記録（2026-12-03、本人の依頼）
+
+Web版はページを開いたときに `utm_source / utm_medium / utm_campaign / utm_content / utm_term` と `from` をブラウザに保存し（最初の1回、30日）、新しいアカウントで利用が確認できたときに一度だけ `POST /api/v1/signup-source` へ送る。サーバーは本人のセッションで `speakrecall_record_signup_source` を呼び、登録から2日以内のアカウントだけ記録する。メールアドレスや長い数字に見える値は捨てる。集計は `select * from public.speakrecall_signup_source_report();`（購入した人数・今Proの人数つき）。SQLは `supabase/migrations/20261204_signup_sources.sql`。プライバシーの文は本人が承認（2026-12-03）。iOSはApp Storeを通るため人ごとの記録はできず、App Store Connectのキャンペーンリンクで見る。

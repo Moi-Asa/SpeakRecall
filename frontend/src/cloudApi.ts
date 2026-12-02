@@ -26,6 +26,7 @@ export async function getUsage():Promise<Usage>{return request('usage')}
 export async function saveAttempts(id:string,attempts:SavedAttempt[],complete:boolean,schedule:boolean){return request(`cards/${id}/attempts`,'POST',{attempts,complete,schedule,history_version:attempts.some(a=>typeof a.is_recalled==='boolean')?3:2})}
 export async function listAttempts(id:string,offset=0):Promise<SavedAttempt[]>{const rows=await request(`cards/${id}/attempts?offset=${offset}`);return rows.map((row:SavedAttempt&{practice_methods?:unknown})=>({...row,...(Array.isArray(row.practice_methods)?{practiceMethods:row.practice_methods}:{})}))}
 
+export async function sendSignupSource(owner:string,value:object){return request('signup-source','POST',value,{owner})}
 export async function deleteAccount(owner:string){return request('account/delete','POST',{confirm:true},{owner})}
 
 export type AccessStatus=ApiAccess

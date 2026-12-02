@@ -56,6 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_demo_voice(app,settings,cloud)
     from app.app_store import register_app_store
     register_app_store(app,settings,cloud)
+    from app.signup_source import register_signup_source
+    register_signup_source(app,settings,cloud)
     app.add_middleware(GZipMiddleware,minimum_size=1000)
     limiter=UsageLimiter(settings.ai_requests_per_hour)
     costs=CostGuard(settings,cloud)
