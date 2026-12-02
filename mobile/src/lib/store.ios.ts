@@ -25,8 +25,8 @@ export const store:Store={
   await connect();
   const found=await fetchProducts({skus:[...PRO_PRODUCTS],type:'subs'});
   const list:StoreProduct[]=[];
-  for(const item of (found??[]) as Array<{id:string;displayPrice:string;subscriptionPeriodUnitIOS?:string|null}>){
-   if(isPro(item.id))list.push({id:item.id,price:item.displayPrice,period:item.subscriptionPeriodUnitIOS==='year'||item.id.endsWith('yearly')?'year':'month'});
+  for(const item of (found??[]) as Array<{id:string;displayPrice:string;price?:number|null;currency?:string|null;subscriptionPeriodUnitIOS?:string|null}>){
+   if(isPro(item.id))list.push({id:item.id,price:item.displayPrice,amount:item.price,currency:item.currency,period:item.subscriptionPeriodUnitIOS==='year'||item.id.endsWith('yearly')?'year':'month'});
   }
   return list.sort((a,b)=>a.period===b.period?0:a.period==='month'?-1:1);
  },

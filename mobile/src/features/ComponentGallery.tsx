@@ -9,6 +9,7 @@ import {AppearancePreview} from '../components/Appearance';
 import {ControlIcon} from '../components/ControlIcon';
 import {ThinkingCapsule,ThinkingDots,ThinkingText} from '../components/Thinking';
 import {ui,colors} from '../components/ui';
+import {ProView} from './ProPanel';
 
 export default function ComponentGallery(){
  const [reduced,setReduced]=useState(false),[solid,setSolid]=useState(false);
@@ -18,6 +19,7 @@ export default function ComponentGallery(){
    <View style={styles.setting}><Text style={ui.text}>Reduce Motion</Text><Switch accessibilityLabel="Reduce Motion preview" value={reduced} onValueChange={setReduced}/></View>
    <View style={styles.setting}><Text style={ui.text}>Solid surface</Text><Switch accessibilityLabel="Solid surface preview" value={solid} onValueChange={setSolid}/></View>
    <Samples/>
+   <ProSample/>
   </ScrollView>
  </SafeAreaView></AppearancePreview>;
 }
@@ -53,3 +55,12 @@ function Samples(){
  </>;
 }
 const styles=StyleSheet.create({page:{flex:1,backgroundColor:colors.background},content:{padding:24,gap:16,maxWidth:700,width:'100%',alignSelf:'center'},setting:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:16},input:{color:colors.text,borderWidth:1,borderColor:colors.controlBorder,borderRadius:12,padding:12,minHeight:48}});
+
+/** The Pro sheet with sample App Store prices; nothing is bought. */
+function ProSample(){
+ const [choice,setChoice]=useState<'com.moiasa.speakrecall.pro.monthly'|'com.moiasa.speakrecall.pro.yearly'>('com.moiasa.speakrecall.pro.yearly');
+ const products=[{id:'com.moiasa.speakrecall.pro.monthly' as const,price:'¥900',period:'month' as const,amount:900,currency:'JPY'},{id:'com.moiasa.speakrecall.pro.yearly' as const,price:'¥9,000',period:'year' as const,amount:9000,currency:'JPY'}];
+ return <View style={{gap:12,paddingTop:24}}><Text style={ui.section}>SpeakRecall Pro</Text>
+  <ProView pro={false} subscription={null} products={products} choice={choice} onChoose={setChoice} busy={null} message="" onBuy={()=>{}} onRestore={()=>{}} onManage={()=>{}}/>
+ </View>;
+}

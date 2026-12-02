@@ -4,8 +4,8 @@ const card=.868/160*fx;              // measured 2026-11-09: suggestion + compac
 const evaluate=.0000637*fx;          // measured 2026-11-10: Luna evaluation, 5 samples
 const transcribe=seconds=>.0045*seconds/60*fx; // gpt-transcribe list price per minute, 2026-11-25
 const use=(cards,answers,recordings,seconds)=>cards*card+answers*evaluate+recordings*transcribe(seconds);
-const net=(price,tax)=>price/(tax?1.1:1)*.85,price=980,income=net(price,true);
-console.log(`1ドル${fx}円 / カード${card.toFixed(2)}円 / 評価${evaluate.toFixed(3)}円 / 録音の送信 5秒${transcribe(5).toFixed(3)}円・15秒${transcribe(15).toFixed(3)}円 / 980円の手取り${income.toFixed(0)}円（税を引かないと${net(price).toFixed(0)}円）`);
+const net=(price,tax)=>price/(tax?1.1:1)*.85,price=900,income=net(price,true);
+console.log(`1ドル${fx}円 / カード${card.toFixed(2)}円 / 評価${evaluate.toFixed(3)}円 / 録音の送信 5秒${transcribe(5).toFixed(3)}円・15秒${transcribe(15).toFixed(3)}円 / ${price}円の手取り${income.toFixed(0)}円（税を引かないと${net(price).toFixed(0)}円）`);
 const plans={'当初案 300枚・50回・録音50回':[300,50,50],'採用案 200枚・50回・録音20回':[200,50,20],'控えめ 150枚・30回・録音10回':[150,30,10]};
 for(const [name,[cards,day,rec]] of Object.entries(plans)){
  const phone=use(cards,day*30,0,0),worst=use(cards,day*30,rec*30,15);

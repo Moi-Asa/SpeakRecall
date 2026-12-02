@@ -1,6 +1,6 @@
 # App内課金（1.1）の計画
 
-2026-12-01。本人の決定: Appleと直接つなぐ（外部の課金サービスは使わない）、月額980円と年額の2つ。売るのはiOSだけで、購入した人はWebでもPro。
+2026-12-01。本人の決定: Appleと直接つなぐ（外部の課金サービスは使わない）、月額と年額の2つ（2026-12-02に月額900円・年額9,000円へ変更。App Storeの価格が100円単位のため）。売るのはiOSだけで、購入した人はWebでもPro。
 
 ## 先に本人がやること（App Store Connect）
 
@@ -8,8 +8,8 @@
 2. **App Store Small Business Program** に申し込む（手数料15%の前提。PRICING.mdの試算はこれが前提）。
 3. **特定商取引法に基づく表記**を用意する（販売者名、連絡先、価格、解約方法など）。紹介ページに載せる文は案を作る。
 4. 「サブスクリプション」で**サブスクリプショングループ**「SpeakRecall Pro」を作り、2つの商品を作る。
-   - 月額: `com.moiasa.speakrecall.pro.monthly`（980円）
-   - 年額: `com.moiasa.speakrecall.pro.yearly`（9,800円、2026-12-01に本人が決定）
+   - 月額: `com.moiasa.speakrecall.pro.monthly`（900円）
+   - 年額: `com.moiasa.speakrecall.pro.yearly`（9,000円）
 5. **App Store Server Notifications V2** のURLに、サーバーの受け口（下記）を入れる（本番とSandboxの両方）。
 6. App Store Connect APIの**アプリ内課金用のキー**を作る（サーバーが購入を問い合わせるため）。値はRenderだけに入れる。
 
@@ -27,7 +27,7 @@ APIキーの振り分け（docs/AI_COST.md）は `profiles.plan` を見ている
 
 ## 決まっていないこと
 
-- （年額は9,800円に決定）
+- （月額900円・年額9,000円に決定、2026-12-02）
 - 無料体験は付けない（今回の選択）
 - Proの人数が増えたときの `PRO_MONTHLY_BUDGET_USD`
 
@@ -58,3 +58,9 @@ APIキーの振り分け（docs/AI_COST.md）は `profiles.plan` を見ている
 ## 注意: EAS Update
 
 `app.json` の版を1.1.0にしたので、この状態から出すEAS Updateは**1.1.0のビルドにしか届かない**。1.0.0（審査中・公開後）に直しを届けるときは、1.0.0のコミットから出す。
+
+## 進み具合（2026-12-02）
+
+- コミット06d6d04をpush（サーバーの課金は `APP_STORE_ENABLED` が未設定のためオフ）。
+- 本人がSQL `20261202_app_store_subscriptions.sql` を適用（本人の報告）。
+- 1.1.0（ビルド16）をEASでビルドし、TestFlightへ提出（submission ce84aa77-fdfa-4f59-9782-688e563886ad）。実機での購入画面・Sandboxでの購入は未確認。

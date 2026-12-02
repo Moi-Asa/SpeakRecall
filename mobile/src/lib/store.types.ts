@@ -1,7 +1,7 @@
 import type {StoreStatus} from './apiClient';
 export const PRO_PRODUCTS=['com.moiasa.speakrecall.pro.monthly','com.moiasa.speakrecall.pro.yearly'] as const;
 export type ProProduct=typeof PRO_PRODUCTS[number];
-export type StoreProduct={id:ProProduct;price:string;period:'month'|'year'};
+export type StoreProduct={id:ProProduct;price:string;period:'month'|'year';amount?:number|null;currency?:string|null};
 /** Sends one signed transaction to the server, which checks Apple's signature and returns the plan. */
 export type VerifyPurchase=(signedTransaction:string)=>Promise<StoreStatus>;
 export type Store={
