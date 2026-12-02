@@ -12,7 +12,8 @@ import {uiText as t,useUiLanguage} from '../lib/uiLanguage';
 const TERMS='https://speakrecall.onrender.com/about/terms.html';
 const PRIVACY='https://speakrecall.onrender.com/about/privacy.html';
 /** What Pro adds, drawn as two bars each: the length says it before the numbers do. */
-const LIMITS=[{label:'AIのカード作成',unit:'枚 / 月',free:15,pro:200},{label:'音声の評価',unit:'回 / 日',free:10,pro:50}] as const;
+// Same numbers as plan_limits (supabase/migrations/20261203_free_limits.sql).
+const LIMITS=[{label:'AIのカード作成',unit:'枚 / 月',free:5,pro:200},{label:'音声の評価',unit:'回 / 日',free:3,pro:50}] as const;
 
 function money(amount:number,currency?:string|null){
  // Japanese formatting writes a full-width yen sign; App Store prices use the narrow one.

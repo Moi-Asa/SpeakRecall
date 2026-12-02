@@ -71,8 +71,6 @@ const english: Record<string,string> = {
   "メールのリンクでログイン": "Sign in with an email link",
   "Proは、ログインしてから利用できます。": "Sign in to use Pro.",
   "Proの購入は、iPhoneのアプリで利用できます。": "Pro can be bought in the iPhone app.",
-  "AIのカード作成 月200枚（無料は15枚）": "AI cards: 200 a month (15 on Free)",
-  "音声の評価 1日50回（無料は10回）": "Voice checks: 50 a day (10 on Free)",
   "Proを利用中です。": "You are on Pro.",
   "{date}に終了します。": "Ends on {date}.",
   "次の更新日：{date}": "Renews on {date}",
