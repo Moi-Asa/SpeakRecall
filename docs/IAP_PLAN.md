@@ -70,13 +70,16 @@ APIキーの振り分け（docs/AI_COST.md）は `profiles.plan` を見ている
 新しい無料枠（月5枚・音声1日3回、登録から7日間は月15枚・1日10回）は、1.1.0の公開と同時に始める。先に始めると、審査中の1.0.0では枠を使い切った人がProを買えない。
 
 1. SQL `supabase/migrations/20261203_free_limits.sql` を適用する（適用した瞬間に全員に効く）。
-2. 紹介ページ `frontend/public/about.html` のよくある質問を直してpushする。
-   - 前：「AIでのカード作成は月15枚、iOS版の音声評価は1日10回までです。」
-   - 後：「AIでのカード作成は月5枚、iOS版の音声評価は1日3回までです。登録から7日間は、月15枚・1日10回まで使えます。」
-3. 利用規約・プライバシー・特定商取引法の文（`docs/IAP_LEGAL_DRAFT.md`）を承認済みの文にして公開する。
+2. `python scripts/release_1_1_pages.py --date 2026年12月◯日 --seller "（氏名）"` を実行し、`node scripts/check.mjs web` のあとpushする。紹介ページのよくある質問（新しい枠とPro）、利用規約の第3条の2、プライバシーの購入の項目、特定商取引法のページ（新規）を一度に直す。文は2026-12-03に本人が承認。氏名は `exports/release-1.1/seller.txt`（Gitに入れない）。
+3. 下見は `--out exports/release-1.1/preview` で書き出して見る（2026-12-03に一度確認済み）。
 
 購入画面（1.1.0）のバーは、すでに5枚・3回で表示する。1.1.0のTestFlightでは、SQLを適用するまでサーバーの枠は15枚・10回のまま。
 
 ## Proの入口（2026-12-03、本人の依頼）
 
 Proで外れる上限に当たったとき、Proの画面を自動で開く（その上限ごとに起動中1回。2回目からはメッセージの下の「Proにする」）。対象は、月のAIカード（`monthly_quota`）、1日の音声（`voice_quota`）、Free全体のカード・英訳候補の上限（`service_quota`）、Freeの予算（`free_ai_budget`）。追加の画面では、今月の枠を使い切っていれば、操作の前から「Proにする」を出す。Proの人には出さない（`speakrecall_usage` の `plan`。20261203の適用後に入る）。アカウント画面の「SpeakRecall Pro」はいつでも開ける。
+
+## TestFlightでの購入の確認（2026-12-02、本人の操作）
+
+`APP_STORE_ENABLED=true` と通知URLの設定後、TestFlightの1.1.0（16）で、manual_proでない別のアカウントが月額を購入。DBに `plan=pro, manual_pro=false, environment=Sandbox, product=pro.monthly, status=active, auto_renew=true`、期限は購入の約1日後（TestFlightの更新は1日ごと）。Appleの署名の確認と、アカウントへの結びつけまでは本番で動いた。更新・自動更新の停止・期限切れ・復元の通知は未確認。
+- 同日、iPhoneの設定で自動更新を止めた。約3分後に `auto_renew=false`（plan=pro, status=activeのまま）。Appleのサーバー通知（Sandbox）が届き、署名の確認と反映まで動いた。期限（2026-12-03 16:07）の後にFreeへ戻るかは未確認。

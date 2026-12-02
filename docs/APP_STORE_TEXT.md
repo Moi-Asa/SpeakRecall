@@ -98,3 +98,36 @@ The app is free. There are no in-app purchases in this version.
 
 - ChatGPT連携：ChatGPT側の公開審査の結果がまだなので、説明文には書いていない。通ったら追記を検討する。
 - Pro・料金：1.0.0では売らない（1.1で作る）。
+
+## 1.1.0で変えるところ（2026-12-03、案）
+
+### 説明の「【ご利用について】」の1行目を置き換える
+
+> ・無料で使えます。AIでのカード作成と音声の評価には、月や日ごとの回数の上限があります。手動の登録と復習は回数に含まれません。
+
+↓
+
+> ・無料で使えます。無料プランでは、AIでのカード作成が月5枚、音声の評価が1日3回までです（登録から7日間は月15枚・1日10回）。手動の登録と復習は回数に含まれません。
+> ・有料の「SpeakRecall Pro」（月額・年額の自動更新サブスクリプション）では、AIでのカード作成が月200枚、音声の評価が1日50回まで使えます。料金はアプリ内に表示します。期間が終わる24時間前までに解約しない限り、自動で更新されます。解約はiPhoneの設定の「サブスクリプション」からできます。
+> ・利用規約：https://speakrecall.onrender.com/about/terms.html
+> ・プライバシーポリシー：https://speakrecall.onrender.com/about/privacy.html
+
+（3.1.2：自動更新サブスクリプションの説明と、利用規約・プライバシーへのリンクを説明文に入れる）
+
+### 新機能（このバージョンの新機能）
+
+> ・SpeakRecall Proを追加しました。AIでのカード作成と音声の評価を、もっと多く使えます。
+> ・無料プランの回数を見直しました。登録から7日間は多めに使えます。
+> ・操作ヒントを見やすくしました。
+
+### 審査メモに足す（英語）
+
+```
+In-app purchases: SpeakRecall Pro is an auto-renewable subscription (monthly and yearly, one subscription group).
+Open it from the account icon (top right) > "SpeakRecall Pro". It also opens when a Free limit is reached.
+Pro raises AI card creation from 5 to 200 a month and voice checks from 3 to 50 a day. Purchases are verified on our server with Apple's signed transactions; "購入を復元" restores them.
+```
+
+### App Store Connectの「利用規約（EULA）」
+
+標準のEULAのままにするか、独自の利用規約を指定するかを選ぶ。説明文に利用規約のURLを入れるので、標準のEULAのままでよい（3.1.2は、どちらかへのリンクがあればよい）。
