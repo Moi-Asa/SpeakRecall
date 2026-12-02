@@ -33,8 +33,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.material_worker_enabled and settings.supabase_configured:
             from app.material_worker import consume
             task=asyncio.create_task(consume(settings))
+        sweep=None
+        if settings.app_store_enabled and settings.supabase_configured:
+            from app.app_store import sweep_expired
+            sweep=asyncio.create_task(sweep_expired(settings,cloud))
         try:yield
         finally:
+            if sweep: sweep.cancel()
             if apple: apple.cancel()
             if task:
                 task.cancel()
@@ -49,6 +54,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_voice_routes(app,settings,cloud)
     from app.demo_voice import register_demo_voice
     register_demo_voice(app,settings,cloud)
+    from app.app_store import register_app_store
+    register_app_store(app,settings,cloud)
     app.add_middleware(GZipMiddleware,minimum_size=1000)
     limiter=UsageLimiter(settings.ai_requests_per_hour)
     costs=CostGuard(settings,cloud)

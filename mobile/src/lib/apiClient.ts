@@ -108,6 +108,10 @@ export function createNativeApi(
           apple_account_mismatch: "ログインに使ったApple Accountで確認してください。",
           event_conflict: "保存済みの履歴と中断位置が一致していません。",
           practice_update_required: "学習履歴の設定更新が必要です。",
+          store_not_configured: "購入の確認を準備しています。しばらくしてからお試しください。",
+          store_unavailable: "購入を反映できませんでした。しばらくしてから「購入を復元」をお試しください。",
+          invalid_purchase: "購入を確認できませんでした。しばらくしてから「購入を復元」をお試しください。",
+          purchase_other_account: "この購入は別のSpeakRecallアカウントで使われています。そのアカウントでログインしてください。",
         };
         throw new NativeApiError(
           messages[code ?? ""] ??
@@ -151,6 +155,9 @@ export function createNativeApi(
         "POST",
         { request_id: id, exercise_id: exerciseId, transcript },
       )),
+    /** The server checks Apple's signature before any plan changes; the app never sets its own plan. */
+    purchaseStatus: (signal?: AbortSignal) => request<StoreStatus>('purchases/status',true,signal),
+    verifyPurchase: (signedTransaction: string) => request<StoreStatus>('purchases/app-store',true,undefined,'POST',{signed_transaction:signedTransaction}),
     capturePreference: async (signal?: AbortSignal) => capturePreference(await request<unknown>('mcp/capture-preferences',true,signal)),
     setCapturePreference: async (enabled: boolean) => capturePreference(await request<unknown>('mcp/capture-preferences',true,undefined,'PUT',{enabled})),
     deleteAccount: (appleCode?: string, signal?: AbortSignal) => request<{status:string;apple?:string}>('account/delete',true,signal,'POST',{confirm:true,...(appleCode?{apple_code:appleCode}:{})}),
@@ -301,3 +308,8 @@ export function createNativeApi(
   };
 }
 export type NativeApi = ReturnType<typeof createNativeApi>;
+export type StoreStatus = {
+  plan: 'free' | 'pro';
+  manual: boolean;
+  subscription: { product_id: string; status: 'active'|'grace'|'billing_retry'|'expired'|'revoked'; expires_at: string | null; auto_renew: boolean | null; environment: string } | null;
+};

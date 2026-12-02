@@ -17,6 +17,9 @@ import { useLibrary } from "../lib/library";
 import { configReady, isExpoGo, supabase } from "../lib/supabase";
 import { googleLogin } from "../lib/googleLogin";
 import ChatGptPanel from "./ChatGptPanel";
+import ProPanel from "./ProPanel";
+import { store } from "../lib/store";
+import { onOpenPro } from "../lib/proEntry";
 import { aiConsent } from "../lib/aiConsent";
 import { appleDeletionCode } from "../lib/appleCode";
 import { usesApple } from "../../../shared/appleLogin";
@@ -137,6 +140,13 @@ export default function NativeApp({ children }: { children: ReactNode }) {
     ), 600);
   }
   const signedIn = !!session || lib.demo;
+  const account = session?.user.id, refreshLibrary = lib.refresh, api = lib.api;
+  useEffect(() => onOpenPro(() => setPanel("pro")), []);
+  // Renewals and purchases interrupted before the server saw them reach the server while the app runs.
+  useEffect(() => {
+    if (!store.available || !account || lib.demo) return;
+    return store.watch(async (signed) => { const status = await api.verifyPurchase(signed); void refreshLibrary(); return status; });
+  }, [account, lib.demo, api, refreshLibrary]);
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
       <View style={styles.frame}>
@@ -246,6 +256,7 @@ export default function NativeApp({ children }: { children: ReactNode }) {
               {t("今月あと{count}枚作れます",{count:Math.max(0, lib.usage.limit - lib.usage.used)})}
             </Text>
           )}
+          {!lib.demo && lib.allowed && <LinkButton label={t("SpeakRecall Pro")} onPress={() => setPanel("pro")} />}
           <LinkButton label={t("プライバシー・アカウント削除")} onPress={()=>{setDeleteConfirm(false);setDeleteMessage('');setAppleStuck(false);setPanel('privacy');}}/>
           {!lib.demo && lib.allowed && <LinkButton label={t("ChatGPT連携")} onPress={() => setPanel("chatgpt")} />}
           <LinkButton label={t("使い方")} onPress={() => setPanel("tutorial")} />
@@ -280,6 +291,9 @@ export default function NativeApp({ children }: { children: ReactNode }) {
             />
           )}
           <Notice message={t(error)} />
+        </Sheet>
+        <Sheet visible={panel === "pro"} title={t("SpeakRecall Pro")} onClose={() => setPanel("")}>
+          <ProPanel key={lib.owner} />
         </Sheet>
         <Sheet half visible={panel === "chatgpt"} title={t("ChatGPT連携")} onClose={() => setPanel("")}>
           <ChatGptPanel key={lib.owner} />

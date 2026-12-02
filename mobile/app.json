@@ -2,7 +2,7 @@
   "expo": {
     "name": "SpeakRecall",
     "slug": "speakrecall-mobile",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "speakrecall",
     "runtimeVersion": {
       "policy": "appVersion"
@@ -44,6 +44,7 @@
         }
       ],
       "expo-apple-authentication",
+      "expo-iap",
       "expo-web-browser",
       "expo-font",
       "expo-asset",

@@ -1,4 +1,5 @@
 import {NativeApiError} from '../lib/apiClient';
+import {offersPro,openPro} from '../lib/proEntry';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Linking, Text, View } from "react-native";
@@ -45,7 +46,8 @@ function DeviceVoiceAnswer({
     [phase, setPhase] = useState<"access"|"idle"|"starting"|"recording"|"evaluating">(known?"idle":"access"),
     [text, setText] = useState(""),
     [liveText,setLiveText]=useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [upgrade, setUpgrade] = useState(false);
   const epoch = useRef(0),
     active = useRef(true),
     locked = useRef(false),
@@ -92,6 +94,7 @@ function DeviceVoiceAnswer({
     } catch (cause) {
       if(cause instanceof NativeApiError&&['voice_provider_failed','voice_provider_auth','voice_provider_limit','voice_request_used'].includes(cause.code??''))id.current=Crypto.randomUUID();
       capture.current?.cancel();capture.current=null;
+      if(active.current)setUpgrade(offersPro(cause));
       if(cause instanceof NativeApiError&&cause.code==='voice_pro_required'){forgetVoiceAccess(owner);void AsyncStorage.removeItem(voiceAccessKey(owner)).catch(()=>{});if(active.current)setAccess(null);}
       if (active.current)
         setError(
@@ -191,6 +194,7 @@ function DeviceVoiceAnswer({
       {!busy&&!error&&!access?.enabled&&<Text style={ui.note}>{t("音声・AI評価は今は使えません。通常の復習は続けられます。")}</Text>}
       {!!text&&!busy&&!!error&&<><Button label={t("この英文を評価")} onPress={()=>{void run(()=>assess(text,epoch.current));}}/><LinkButton label={t("言い直す")} onPress={()=>{setError("");void start();}}/></>}
       <Notice message={t(error)}/>
+      {upgrade&&!!error&&<LinkButton label={t('Proにする')} onPress={openPro}/>}
       {error===SPEECH_PERMISSION&&<LinkButton label={t('マイクの設定を開く')} onPress={()=>{void Linking.openSettings();}}/>}
     </View>
   );

@@ -17,6 +17,7 @@ import { QuotaNote } from "../components/QuotaNote";
 import { ThinkingCapsule, useThinking } from "../components/Thinking";
 import { Segmented } from "../components/Segmented";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
+import { offersPro, openPro } from "../lib/proEntry";
 
 export default function Registration() {
  useUiLanguage();
@@ -33,6 +34,7 @@ export default function Registration() {
     [selected, setSelected] = useState<ExpressionOption>(),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
+    [upgrade, setUpgrade] = useState(false),
     [details, setDetails] = useState(false),
     [reviewed, setReviewed] = useState(false);
   const operation = useRef(false),
@@ -55,10 +57,12 @@ export default function Registration() {
     operation.current = true;
     setBusy(name);
     setError("");
+    setUpgrade(false);
     Keyboard.dismiss();
     try {
       await task();
     } catch (cause) {
+      setUpgrade(offersPro(cause));
       setError(
         cause instanceof Error
           ? cause.message
@@ -317,6 +321,7 @@ export default function Registration() {
             )}
           </ScrollView>
           <Notice message={t(error)} />
+          {upgrade && !!error && <LinkButton label={t("Proにする")} onPress={openPro} />}
           {thinking ? <ThinkingCapsule label={t("準備中…")}/> : <GlassButton primary
             label={
               offerManual

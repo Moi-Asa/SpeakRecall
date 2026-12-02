@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     # Optional price overrides: {"model": [input, cached_input, output]} in USD per one million tokens.
     ai_prices_json: str = ''
 
+    # App Store subscriptions (docs/IAP_PLAN.md). Off until Apple's root certificates and the products exist.
+    app_store_enabled: bool = False
+    app_store_bundle_id: str = 'com.moiasa.speakrecall'
+    app_store_app_apple_id: int = 6837630604
+    app_store_root_certs_dir: str = ''
+
     @property
     def ai_keys_separated(self) -> bool:
         return bool(self.openai_api_key_free.get_secret_value() or self.openai_api_key_pro.get_secret_value())
