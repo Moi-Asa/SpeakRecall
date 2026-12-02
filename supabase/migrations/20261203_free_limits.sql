@@ -41,7 +41,7 @@ $$;
 revoke all on function public.speakrecall_limits(uuid),public.speakrecall_set_intro() from public,anon,authenticated;
 
 create or replace function public.speakrecall_usage(p_user uuid) returns jsonb language sql security definer set search_path='' as $$
-  select jsonb_build_object('month',public.speakrecall_month(),'limit',l.monthly_cards,'used',coalesce(u.cards_used,0),'api_calls',coalesce(u.api_calls,0),'input_tokens',coalesce(u.input_tokens,0),'output_tokens',coalesce(u.output_tokens,0),'intro_until',case when p.plan='free' and p.intro_until>now() then p.intro_until end)
+  select jsonb_build_object('month',public.speakrecall_month(),'limit',l.monthly_cards,'used',coalesce(u.cards_used,0),'api_calls',coalesce(u.api_calls,0),'input_tokens',coalesce(u.input_tokens,0),'output_tokens',coalesce(u.output_tokens,0),'intro_until',case when p.plan='free' and p.intro_until>now() then p.intro_until end,'plan',p.plan)
   from public.profiles p cross join lateral public.speakrecall_limits(p.user_id) l left join public.ai_usage u on u.user_id=p.user_id and u.month=public.speakrecall_month() where p.user_id=p_user
 $$;
 

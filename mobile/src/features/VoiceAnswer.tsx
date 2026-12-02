@@ -1,5 +1,5 @@
 import {NativeApiError} from '../lib/apiClient';
-import {offersPro,openPro} from '../lib/proEntry';
+import {openPro,suggestPro} from '../lib/proEntry';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Linking, Text, View } from "react-native";
@@ -94,7 +94,7 @@ function DeviceVoiceAnswer({
     } catch (cause) {
       if(cause instanceof NativeApiError&&['voice_provider_failed','voice_provider_auth','voice_provider_limit','voice_request_used'].includes(cause.code??''))id.current=Crypto.randomUUID();
       capture.current?.cancel();capture.current=null;
-      if(active.current)setUpgrade(offersPro(cause));
+      if(active.current)setUpgrade(suggestPro(cause,lib.usage));
       if(cause instanceof NativeApiError&&cause.code==='voice_pro_required'){forgetVoiceAccess(owner);void AsyncStorage.removeItem(voiceAccessKey(owner)).catch(()=>{});if(active.current)setAccess(null);}
       if (active.current)
         setError(

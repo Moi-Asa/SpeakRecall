@@ -17,7 +17,8 @@ import { QuotaNote } from "../components/QuotaNote";
 import { ThinkingCapsule, useThinking } from "../components/Thinking";
 import { Segmented } from "../components/Segmented";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
-import { offersPro, openPro } from "../lib/proEntry";
+import { openPro, suggestPro } from "../lib/proEntry";
+import { store } from "../lib/store";
 
 export default function Registration() {
  useUiLanguage();
@@ -62,7 +63,7 @@ export default function Registration() {
     try {
       await task();
     } catch (cause) {
-      setUpgrade(offersPro(cause));
+      setUpgrade(suggestPro(cause, lib.usage));
       setError(
         cause instanceof Error
           ? cause.message
@@ -235,6 +236,7 @@ export default function Registration() {
             />
           )}
           {spent && <QuotaNote quota={spent} />}
+          {spent && store.available && lib.usage?.plan !== 'pro' && <LinkButton label={t("Proにする")} onPress={openPro} />}
           <ScrollView
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets

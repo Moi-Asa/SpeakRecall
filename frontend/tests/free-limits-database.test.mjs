@@ -27,7 +27,7 @@ test('Free is 5 cards a month and 3 voice answers a day, new accounts get more f
   assert.equal(intro.limit,15);assert.ok(new Date(intro.intro_until)>new Date(Date.now()+6.9*86400000))
   assert.equal((await access(fresh)).daily_limit,10)
   // Pro is unchanged, and never shows an introductory end.
-  assert.equal((await usage(pro)).limit,200);assert.equal((await access(pro)).daily_limit,50);assert.equal((await usage(pro)).intro_until,null)
+  assert.equal((await usage(pro)).limit,200);assert.equal((await usage(pro)).plan,'pro');assert.equal((await usage(old)).plan,'free');assert.equal((await access(pro)).daily_limit,50);assert.equal((await usage(pro)).intro_until,null)
 
   // Cards: the new account can make 15 during the first days; after they end, 5 a month applies.
   const save=async id=>{await db.exec("reset role;set role authenticated;select set_config('request.jwt.claim.sub','"+id+"',false)");const card=randomUUID();try{return await db.query('select public.speakrecall_save_ai($1,$2,$3)',[card,card,JSON.stringify({japanese:'枠',english:'Limit.',context:''})])}finally{await db.exec('reset role;set role service_role')}}

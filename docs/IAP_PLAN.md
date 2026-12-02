@@ -76,3 +76,7 @@ APIキーの振り分け（docs/AI_COST.md）は `profiles.plan` を見ている
 3. 利用規約・プライバシー・特定商取引法の文（`docs/IAP_LEGAL_DRAFT.md`）を承認済みの文にして公開する。
 
 購入画面（1.1.0）のバーは、すでに5枚・3回で表示する。1.1.0のTestFlightでは、SQLを適用するまでサーバーの枠は15枚・10回のまま。
+
+## Proの入口（2026-12-03、本人の依頼）
+
+Proで外れる上限に当たったとき、Proの画面を自動で開く（その上限ごとに起動中1回。2回目からはメッセージの下の「Proにする」）。対象は、月のAIカード（`monthly_quota`）、1日の音声（`voice_quota`）、Free全体のカード・英訳候補の上限（`service_quota`）、Freeの予算（`free_ai_budget`）。追加の画面では、今月の枠を使い切っていれば、操作の前から「Proにする」を出す。Proの人には出さない（`speakrecall_usage` の `plan`。20261203の適用後に入る）。アカウント画面の「SpeakRecall Pro」はいつでも開ける。
