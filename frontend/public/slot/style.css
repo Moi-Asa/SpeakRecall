@@ -221,7 +221,7 @@ body.starting .sv,body.starting .marq{display:none}
 .cut.on::before{animation:burst var(--d,900ms) linear both}
 .cut.rainbow::before{background:repeating-conic-gradient(from 0deg,#ff3b3b66 0 9deg,#ffb80066 9deg 18deg,#2fd24a66 18deg 27deg,#1f8bff66 27deg 36deg,#a34bff66 36deg 45deg),#000a}
 .cut.dark::before{background:#000c}
-.cut b{position:relative;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(44px,13vw,96px);color:#fff;text-shadow:0 5px 0 #000,0 0 28px #000;text-align:center;line-height:1.1;padding:0 16px}
+.cut b{position:relative;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(34px,10vw,96px);color:#fff;text-shadow:0 5px 0 #000,0 0 28px #000;text-align:center;line-height:1.1;padding:0 16px}
 .cut.on b{animation:slamIn var(--d,900ms) var(--ease) both}
 .cut.gold b{color:var(--hit)}
 .cut.rainbow b{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 5px 0 #000)}
@@ -246,12 +246,26 @@ body.rushing{background:repeating-linear-gradient(135deg,#0b0b10 0 28px,#1d1806 
 .sensei .bub{position:relative;background:#fff;color:var(--ink);border-radius:var(--r-in);padding:12px 16px;box-shadow:0 6px 0 #0006;max-width:min(560px,100%)}
 .sensei .bub::before{content:"";position:absolute;left:-12px;top:50%;margin-top:-10px;border:10px solid transparent;border-right:14px solid #fff;border-left:0}
 .sensei.on .bub{animation:sBub var(--d) var(--ease) both}
-.sensei .bub b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(24px,6.4vw,44px);line-height:1.15;word-break:auto-phrase}
+.sensei .bub b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(26px,7vw,48px);line-height:1.1}
+.sensei .bub small{display:block;font-weight:700;font-size:16px;color:var(--sub);margin-top:4px}
 .sensei.gold .bub b{color:#9a6b00}.sensei.red .bub b{color:var(--red)}
 .sensei.rainbow .bub b{background:linear-gradient(90deg,#e01f1f,#d98a00,#1a9e36,#1667d6,#8a35e0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sensei .sp{opacity:0}.sensei.gold .sp,.sensei.rainbow .sp{opacity:1}
 .sensei .m1{display:none}.sensei.red .m1{display:inline}.sensei.red .m2{display:none}
 .sensei .bl{opacity:0}.sensei.rainbow .bl{opacity:.7}
+/* 先生が出た回は、画面のふちをその色で光らせる（回し終わるまで） */
+.edge{position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;transition:opacity .25s;--e:#e8261c}
+.edge.on{opacity:1;box-shadow:inset 0 0 0 6px var(--e),inset 0 0 48px 12px var(--e);animation:edgeP .6s ease-in-out infinite alternate}
+.edge.red{--e:#e8261c}.edge.gold{--e:#ffd31a}
+.edge.rainbow{--e:#ff3b3b;animation:edgeR 1.2s linear infinite}
+@keyframes edgeP{to{box-shadow:inset 0 0 0 8px var(--e),inset 0 0 80px 20px var(--e)}}
+@keyframes edgeR{0%{--e:#ff3b3b}20%{--e:#ffb800}40%{--e:#2fd24a}60%{--e:#1f8bff}80%{--e:#a34bff}100%{--e:#ff3b3b}}
+@property --e{syntax:'<color>';inherits:true;initial-value:#e8261c}
+/* 復活：画面がぷちゅんと真っ暗になってから虹で戻る */
+.bo{position:fixed;inset:0;z-index:24;background:#000;pointer-events:none;visibility:hidden}
+.bo.on{visibility:visible}
+.bo.off{visibility:visible;animation:boFlash .35s linear forwards}
+@keyframes boFlash{0%{background:#fff}100%{background:#fff0}}
 @keyframes sBox{0%,100%{opacity:0}6%,88%{opacity:1}}
 @keyframes sBand{0%{transform:scaleY(0)}12%{transform:scaleY(1.1)}18%,100%{transform:none}}
 @keyframes sIn{0%{transform:translateX(-120%) rotate(-12deg)}22%{transform:translateX(6%) rotate(3deg)}30%,100%{transform:none}}

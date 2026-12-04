@@ -10,6 +10,8 @@ const LVT={A1:'あいさつと自己紹介ならいける。日本人の多数�
 // カードの色はレア度で変える：[名前, 枠, 地の上, 地の下, 文字の強調, CEFRの色]。null は虹
 const FRAME={N:['灰','#9aa0a6','#3a3e45','#24272c','#e6e8eb','#5f6368'],R:['青','#1f6fff','#123a85','#0a1f4d','#ffd31a','#1f6fff'],SR:['金','#ffd31a','#7a5a00','#3d2c00','#ffd31a','#b08400'],SSR:['虹',null,'#3a1670','#140a30','#ffd31a',null],UR:['黒虹',null,'#16161e','#000000','#ffffff',null]};
 const TN={rainbow:'虹',gold:'金',red:'赤',blue:'青','':''};
+// 演出の文字は英語（下に小さく日本語）
+const TE={rainbow:'RAINBOW',gold:'GOLD',red:'RED',blue:'BLUE','':''};
 const TH=78,OFF=16;
 // TOEIC受験者の中での位置（推定）
 const TK=Math.round(TOEIC_TAKERS.n/10000);
@@ -68,14 +70,19 @@ const spinReels=(idx,vals,slow,quiet)=>new Promise(done=>{const rd=reduce();let 
   let d=(0.7+0.32*o)*(slow?2.2:1);if(o===last&&reach)d+=1.6;mx=Math.max(mx,d);
   el.style.transition=rd?'none':`transform ${d}s cubic-bezier(.12,.7,.2,1)`;el.style.transform=`translateY(${OFF-(seq.length-2)*TH}px)`;
   setTimeout(()=>{if(!quiet)markStop(j,vals[o])},rd?0:d*1000)});
- if(reach&&!rd){const at=(0.7+0.32*(last-1))*(slow?2.2:1)*1000+60;setTimeout(()=>{reelBox(idx[last]).classList.add('reach');ban('rush','リーチ！');for(let i=0;i<14;i++)tone(500+i*60,.05,.04,'square',0,i*.1)},at)}
+ if(reach&&!rd){const at=(0.7+0.32*(last-1))*(slow?2.2:1)*1000+60;setTimeout(()=>{reelBox(idx[last]).classList.add('reach');ban('rush','REACH!');for(let i=0;i<14;i++)tone(500+i*60,.05,.04,'square',0,i*.1)},at)}
  setTimeout(()=>{if(t)clearInterval(t);$('cab').classList.remove('spinning');done()},rd?120:mx*1000+120)});
 const setReels=vals=>vals.forEach((v,j)=>{const el=$('r'+j);el.style.transition='none';el.innerHTML=tile(v);el.style.transform=`translateY(${OFF}px)`});
 // 先生の演出：赤以上が出る回だけ出る。帯の色がその回の最高の色（画面には「確定」と書かない）
-const SENSEI={red:{p:.35,t:['いい感じだね！','その調子！','Good job! いいよ〜']},gold:{p:.5,t:['Excellent! これは伸びるぞ','先生、ちょっと感動してる','すばらしい！ 金だね']},rainbow:{p:.65,t:['Perfect!! 教えることはもうない','先生、泣いてもいいかな','君は天才か!?']}};
-const sensei=async t=>{const c=$('sensei'),o=SENSEI[t],ms=t==='rainbow'?1800:t==='gold'?1600:1400;c.className='sensei '+t;c.style.setProperty('--d',ms+'ms');$('sline').textContent=o.t[Math.floor(R()*o.t.length)];
+const SENSEI={red:{p:.35,t:[['Nice job!','いい感じだね！'],['Keep it up!','その調子！'],['Good going!','いいよ、いいよ']]},gold:{p:.5,t:[['Excellent!','すばらしい！'],['Amazing!','先生、ちょっと感動してる'],["You're on fire!",'絶好調だね！']]},rainbow:{p:.65,t:[['Perfect!!','完璧！'],["You're a genius!",'君は天才か!?'],['Nothing left to teach!','教えることはもうない…']]}};
+const sensei=async t=>{const c=$('sensei'),o=SENSEI[t],ms=t==='rainbow'?1800:t==='gold'?1600:1400;c.className='sensei '+t;c.style.setProperty('--d',ms+'ms');const ln=o.t[Math.floor(R()*o.t.length)];$('sline').textContent=ln[0];$('ssub').textContent=ln[1];
  c.offsetWidth;c.classList.add('on');[784,988,1175,1568].slice(0,t==='red'?2:t==='gold'?3:4).forEach((f,i)=>tone(f,.22,.06,'triangle',0,.12+i*.12));if(t!=='red'){boom(.16);buzz(40)}if(t==='rainbow'){confetti(90,'rainbow');shake(true)}else if(t==='gold')confetti(40,'gold');
  await sleep(ms);c.className='sensei'};
+// 画面のふちを光らせる。'' で消す
+const edge=t=>{const e=$('edge');e.className='edge'+(t?' on '+t:'')};
+// 復活：画面がぷちゅんと消えて、白く光って虹で戻る
+const blackout=async()=>{const o=$('bo');o.className='bo on';tone(1400,.09,.09,'sine',60);buzz(30);await sleep(1100);
+ o.className='bo off';boom(.3);shake(true);buzz([80,40,160]);confetti(140,'rainbow');setTimeout(()=>o.className='bo',400);await cut('COMEBACK!!<small>復活</small>','rainbow',1000)};
 const lit=t=>{const c=$('cab');c.classList.remove('lit-red','lit-gold','lit-rainbow');if(t==='red'||t==='gold'||t==='rainbow')c.classList.add('lit-'+t)};
 const ban=(cls,html)=>{const b=$('ban');b.className='ban '+cls;b.innerHTML=html};
 // 全画面のカットイン
@@ -124,32 +131,33 @@ const pushLog=o=>{S.log.push(o);drawSide()};
 const spin=async()=>{const s=FLOW[S.k],L=S.L,before={...L.st},res=doSpin(L,s,R,S.force),f=S.force;S.force=null;busy=true;$('go').disabled=true;
  const vals=K.map(k=>res.vals[k]),best=Math.max(...vals),bt=tierOf(best),big=best>=10;
  if(res.inR)tone(55,.25,.2,'sine',40);
- ban(res.inR?'rush':'',res.inR?`RUSH ${res.rushN}回目`:'…');
+ ban(res.inR?'rush':'',res.inR?`RUSH ×${res.rushN}`:'…');
  lit('');
  // 先生が出たら、その色以上が確定。出たときは「激アツ！」を出さない
  const teach=!res.bloom&&SENSEI[bt]&&(f==='sensei'||R()<SENSEI[bt].p);
- if(teach)await sensei(bt);
- else if((big&&R()<.5)||(!big&&R()<.04)||res.bloom){$('ban').classList.add('flash');tone(1200,.08,.05);tone(1600,.08,.05,'square',0,.1);buzz(30);await cut('激アツ！','gold',800)}
- if(res.bloom){boom(.3);await cut('全開花!!','rainbow',1000)}
+ if(teach){edge(bt);await sensei(bt)}
+ else if((big&&R()<.5)||(!big&&R()<.04)||res.bloom){$('ban').classList.add('flash');tone(1200,.08,.05);tone(1600,.08,.05,'square',0,.1);buzz(30);await cut('HOT!!<small>激アツ</small>','gold',800)}
+ if(res.bloom){boom(.3);await cut('FULL BLOOM!!<small>全開花</small>','rainbow',1000)}
  if(res.bloom||(best>=13&&(f==='freeze'||(!f&&R()<.35)))){$('cab').classList.add('frz');ban('','……');tone(70,1.2,.08,'sawtooth');await sleep(1400);$('cab').classList.remove('frz');boom(.3);shake(true)}
- const rev=vals.map(v=>v>=10&&!res.bloom&&(f==='revive'||(!f&&R()<.2)));
- if(f==='revive'&&!rev.some(Boolean)){const j=vals.findIndex(v=>v>=10);if(j>=0)rev[j]=true}
+ // 復活は虹の目だけ：いったん+0で止めて、ぷちゅん → 虹
+ const rev=vals.map(v=>v>=13&&!res.bloom&&(f==='revive'||(!f&&R()<.35)));
+ if(f==='revive'&&!rev.some(Boolean)){const j=vals.findIndex(v=>v>=13);if(j>=0)rev[j]=true}
  await spinReels([0,1,2,3],vals.map((v,j)=>rev[j]?0:v),res.bloom||best>=13);
- if(rev.some(Boolean)){ban('','+0……？');tone(220,.5,.05,'triangle',110);await sleep(800);ban('gold','復活！');tone(1400,.1,.05);buzz(40);const ix=[0,1,2,3].filter(j=>rev[j]);await spinReels(ix,ix.map(j=>vals[j]),false)}
+ if(rev.some(Boolean)){ban('','+0……？');tone(220,.5,.05,'triangle',110);await sleep(700);await blackout();edge('rainbow');ban('rainbow','COMEBACK! <small>復活</small>');const ix=[0,1,2,3].filter(j=>rev[j]);await spinReels(ix,ix.map(j=>vals[j]),false)}
  if(res.bloom){shake(true);buzz([100,50,100,50,200]);confetti(220,'rainbow')}
  lit(res.bloom?'rainbow':bt);
- if(bt==='rainbow')await cut(`虹 +${best}`,'rainbow',900);else if(bt==='gold')await cut(`金 +${best}`,'gold',800);
+ if(bt==='rainbow')await cut(`RAINBOW<br>+${best}`,'rainbow',900);else if(bt==='gold')await cut(`GOLD +${best}`,'gold',800);
  // 能力値が増えていく
  K.forEach((k,j)=>{const d=L.st[k]-before[k];if(d)pop($('v'+j),`+${d}`)});
  const cu=Promise.all([...K.map((k,j)=>countUp(svT(j),before[k],L.st[k])),countUp($('tot2'),total(before),total(L.st),600)]);
  const sum=vals.reduce((a,b)=>a+b,0);
- let html=`${bt?TN[bt]+' ':''}+${best}<small>合計 +${sum}</small>`;let bc=res.bloom?'rainbow':bt;
- if(res.rushIn){document.body.classList.add('rushing');jingle('rush');buzz([60,40,60,40,120]);confetti(90,'rush');await cut('英語脳RUSH<br>突入！<small>継続率60%</small>','gold',1300);html+=` <span class="rush-tag">RUSH突入 継続率60%</span>`;bc='rush'}
- else if(res.rushKeep){jingle('rush');confetti(30,'rush');await cut(`RUSH継続！<br>${res.rushN}連`,'gold',900);html+=` <span class="rush-tag">RUSH継続 ${res.rushN}連</span>`}
- else if(res.rushEnd){html+=` <span class="rush-tag">RUSH終了 ${res.rushN}連</span>`;tone(400,.6,.06,'square',120);jingle(bt)}
+ let html=`${bt?TE[bt]+' ':''}+${best}<small>合計 +${sum}</small>`;let bc=res.bloom?'rainbow':bt;
+ if(res.rushIn){document.body.classList.add('rushing');jingle('rush');buzz([60,40,60,40,120]);confetti(90,'rush');await cut('ENGLISH BRAIN<br>RUSH!!<small>英語脳RUSH突入・継続率60%</small>','gold',1300);html+=` <span class="rush-tag">RUSH IN・継続率60%</span>`;bc='rush'}
+ else if(res.rushKeep){jingle('rush');confetti(30,'rush');await cut(`KEEP RUSHING!<br>×${res.rushN}<small>RUSH継続 ${res.rushN}連</small>`,'gold',900);html+=` <span class="rush-tag">RUSH ×${res.rushN}</span>`}
+ else if(res.rushEnd){html+=` <span class="rush-tag">RUSH END ×${res.rushN}</span>`;tone(400,.6,.06,'square',120);jingle(bt)}
  else jingle(bt);
- if(res.bloom)html=`全開花！ <small>合計 +${sum}</small>`+html.slice(html.indexOf('<small>')+(`<small>合計 +${sum}</small>`).length);
- ban(bc,html);
+ if(res.bloom)html=`FULL BLOOM! <small>合計 +${sum}</small>`+html.slice(html.indexOf('<small>')+(`<small>合計 +${sum}</small>`).length);
+ ban(bc,html);edge('');
  $('ev').innerHTML=`${esc(res.ev)}<small>${esc(gainTxt(res.gain,res.fx))}</small>`;
  await cu;
  const chip=res.bloom?'全開花':bt?`${TN[bt]}+${best}`:`+${sum}`;
@@ -164,7 +172,7 @@ const go=()=>{if(busy)return;if(S.scr==='out'){again();return}
   render();const r=$('exr');r.classList.remove('slam');r.offsetWidth;r.classList.add('slam');boom(.15);
   const hi=x.lv>='B';jingle(hi?'gold':'blue');if(hi){buzz(40);confetti(40,'gold',r)}}};
 const choose=k=>{const s=FLOW[S.k],r=doBranch(S.L,s,k,R);const g=K.filter(x=>r.gain[x]).map(x=>`${KN[x]}+${r.gain[x]}`).join(' ');pushLog({age:s.age,chip:r.o.req?'条件クリア':'',cc:'ex',t:r.o.n+(r.o.k==='no'?'':'へ'),s:[r.note||r.o.d,g].filter(Boolean).join('・')});
- tone(660,.1);if(r.o.req){jingle('gold');confetti(40,'gold')}else if(r.o.bonus)jingle('gold');if(r.o.yrs){jingle('rush');confetti(80,'rush');buzz([60,40,120]);cut(`人生延長！<br>+${r.o.yrs}年`,'gold',1100)}advance();render()};
+ tone(660,.1);if(r.o.req){jingle('gold');confetti(40,'gold')}else if(r.o.bonus)jingle('gold');if(r.o.yrs){jingle('rush');confetti(80,'rush');buzz([60,40,120]);cut(`LIFE EXTENDED!<br>+${r.o.yrs} YEARS<small>人生延長 +${r.o.yrs}年</small>`,'gold',1100)}advance();render()};
 const QT={'中学進学':['英語は小学校の思い出','英語の歌だけは今でも口ずさめる。'],'高校進学':['日本語ひとすじ','15歳で英語と別れた。ここから先は日本語で全力投球。'],'進路':['受験英語で燃え尽きた人','単語帳はやり切った。もう十分。'],'大学3年':['英語は単位で卒業','単位のために英語をやり切った大学時代。'],'就職':['英語は学生時代の思い出','社会人は翻訳アプリで乗り切る。'],'キャリア':['英語は20代の思い出','社会人5年目、英語から卒業。']};
 const quit=()=>{const s=FLOW[S.k];S.L.quit=s.age;S.L.short=s.min&&!s.opts.some(o=>meets(S.L,o,s))?gap(s):'';pushLog({age:s.age,chip:'終了',cc:'',t:'英語をあきらめた',s:'ここから先の人生は日本語で生きていく'});tone(160,.6,.06,'sawtooth');const i=FLOW.length-1;finish(exam(i,S.L,R))};
 const gap=s=>{const q=s.min.req[0],x=S.L.ex[q.at];return x?`英語を続けるまで、あと${q.key==='cse'?'CSE ':'TOEIC '}${q.min-x[q.key]}点だった`:''};
@@ -192,7 +200,7 @@ const card=async()=>{try{await document.fonts.ready}catch(e){}
  $('card').src=c.toDataURL('image/png');$('card').dataset.rar=F.rar};
 // 結果発表：ドラムロール → 結果画面 → 順位のカウントダウン → 称号 → カード
 const finish=async(F,restored)=>{S.fin=F;if(!F.rar)F.rar=rarityOf(S.L);
- if(!restored){busy=true;$('go').disabled=true;track('結果を見る');document.body.classList.remove('rushing');drumroll(1300);await cut('結果発表','dark',1500);busy=false}
+ if(!restored){busy=true;$('go').disabled=true;track('結果を見る');document.body.classList.remove('rushing');drumroll(1300);await cut('RESULTS<small>結果発表</small>','dark',1500);busy=false}
  S.scr='out';render();const L=S.L;
  const Q=L.quit,qt=QT[Q]||['英語をあきらめた人',''],T=ttl();
  $('lvname').textContent=`「${T.main}」`;$('lvtxt').textContent=(Q?`${Q}で英語をあきらめた。${qt[1]}${L.short?`（${L.short}）`:''} 英語力はCEFR ${F.lv}のまま。`:`CEFR ${F.lv}。${LVT[F.lv]}`)+(L.yrs?` ${CAREER[L.path.car]}として英語で${L.yrs*2}年働いた。`:'');
@@ -213,7 +221,7 @@ const finish=async(F,restored)=>{S.fin=F;if(!F.rar)F.rar=rarityOf(S.L);
  const h=$('lvname');h.classList.remove('slam');h.offsetWidth;h.classList.add('slam');boom(.25);shake(F.lv>='B2');
  const hi=F.lv>='B2'||F.rar==='UR'||F.rar==='SSR';jingle(hi?'rainbow':'gold');confetti(F.lv==='C2'?260:hi?160:F.lv>='B1'||F.rar==='SR'?80:30,hi?'rainbow':'gold');buzz(hi?[80,50,80,50,200]:60);
  await card();const im=$('card');im.classList.remove('deal');im.offsetWidth;im.classList.add('deal');
- if(F.lv==='C2')cut('伝説の<br>バイリンガル','rainbow',1600);else if(F.rar==='UR')cut('UR','rainbow',1200)};
+ if(F.lv==='C2')cut('LEGENDARY<br>BILINGUAL<small>伝説のバイリンガル</small>','rainbow',1600);else if(F.rar==='UR')cut('UR','rainbow',1200)};
 const begin=e=>{e.preventDefault();track('はじめる');const f=new FormData($('start'));const name=($('nm').value.trim()||'あなた').slice(0,10);
  S={scr:'game',name,type:f.get('tp'),goal:f.get('gl'),L:null,k:0,log:[],ex:null,force:null};S.L=newLife(R,S.type,name,S.goal);
  jingle('blue');setReels([7,10,13,4]);ban('','タップして1年を回す');$('ev').textContent=`${name}、小学5年生。英語の授業がはじまる。`;render();
@@ -227,7 +235,7 @@ const setApp=lv=>{const a=$('app');if(APP_URL){const q=new URLSearchParams();if(
 setApp('');
 $('app').addEventListener('click',()=>{if(APP_URL)track('SpeakRecallをクリック')});
 $('share').addEventListener('click',()=>track('Xでシェア'));
-const DEMO=[['sensei','先生（赤以上の回）'],['gold','金'],['rainbow','虹'],['freeze','フリーズ'],['revive','+0復活'],['bloom','全開花'],['rush','RUSH突入'],['keep','RUSH継続'],['end','RUSH終了']];
+const DEMO=[['sensei','先生（赤以上の回）'],['gold','金'],['rainbow','虹'],['freeze','フリーズ'],['revive','ぷちゅん復活'],['bloom','全開花'],['rush','RUSH突入'],['keep','RUSH継続'],['end','RUSH終了']];
 const demo=()=>{const d=$('demo');d.hidden=location.hash!=='#demo';if(d.hidden)return;d.innerHTML='次の1回：'+DEMO.map(x=>`<button data-k="${x[0]}">${x[1]}</button>`).join('');
  d.onclick=e=>{const b=e.target.closest('button');if(!b||!S||!S.L)return;S.force=b.dataset.k;[...d.querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x===b))}};
 addEventListener('hashchange',demo);demo();

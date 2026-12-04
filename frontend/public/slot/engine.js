@@ -75,7 +75,7 @@ export const newLife=(r,type,name,goal)=>({name,type,goal,st:blank(),set:wpick(S
 export const doSpin=(L,s,r,force)=>{const inR=L.rush>0,sm=SETS.find(x=>x[0]===L.set)[1],mAll=L.m*sm*GROW[L.gr][0][s.ph];
  const bloom=force==='bloom'||(!force&&r()<BLOOM),vals={};
  K.forEach(k=>{vals[k]=bloom?10+Math.floor(r()*6):drawV(inR?RUSHW:BASE,mAll*TYPEW[L.type][k],r)});
- if(force==='gold'||force==='rainbow'||force==='freeze'||force==='revive'){const k=K[Math.floor(r()*4)];vals[k]=force==='gold'||force==='revive'?10+Math.floor(r()*3):13+Math.floor(r()*3)}
+ if(force==='gold'||force==='rainbow'||force==='freeze'||force==='revive'){const k=K[Math.floor(r()*4)];vals[k]=force==='gold'?10+Math.floor(r()*3):13+Math.floor(r()*3)}
  if(force==='sensei'){const k=K[Math.floor(r()*4)];vals[k]=Math.max(vals[k],7+Math.floor(r()*3))}
  let rushIn=false,rushKeep=false,rushEnd=false;
  if(inR){L.rushN++;L.rushBest=Math.max(L.rushBest,L.rushN);if(force==='keep'||(!force&&r()<RUSH_KEEP)||(force&&force!=='end'&&r()<RUSH_KEEP))rushKeep=true;else{rushEnd=true;L.rush=0}}
