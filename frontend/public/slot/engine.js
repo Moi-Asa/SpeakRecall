@@ -42,7 +42,7 @@ export const FLOW=[
 {t:'spin',age:'21歳',ph:2,pool:L=>isAbr(L)?'abroad':isWork(L)?'work':'uni'},
 {t:'ex',id:'uni',age:'21歳',exam:L=>isAbr(L)?'ielts':'toeic',tg:[['C1',.0015],['B2',.011],['B1',.25],['A2',.56],['A1',.86]],floor:'A0'},
 {t:'br',age:'大学3年',id:'xc',when:L=>L.path.cr==='uni'||L.path.cr==='uext',q:'交換留学に応募する？',opts:[{k:'no',n:'応募しない',m:null,pop:90,d:'日本でそのまま就活へ'},{k:'short',n:'1か月の語学留学',m:null,pop:15,bonus:{L:4,R:2,W:2,S:4},d:'夏休みに語学学校へ・聞く話すが少し伸びる',req:[{at:'uni',key:'toeic',min:500},{at:'uni',key:'ielts',min:4}],rl:'TOEIC 500 または IELTS 4.0 以上'},{k:'go',n:'交換留学（1年）',m:null,pop:10,bonus:{L:8,R:4,W:4,S:8},d:'1年間、協定校で授業を受ける・各技能が一気に伸びる',req:[{at:'uni',key:'ielts',min:5},{at:'uni',key:'toeic',min:700}],rl:'IELTS 5.0 または TOEIC 700 以上'}]},
-{t:'br',age:'就職',id:'job',q:'どこで働く？',min:{req:[{at:'uni',key:'toeic',min:120},{at:'uni',key:'ielts',min:4}],rl:'CEFR A1（TOEIC 120）以上'},opts:[{k:'jp',n:'日系企業',m:.9,pop:90,d:'伸び 小さめ・英語は昇進のときに必要'},{k:'glo',n:'日系企業の海外部門',m:1.15,pop:12,d:'伸び ややある・海外とのやり取りが日常に',req:[{at:'uni',key:'toeic',min:705},{at:'uni',key:'ielts',min:5.5}],rl:'TOEIC 705 または IELTS 5.5 以上'},{k:'gai',n:'外資系企業',m:1.4,pop:10,d:'伸び 大きい・会議も英語',req:[{at:'uni',key:'toeic',min:785},{at:'uni',key:'ielts',min:5}],rl:'TOEIC 785 または IELTS 5.0 以上'}]},
+{t:'br',age:'就職',id:'job',q:'どこで働く？',min:{req:[{at:'uni',key:'cse',min:1400}],rl:'CEFR A1以上'},opts:[{k:'jp',n:'日系企業',m:.9,pop:90,d:'伸び 小さめ・英語は昇進のときに必要'},{k:'glo',n:'日系企業の海外部門',m:1.15,pop:12,d:'伸び ややある・海外とのやり取りが日常に',req:[{at:'uni',key:'toeic',min:705},{at:'uni',key:'ielts',min:5.5}],rl:'TOEIC 705 または IELTS 5.5 以上'},{k:'gai',n:'外資系企業',m:1.4,pop:10,d:'伸び 大きい・会議も英語',req:[{at:'uni',key:'toeic',min:785},{at:'uni',key:'ielts',min:5}],rl:'TOEIC 785 または IELTS 5.0 以上'}]},
 {t:'spin',age:'23歳',ph:2,pool:L=>L.path.job==='gai'?'gai':'jp'},
 {t:'spin',age:'25歳',ph:2,pool:L=>L.path.job==='gai'?'gai':'jp'},
 {t:'ex',id:'w25',age:'26歳',exam:L=>L.goal==='ielts'||isAbr(L)?'ielts':'toeic',tg:[['C2',.0006],['C1',.0025],['B2',.012],['B1',.29],['A2',.6]],floor:'A1'},
@@ -106,8 +106,8 @@ export const calibrate=(N,seed)=>simulate(N,seed).cal;
 
 const r5=x=>Math.round(x/5)*5;
 // TOEICの技能別CEFR目安（IIBC）。L・Rそれぞれの範囲
-const TL={A0:[5,55],A1:[60,105],A2:[110,270],B1:[275,395],B2:[400,485],C1:[490,495],C2:[495,495]};
-const TR={A0:[5,55],A1:[60,110],A2:[115,270],B1:[275,380],B2:[385,450],C1:[455,495],C2:[495,495]};
+const TL={A0:[90,125],A1:[125,170],A2:[175,270],B1:[275,395],B2:[400,485],C1:[490,495],C2:[495,495]};
+const TR={A0:[65,100],A1:[100,140],A2:[145,270],B1:[275,380],B2:[385,450],C1:[455,495],C2:[495,495]};
 const IB={A0:[1,2],A1:[2,3],A2:[3,3.5],B1:[4,5],B2:[5.5,6.5],C1:[7,8],C2:[8.5,9]};
 const lerp=(a,f)=>a[0]+f*(a[1]-a[0]);
 const pctTop=(so,x,r)=>{const lo=below(so,x),hi=below(so,x+.5);return (so.length-hi+r()*(hi-lo))/so.length};
