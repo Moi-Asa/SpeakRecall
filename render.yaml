@@ -53,6 +53,13 @@ services:
       - key: VITE_INVITE_ONLY
         value: "true"
     routes:
+      # 英語人生スロット（frontend/public/slot/。元は ../eigo-slot）
+      - type: redirect
+        source: /slot
+        destination: /slot/
+      - type: rewrite
+        source: /slot/
+        destination: /slot/index.html
       - type: rewrite
         source: /*
         destination: /index.html

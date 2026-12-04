@@ -1,0 +1,260 @@
+/* VOICE  occasion: a loud, silly game people screenshot and post
+   IDEA   a red pachislot cabinet with four reels, one per English skill, spinning +numbers each school year
+   COLOUR near-black hall, dark cabinet, white reels, hot yellow for the next tap; tiers blue / red / gold / rainbow are the only bright colours
+   TYPE   Dela Gothic One (slot lettering) + Zen Kaku Gothic New
+   SCALE  space 4 8 12 16 24 32 / radius: control 12, inner panel 16, cabinet and box 28 */
+:root{color-scheme:dark;--bg:#0b0b10;--deep:#16161e;--rim:#2e2e3a;--win:#fff;--ink:#151515;--hit:#ffd31a;--txt:#fff;--mute:#b8b8c6;--sub:#555;--blue:#1f6fff;--red:#e8261c;--gold:#e0a800;--rb:linear-gradient(90deg,#ff3b3b,#ffb800,#2fd24a,#1f8bff,#a34bff);
+ --r-ctl:12px;--r-in:16px;--r-out:28px;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+body{transition:background-color .4s}
+h1,h2,h3,.dg{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;line-height:1.15;margin:0}
+button,input{font:inherit}button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
+.band{padding:clamp(16px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+[hidden]{display:none!important}
+/* 日本語の見出しは文節で折り返す */
+h1,h2,h3{word-break:auto-phrase}
+
+/* 見出し：プレイ中のスマホでは1行にして筐体を上に上げる */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 16px;margin-bottom:16px}
+.top h1{font-size:clamp(28px,6vw,52px)}
+.top p{margin:4px 0 0;color:var(--mute);font-weight:700}
+.snd{background:var(--deep);color:var(--txt);border:2px solid var(--rim);border-radius:999px;min-height:44px;padding:0 16px;font-weight:700}
+@media(max-width:820px){body.playing .top{margin-bottom:8px}body.playing .top h1{font-size:24px}body.playing .top p{display:none}body.playing .snd{padding:0 12px;font-size:14px}}
+
+.game{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+/* 筐体 */
+.cab{position:relative;background:var(--deep);border-radius:var(--r-out);padding:16px;box-shadow:inset 0 0 0 2px var(--rim),0 0 0 1px #000,0 24px 48px #0008;transition:filter .3s,box-shadow .3s}
+@media(max-width:480px){.cab{padding:12px;border-radius:24px}}
+.cab.frz{filter:brightness(.2) saturate(.2)}
+.cab.rush{box-shadow:inset 0 0 0 3px var(--hit),0 0 0 4px #ffd31a55,0 24px 48px #0008;animation:glow .8s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:inset 0 0 0 3px #fff,0 0 40px 10px #ffd31a99,0 24px 48px #0008}}
+/* 止まった目の色で筐体が光る */
+.cab.lit-red{box-shadow:inset 0 0 0 2px var(--red),0 0 36px 6px #e8261c66,0 24px 48px #0008}
+.cab.lit-gold{box-shadow:inset 0 0 0 2px var(--gold),0 0 48px 10px #ffd31a77,0 24px 48px #0008}
+.cab.lit-rainbow{box-shadow:inset 0 0 0 2px #fff,0 0 40px 8px #ff3b3b66,0 0 80px 20px #1f8bff55,0 24px 48px #0008}
+.marq{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px 12px}
+.age{font-size:clamp(28px,5vw,40px);color:var(--hit)}
+.stg{font-weight:700;font-size:14px;color:var(--mute)}
+.meter{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.meter small{font-weight:700;font-size:12px;color:var(--mute)}
+.meter b{font-size:clamp(28px,5vw,36px);color:#fff;font-variant-numeric:tabular-nums}
+.cab.spinning .meter b{color:var(--hit)}
+
+.win{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:#050508;padding:8px;border-radius:var(--r-in);box-shadow:inset 0 0 0 1px var(--rim)}
+@media(max-width:480px){.win{gap:4px;padding:6px}}
+.rl{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.rl>span{text-align:center;font-weight:700;font-size:clamp(12px,2.6vw,14px);white-space:nowrap;color:var(--mute);letter-spacing:-.02em}
+.reel{position:relative;height:110px;background:var(--win);border-radius:8px;overflow:hidden;box-shadow:inset 0 12px 16px #0003,inset 0 -12px 16px #0003;transition:box-shadow .2s}
+.reel::after{content:"";position:absolute;inset:0;background:linear-gradient(#fff 0,#fff0 24%,#fff0 76%,#fff 100%);pointer-events:none}
+.strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.tl{height:78px;display:flex;align-items:center;justify-content:center;font-family:"Dela Gothic One",sans-serif;font-size:clamp(22px,5.4vw,40px);line-height:1;color:#767676;letter-spacing:-.04em}
+.tl.n{color:var(--ink)}.tl.blue{color:var(--blue)}.tl.red{color:var(--red)}
+.tl.gold{color:var(--gold);text-shadow:0 2px 0 #7a5c00}
+.tl.rainbow{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sv{position:relative;text-align:center;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(18px,4vw,22px);color:#fff;font-variant-numeric:tabular-nums;line-height:1.2}
+/* 止まった瞬間の手応え */
+.reel.stop{animation:thunk .28s var(--ease)}
+@keyframes thunk{0%{transform:translateY(-6px)}55%{transform:translateY(3px)}100%{transform:none}}
+.reel.h-red{box-shadow:inset 0 0 0 4px var(--red)}
+.reel.h-gold{box-shadow:inset 0 0 0 5px var(--gold),0 0 18px 4px #ffd31acc}
+.reel.h-rainbow{box-shadow:inset 0 0 0 5px #a34bff,0 0 24px 6px #ff3b3bcc,0 0 0 3px #2fd24a}
+.reel.reach{animation:reach .25s steps(2) infinite}
+@keyframes reach{50%{box-shadow:inset 0 0 0 5px var(--hit),0 0 20px 6px #ffd31a}}
+.pop{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-family:"Dela Gothic One",sans-serif;font-size:18px;color:var(--hit);text-shadow:0 2px 0 #000;pointer-events:none;animation:rise 1s var(--ease) forwards;white-space:nowrap}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,8px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-28px)}}
+
+.ban{margin-top:12px;min-height:56px;border-radius:var(--r-in);display:flex;align-items:center;justify-content:center;gap:8px 12px;flex-wrap:wrap;padding:8px 12px;background:#ffffff0d;font-family:"Dela Gothic One",sans-serif;font-size:clamp(18px,3.6vw,22px);text-align:center}
+.ban.blue{background:var(--blue)}.ban.red{background:var(--red);color:#fff;box-shadow:0 0 24px #e8261c88}.ban.gold{box-shadow:0 0 28px #ffd31a88}.ban.gold{background:var(--gold);color:var(--ink)}.ban.rainbow{background:var(--rb);color:#fff;text-shadow:0 2px 0 #0006}.ban.rush{background:var(--hit);color:var(--ink)}
+.ban.flash{animation:fl .14s steps(2) 5}
+@keyframes fl{50%{background:#fff;color:var(--red)}}
+.ban small{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;font-size:15px}
+.rush-tag{display:inline-block;background:var(--ink);color:var(--hit);font-weight:700;border-radius:999px;padding:2px 12px;font-size:14px;font-family:"Zen Kaku Gothic New",sans-serif}
+.ev{background:#ffffff0d;color:var(--txt);border-radius:var(--r-in);padding:12px 16px;margin-top:8px;font-weight:700;font-size:clamp(17px,3vw,20px);line-height:1.45;min-height:84px;display:flex;flex-direction:column;justify-content:center}
+.ev small{font-weight:500;font-size:13px;color:var(--mute)}
+.go{width:100%;min-height:68px;border:0;border-radius:var(--r-in);background:var(--hit);color:var(--ink);font-family:"Dela Gothic One",sans-serif;font-size:24px;box-shadow:0 6px 0 #a88400,0 0 32px #ffd31a44;margin-top:12px;transition:transform .12s var(--ease),box-shadow .12s var(--ease)}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #a88400}
+.go:disabled{filter:grayscale(.6);opacity:.7;cursor:wait}
+.go.rushgo{background:#fff;box-shadow:0 6px 0 var(--hit),0 0 0 3px var(--hit)}
+
+/* スタート */
+.form{background:var(--win);color:var(--ink);border-radius:var(--r-in);padding:16px;margin-top:12px}
+.form h2{font-size:20px;text-wrap:balance}
+.fl{display:block;font-weight:700;margin:8px 0 4px}
+.form input[type=text]{width:100%;font-size:16px;min-height:48px;border:2px solid #ccc;border-radius:var(--r-ctl);padding:0 12px;background:#fff;color:var(--ink);color-scheme:light}
+.seg{display:grid;gap:8px}
+.seg.tp{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.ex3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:340px){.seg.tp{grid-template-columns:minmax(0,1fr)}}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0}
+.seg span{display:flex;flex-direction:column;justify-content:center;min-height:52px;height:100%;border-radius:var(--r-ctl);border:2px solid #ddd;padding:8px 12px;font-weight:700;line-height:1.3;word-break:auto-phrase;overflow-wrap:anywhere}
+.seg.ex3 span{align-items:center;text-align:center;padding:8px 4px}
+.seg.tp span{font-size:15px;padding:8px 10px}
+.seg span small{font-weight:500;font-size:13px;line-height:1.35;color:var(--sub)}
+/* スタート画面では能力値（まだ0）を出さない */
+body.starting .sv,body.starting .marq{display:none}
+.seg input:checked+span{border-color:var(--red);background:#fff1ef;box-shadow:inset 0 0 0 1px var(--red)}
+.seg input:focus-visible+span{outline:3px solid var(--hit)}
+.form .go{margin-top:16px}
+
+/* 分かれ道・受験 */
+.pan{background:var(--win);color:var(--ink);border-radius:var(--r-in);padding:16px;margin-top:8px}
+.pan h3{font-size:22px;text-wrap:balance}
+.pan .sub{margin:4px 0 12px;font-weight:700;color:var(--sub);font-size:14px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;border:2px solid #ddd;background:#fff;border-radius:var(--r-ctl);padding:12px;min-height:60px;color:var(--ink);transition:border-color .15s,transform .12s var(--ease)}
+@media(hover:hover){.opt:not(.no):hover{border-color:var(--red)}}
+.opt:not(.no):active{transform:scale(.98)}
+.opt b{display:block;font-size:18px}
+.opt span{font-size:14px;color:var(--sub);font-weight:700}
+.opt em{display:block;font-style:normal;font-size:13px;font-weight:700;margin-top:4px}
+.opt em.ok{color:#0a7a3b}.opt em.ng{color:#c01d14}
+.opt.no{opacity:.6;cursor:not-allowed;background:#f3f3f3}
+.opt.gate:not(.no){border-color:#0a7a3b;box-shadow:inset 0 0 0 1px #0a7a3b}
+.mine{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--sub)}
+.opt.quit{background:#2a2a2a;border-color:#2a2a2a;color:#fff}.opt.quit span{color:#ddd}
+.exn{font-weight:700;color:var(--sub);font-size:15px}
+.exr{font-family:"Dela Gothic One",sans-serif;font-size:clamp(34px,7vw,48px);color:var(--red);margin:4px 0;font-variant-numeric:tabular-nums}
+.exr.slam{animation:slam .45s var(--ease)}
+@keyframes slam{0%{transform:scale(2.2);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:none}}
+.exd{font-weight:700}
+.cmp{display:block;margin-top:8px;padding:8px 12px;border-radius:var(--r-ctl);background:#fff6cc;color:var(--ink);font-size:14px}
+
+/* 横の能力値と人生ログ */
+.side{display:grid;gap:16px}
+.box{background:var(--deep);border-radius:var(--r-out);padding:16px 20px}
+.box h2{font-size:20px;margin-bottom:8px}
+.tot{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tot .n{font-family:"Dela Gothic One",sans-serif;font-size:clamp(40px,7vw,56px);color:var(--hit);line-height:1;font-variant-numeric:tabular-nums}
+.tot .n small{font-size:20px;color:var(--mute)}
+.tot>small{color:var(--mute);font-weight:700}
+.stats{display:grid;gap:8px;margin-top:12px}
+.st{display:grid;grid-template-columns:7em minmax(0,1fr) 4.2em;align-items:center;gap:12px;font-weight:700}
+.st b{height:16px;border-radius:8px;background:#ffffff14;overflow:hidden;display:block}
+.st b i{display:block;height:100%;background:var(--hit);border-radius:8px;transition:width .6s var(--ease)}
+.st span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-family:"Dela Gothic One",sans-serif;font-size:20px;white-space:nowrap}
+.st span:last-child small{font-family:"Zen Kaku Gothic New",sans-serif;font-size:12px;color:var(--mute)}
+.log ol{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto}
+.log li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid #ffffff14}
+.log li:last-child{animation:logIn .4s var(--ease)}
+@keyframes logIn{from{opacity:0;transform:translateY(8px)}}
+.log .a{font-family:"Dela Gothic One",sans-serif;color:var(--hit);white-space:nowrap}
+.log p{margin:0;font-weight:700;line-height:1.45}
+.log small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;margin-right:4px;background:#ffffff1f;color:#fff;white-space:nowrap;vertical-align:1px}
+.chip.blue{background:var(--blue)}.chip.red{background:var(--red);color:#fff}.chip.gold{background:var(--gold);color:var(--ink)}.chip.rainbow{background:var(--rb)}.chip.ex,.chip.rush{background:var(--hit);color:var(--ink)}
+.empty{color:var(--mute);margin:0}
+
+/* 結果 */
+.out{background:radial-gradient(120% 80% at 30% 0%,#2a2410 0,var(--bg) 60%);color:var(--txt)}
+.out .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:center}
+@media(max-width:820px){.out .wrap{grid-template-columns:minmax(0,1fr);gap:24px}}
+.out img{width:100%;border-radius:var(--r-in);box-shadow:0 0 0 1px var(--rim),0 0 60px #ffd31a33;display:block}
+.out img.deal{animation:deal .7s var(--ease)}
+/* カードの光もレア度の色 */
+.out img[data-rar=N]{box-shadow:0 0 0 1px var(--rim),0 0 40px #9aa0a633}
+.out img[data-rar=R]{box-shadow:0 0 0 1px var(--rim),0 0 60px #1f6fff55}
+.out img[data-rar=SR]{box-shadow:0 0 0 1px var(--rim),0 0 70px #ffd31a66}
+.out img[data-rar=SSR]{box-shadow:0 0 0 1px var(--rim),-30px 0 70px #ff3b3b55,30px 0 70px #1f8bff55,0 20px 70px #2fd24a44}
+.out img[data-rar=UR]{box-shadow:0 0 0 2px #fff,-40px 0 90px #ff3b3b77,40px 0 90px #a34bff77,0 30px 90px #2fd24a55}
+@keyframes deal{0%{transform:perspective(900px) rotateY(80deg) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.rank{font-family:"Dela Gothic One",sans-serif;font-size:clamp(22px,3.6vw,30px);line-height:1.25}
+.rank em{font-style:normal;color:var(--hit);font-variant-numeric:tabular-nums}
+.rank small{display:block;margin-top:4px;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;font-size:14px;line-height:1.5;color:var(--mute)}
+.out h2{font-size:clamp(32px,6vw,52px);margin:8px 0;text-wrap:balance}
+.out h2.slam{animation:slam .55s var(--ease)}
+.lvt{margin:0 0 12px;font-weight:700}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.badges:empty{display:none}
+.badges span{background:#ffffff14;color:var(--hit);font-weight:700;font-size:14px;border-radius:999px;padding:4px 12px}
+.exs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.exs div{background:var(--deep);border-radius:var(--r-ctl);padding:8px 12px;font-weight:700;line-height:1.3;box-shadow:inset 0 0 0 1px var(--rim)}
+.exs div.me{box-shadow:inset 0 0 0 2px var(--hit)}
+.exs small{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.meta{font-weight:700;margin:0 0 16px}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:var(--r-ctl);font-weight:700;text-decoration:none;border:0;font-size:17px}
+.btn.x{background:var(--hit);color:var(--ink)}
+.btn.re{background:transparent;color:var(--txt);box-shadow:inset 0 0 0 2px var(--rim)}
+.hint{font-size:13px;margin:12px 0 0;color:var(--mute)}
+
+/* SpeakRecall への誘導 */
+.cta{background:var(--deep);color:#fff}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:820px){.cta .wrap{grid-template-columns:minmax(0,1fr)}}
+.cta h2{font-size:clamp(28px,4.4vw,42px);text-wrap:balance}
+.cta p{color:#ddd;margin:12px 0 0;max-width:60ch}
+.phone{background:#fff;color:var(--ink);border-radius:var(--r-out);padding:16px;box-shadow:inset 0 0 0 6px #2a2a2a,0 0 0 1px #000}
+.phone .q{font-size:13px;color:var(--sub);margin:0}
+.phone .w{font-family:"Dela Gothic One",sans-serif;font-size:26px;margin:4px 0}
+.phone .m{font-weight:700;margin:0 0 12px}
+.phone .ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.phone .ans span{background:#f2f2f2;border-radius:var(--r-ctl);padding:12px 8px;text-align:center;font-weight:700;font-size:14px}
+.phone .ans span.y{background:var(--hit)}
+.sr{margin-top:16px;background:var(--hit);color:var(--ink);gap:12px;padding:0 24px 0 8px}
+.sr img{width:36px;height:36px;border-radius:9px;flex:none;display:block}
+
+/* 確率と出典 */
+.src{background:var(--bg);color:var(--mute);font-size:14px;border-top:1px solid var(--rim)}
+.src summary{font-family:"Dela Gothic One",sans-serif;font-size:20px;color:var(--txt);cursor:pointer;min-height:44px;display:flex;align-items:center}
+.src h3{font-size:16px;color:var(--txt);margin:16px 0 8px}
+.src ul{margin:0;padding-left:1.2em;max-width:80ch}
+.src li{margin:4px 0}
+.tw{overflow-x:auto}
+.src table{border-collapse:collapse;min-width:520px;color:var(--txt)}
+.src th,.src td{padding:8px 12px;border-bottom:1px solid #ffffff1f;text-align:left;white-space:nowrap}
+.src td.n{text-align:right;font-variant-numeric:tabular-nums}
+
+/* デモメニュー（#demo） */
+.demo{position:fixed;left:8px;bottom:8px;z-index:30;background:#000d;color:#fff;border-radius:var(--r-ctl);padding:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 16px);font-size:13px}
+.demo button{min-height:36px;border:0;border-radius:8px;padding:0 12px;font-weight:700}
+.demo button.on{background:var(--hit)}
+
+/* 演出：全画面のカットイン、紙吹雪、揺れ、RUSH中の背景 */
+.cut{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;visibility:hidden;overflow:hidden}
+.cut::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#ffd31a55 0 9deg,#0000 9deg 18deg),#0009;opacity:0}
+.cut.on{visibility:visible;animation:cutBox var(--d,900ms) linear both}
+.cut.on::before{animation:burst var(--d,900ms) linear both}
+.cut.rainbow::before{background:repeating-conic-gradient(from 0deg,#ff3b3b66 0 9deg,#ffb80066 9deg 18deg,#2fd24a66 18deg 27deg,#1f8bff66 27deg 36deg,#a34bff66 36deg 45deg),#000a}
+.cut.dark::before{background:#000c}
+.cut b{position:relative;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(44px,13vw,96px);color:#fff;text-shadow:0 5px 0 #000,0 0 28px #000;text-align:center;line-height:1.1;padding:0 16px}
+.cut.on b{animation:slamIn var(--d,900ms) var(--ease) both}
+.cut.gold b{color:var(--hit)}
+.cut.rainbow b{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 5px 0 #000)}
+.cut small{display:block;font-size:.4em;color:#fff;-webkit-text-fill-color:#fff}
+@keyframes cutBox{0%,100%{opacity:0}8%,85%{opacity:1}}
+@keyframes burst{0%{opacity:0;transform:rotate(0) scale(.6)}15%{opacity:1}100%{opacity:1;transform:rotate(40deg) scale(1)}}
+@keyframes slamIn{0%{transform:scale(3);opacity:0}18%{transform:scale(.92);opacity:1}26%{transform:scale(1.04)}34%,100%{transform:scale(1)}}
+.fx{position:fixed;inset:0;width:100%;height:100%;z-index:21;pointer-events:none}
+.shake-s{animation:shake .3s linear}
+.shake-l{animation:shake .55s linear}
+@keyframes shake{10%{transform:translate(-6px,3px)}20%{transform:translate(6px,-4px)}30%{transform:translate(-5px,-3px)}40%{transform:translate(5px,4px)}50%{transform:translate(-4px,2px)}60%{transform:translate(4px,-2px)}70%{transform:translate(-2px,2px)}80%{transform:translate(2px,-1px)}100%{transform:none}}
+body.rushing{background:repeating-linear-gradient(135deg,#0b0b10 0 28px,#1d1806 28px 56px)}
+/* 先生のカットイン：赤・金・虹の確定。帯の色がそのまま確定した色 */
+.sensei{position:fixed;left:0;right:0;top:50%;z-index:22;pointer-events:none;display:flex;align-items:center;gap:12px;padding:16px max(5vw,16px);transform:translateY(-50%);visibility:hidden;--c:var(--red);--d:1400ms}
+.sensei::before{content:"";position:absolute;inset:0;background:var(--c);clip-path:polygon(0 12%,100% 0,100% 88%,0 100%);box-shadow:0 0 0 100vmax #0009}
+.sensei.gold{--c:linear-gradient(100deg,#a87800,#ffd31a 45%,#fff3b0 55%,#e0a800)}
+.sensei.rainbow{--c:linear-gradient(100deg,#ff3b3b,#ffb800,#2fd24a,#1f8bff,#a34bff)}
+.sensei.on{visibility:visible;animation:sBox var(--d) linear both}
+.sensei.on::before{animation:sBand var(--d) var(--ease) both}
+.sensei svg{position:relative;flex:none;width:clamp(104px,26vw,168px);height:auto;filter:drop-shadow(0 6px 0 #0006)}
+.sensei.on svg{animation:sIn var(--d) var(--ease) both}
+.sensei .bub{position:relative;background:#fff;color:var(--ink);border-radius:var(--r-in);padding:12px 16px;box-shadow:0 6px 0 #0006;max-width:min(560px,100%)}
+.sensei .bub::before{content:"";position:absolute;left:-12px;top:50%;margin-top:-10px;border:10px solid transparent;border-right:14px solid #fff;border-left:0}
+.sensei.on .bub{animation:sBub var(--d) var(--ease) both}
+.sensei .bub b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(24px,6.4vw,44px);line-height:1.15;word-break:auto-phrase}
+.sensei.gold .bub b{color:#9a6b00}.sensei.red .bub b{color:var(--red)}
+.sensei.rainbow .bub b{background:linear-gradient(90deg,#e01f1f,#d98a00,#1a9e36,#1667d6,#8a35e0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sensei .sp{opacity:0}.sensei.gold .sp,.sensei.rainbow .sp{opacity:1}
+.sensei .m1{display:none}.sensei.red .m1{display:inline}.sensei.red .m2{display:none}
+.sensei .bl{opacity:0}.sensei.rainbow .bl{opacity:.7}
+@keyframes sBox{0%,100%{opacity:0}6%,88%{opacity:1}}
+@keyframes sBand{0%{transform:scaleY(0)}12%{transform:scaleY(1.1)}18%,100%{transform:none}}
+@keyframes sIn{0%{transform:translateX(-120%) rotate(-12deg)}22%{transform:translateX(6%) rotate(3deg)}30%,100%{transform:none}}
+@keyframes sBub{0%,18%{transform:scale(.2);opacity:0}32%{transform:scale(1.08);opacity:1}40%,100%{transform:none;opacity:1}}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cut.on{opacity:1}.cut.on::before{opacity:1}}

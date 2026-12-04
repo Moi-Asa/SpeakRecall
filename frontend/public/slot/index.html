@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英語人生スロット</title>
+<meta name="description" content="確率は現実どおり。英語ペラペラ（B2以上）になれるのは50人に1人。小5から1年ずつスロットを回して、あなたの英語人生を1分で体験。">
+<!-- OGP：公開先は SpeakRecall のサイトの /slot/（ogp.png は 1200×630、元は ogp-src.html） -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="英語人生スロット">
+<meta property="og:description" content="確率は現実どおり。英語ペラペラ（B2以上）になれるのは50人に1人。">
+<meta property="og:url" content="https://speakrecall.onrender.com/slot/">
+<meta property="og:image" content="https://speakrecall.onrender.com/slot/ogp.png">
+<link rel="icon" href="img/speakrecall.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ui.js"></script>
+</head>
+<body>
+<div class="cut" id="cut" aria-live="polite"></div>
+<div class="sensei" id="sensei" aria-live="polite"><svg viewBox="0 0 160 170" aria-hidden="true"><circle cx="80" cy="92" r="72" fill="#fff" stroke="#151515" stroke-width="5"/><path d="M24 84c0-40 26-62 56-62s56 22 56 62c-10-18-26-30-56-30S34 66 24 84z" fill="#2a2a33"/><g class="bl" fill="#ff8a8a"><ellipse cx="42" cy="114" rx="11" ry="7"/><ellipse cx="118" cy="114" rx="11" ry="7"/></g><g fill="none" stroke="#151515" stroke-width="5"><rect x="30" y="80" width="40" height="28" rx="12"/><rect x="90" y="80" width="40" height="28" rx="12"/><path d="M70 92h20"/></g><g fill="#151515"><circle cx="50" cy="95" r="5"/><circle cx="110" cy="95" r="5"/></g><path class="m1" d="M60 126q20 16 40 0" fill="none" stroke="#151515" stroke-width="6" stroke-linecap="round"/><path class="m2" d="M56 122q24 30 48 0z" fill="#151515"/><g class="sp" fill="#ffd31a" stroke="#151515" stroke-width="3"><path d="M146 20l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/><path d="M14 36l4 8 8 4-8 4-4 8-4-8-8-4 8-4z"/></g></svg><div class="bub"><b id="sline"></b></div></div>
+<canvas class="fx" id="fx" aria-hidden="true"></canvas>
+
+<section class="band">
+ <div class="wrap">
+  <div class="top">
+   <div><h1>英語人生スロット</h1><p>確率は現実どおり。英語ペラペラ（B2以上）になれるのは50人に1人。</p></div>
+   <button class="snd" id="snd" aria-pressed="true">音あり</button>
+  </div>
+  <div class="game">
+   <div class="cab" id="cab">
+    <div class="marq"><div><div class="age dg" id="age">小5</div><div class="stg" id="stg">4本のリール＝4技能。1年ずつ回す</div></div><div class="meter"><small>総合</small><b class="dg" id="tot2">0</b></div></div>
+    <div class="win" id="win">
+     <div class="rl"><span>リスニング</span><div class="reel"><div class="strip" id="r0"></div></div><b class="sv" id="v0">0</b></div>
+     <div class="rl"><span>リーディング</span><div class="reel"><div class="strip" id="r1"></div></div><b class="sv" id="v1">0</b></div>
+     <div class="rl"><span>ライティング</span><div class="reel"><div class="strip" id="r2"></div></div><b class="sv" id="v2">0</b></div>
+     <div class="rl"><span>スピーキング</span><div class="reel"><div class="strip" id="r3"></div></div><b class="sv" id="v3">0</b></div>
+    </div>
+
+    <form class="form" id="start">
+     <h2>あなたの英語人生をはじめる</h2>
+     <label class="fl" for="nm">名前</label>
+     <input type="text" id="nm" maxlength="10" placeholder="例：たろう" autocomplete="off">
+     <span class="fl">タイプ</span>
+     <div class="seg tp">
+      <label><input type="radio" name="tp" value="in" checked><span>インプット派<small>リスニング・リーディングが伸びやすい</small></span></label>
+      <label><input type="radio" name="tp" value="out"><span>アウトプット派<small>ライティング・スピーキングが伸びやすい</small></span></label>
+     </div>
+     <span class="fl">目標の試験</span>
+     <div class="seg ex3">
+      <label><input type="radio" name="gl" value="eiken" checked><span>英検</span></label>
+      <label><input type="radio" name="gl" value="toeic"><span>TOEIC</span></label>
+      <label><input type="radio" name="gl" value="ielts"><span>IELTS</span></label>
+     </div>
+     <button class="go" type="submit">はじめる</button>
+    </form>
+
+    <div id="play" hidden>
+     <div class="ban" id="ban">タップして1年を回す</div>
+     <div class="ev" id="ev">あなたの英語人生がはじまります。</div>
+
+     <div class="pan" id="br" hidden><h3 id="brt"></h3><p class="sub">英語の成績しだいで、選べる道が増える</p><div class="opts" id="bro"></div></div>
+     <div class="pan" id="ex" hidden><div class="exn" id="exn"></div><div class="exr" id="exr"></div><div class="exd" id="exd"></div></div>
+     <button class="go" id="go">タップして1年を回す</button>
+    </div>
+   </div>
+
+   <div class="side">
+    <div class="box"><div class="tot"><div><small>総合</small><div class="n"><span id="tot">0</span><small> / 400</small></div></div><small id="who">素質 設定？・成長タイプ？</small></div><div class="stats" id="stats"></div></div>
+    <div class="box log"><h2 id="lifeh">あなたの英語人生</h2><ol id="log"></ol><p class="empty" id="empty">ここに1年ずつ刻まれていきます。</p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band out" id="out" hidden aria-live="polite">
+ <div class="wrap">
+  <img id="card" alt="結果カード">
+  <div>
+   <div class="rank" id="rank"></div>
+   <h2 id="lvname"></h2>
+   <p class="lvt" id="lvtxt"></p>
+   <div class="badges" id="badges"></div>
+   <div class="exs" id="exs"></div>
+   <p class="meta" id="meta"></p>
+   <div class="acts"><a class="btn x" id="share" target="_blank" rel="noopener">Xでシェア</a><button class="btn re" id="again">もう1回</button></div>
+   <p class="hint">結果カードは長押し（右クリック）で画像を保存できます。</p>
+  </div>
+ </div>
+</section>
+
+<section class="band cta">
+ <div class="wrap">
+  <div>
+   <h2>スロットじゃ英語は話せない。<br>でも、毎日1分なら。</h2>
+   <p>SpeakRecallは日本人のための英単語・フレーズ学習アプリ。会議の「Sorry?」も、道案内の「Go straight and turn left.」も、1日1分の復習で口から出るようになります。</p>
+   <a class="btn sr" id="app"><img src="img/speakrecall.png" alt="" width="36" height="36"><span>SpeakRecallをはじめる</span></a>
+  </div>
+  <div class="phone" aria-hidden="true">
+   <p class="q">今日のフレーズ 3/10</p>
+   <p class="w">turn left</p>
+   <p class="m">「左に曲がる」を使って道案内すると？</p>
+   <div class="ans"><span class="y">Go straight and turn left.</span><span>Left is turn, yes.</span><span>I turn left you.</span><span>Station… left?</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band src">
+ <div class="wrap">
+  <details>
+   <summary>確率と出典</summary>
+   <h3>1本のリールの出目（通常時／RUSH中）</h3>
+   <div class="tw"><table>
+    <thead><tr><th>出目</th><th>通常時</th><th>RUSH中</th></tr></thead>
+    <tbody>
+     <tr><td>+0〜+3</td><td class="n">66%</td><td class="n">40%</td></tr>
+     <tr><td>+4〜+6（青）</td><td class="n">24%</td><td class="n">32%</td></tr>
+     <tr><td>+7〜+9（赤）</td><td class="n">7%</td><td class="n">12.2%</td></tr>
+     <tr><td>+10〜+12（金）</td><td class="n">2.4%</td><td class="n">12%</td></tr>
+     <tr><td>+13〜+15（虹）</td><td class="n">0.6%</td><td class="n">3.8%</td></tr>
+    </tbody></table></div>
+   <ul>
+    <li>英語脳RUSH：通常時の1回ごとに8%で突入。RUSH中は1回ごとに60%で継続。全開花（4本すべて金以上）は0.15%。</li>
+    <li>進路・素質・成長タイプ・タイプは、出目の確率を大きい数字の側へずらします（出目は+0〜+15のまま）。各技能の上限は100。</li>
+    <li>素質の設定：1が30% 2が25% 3が20% 4が13% 5が8% 6が4%。成長タイプ：早熟30% 普通45% 晩成25%。</li>
+   </ul>
+   <h3>レベルの対応（CEFR）</h3>
+   <div class="tw"><table>
+    <thead><tr><th>CEFR</th><th>英検</th><th>英検CSE</th><th>TOEIC L&amp;R</th><th>IELTS</th></tr></thead>
+    <tbody>
+     <tr><td>C2</td><td>1級（高得点）</td><td class="n">3300〜</td><td class="n">990</td><td class="n">8.5〜9.0</td></tr>
+     <tr><td>C1</td><td>1級</td><td class="n">2600〜3299</td><td class="n">945〜</td><td class="n">7.0〜8.0</td></tr>
+     <tr><td>B2</td><td>準1級</td><td class="n">2300〜2599</td><td class="n">785〜</td><td class="n">5.5〜6.5</td></tr>
+     <tr><td>B1</td><td>2級</td><td class="n">1950〜2299</td><td class="n">550〜</td><td class="n">4.0〜5.0</td></tr>
+     <tr><td>A2</td><td>準2級・準2級プラス</td><td class="n">1700〜1949</td><td class="n">225〜</td><td class="n">4.0未満</td></tr>
+     <tr><td>A1</td><td>3級</td><td class="n">1400〜1699</td><td class="n">120〜</td><td class="n">4.0未満</td></tr>
+    </tbody></table></div>
+   <h3>使っている数字</h3>
+   <ul>
+    <li>中3で英検3級相当（A1）以上 約52%、高3で準2級相当（A2）以上 51.6%・2級相当（B1）以上 約22%：文部科学省「英語教育実施状況調査」</li>
+    <li>B2〜C1の「ペラペラ」は日本人の2%以下：Forbes JAPAN 掲載記事。最終判定はB2以上2%、C1以上0.5%、C2 0.1%に設定</li>
+    <li>英検のCEFR・CSEスコアと合格ライン（3級1456、準2級1728、準2級プラス1829、2級1980、準1級2304、1級2630）：日本英語検定協会・旺文社 CEFR対照表</li>
+    <li>試験ごとに使う技能：英検とCEFRは4技能の合計、TOEIC L&amp;Rはリスニングとリーディングを別々に判定して足し算（IIBCが公表する技能別のCEFR目安）、IELTSは4技能それぞれのバンドを出して平均（0.25と0.75で切り上げる公式の丸め方）。IELTSのA1・A2のバンドは推定です。IELTSのCEFR対応：文部科学省 CEFR対照表（A1・A2は対応なし）</li>
+    <li>進路の条件：国内大学の英語外部試験利用は「英検CSE 1980 または IELTS 4.0」（立教大学の出願資格方式・旺文社パスナビ掲載）。外資系企業は、外資系内定者のTOEIC平均869点（外資就活ドットコム調べ）が平均なので、最低ラインはCEFR B2（TOEIC 785）。交換留学のTOEICは、鹿児島大学・横浜市立大学の協定校一覧にあるTOEIC 750の枠を参考に、少し下げて700にしています。英語科・国際科（英検準2級）と高校留学（英検準2級プラス）は、英語の成績だけで決まるようにした目安です。</li>
+    <li>IELTSの条件はゲーム用に下げています：このゲームのIELTSは4技能のバンドの平均なので、同い年の上位1%でも5.0前後になります。実際の基準（海外大学の学部 6.0〜6.5・IELTS公式ガイド、ファウンデーションコース 5.5、交換留学 5.5、大学院 6.5〜7.0）のままだとほぼ誰も届かないため、海外の大学（学部）5.0、ファウンデーション 4.5、交換留学 5.0、外資系 5.0、海外の大学院・MBA 5.5 にして、届く人の割合を現実に近づけました。</li>
+    <li>進路の割合と、上記以外の段階のレベル配分は推定です。2万人分の人生をシミュレーションして順位を出しています。</li>
+    <li>受験の点数は下がりません（前回より低いときは自己ベストのまま）。そのぶん区切りを調整し、高3のB1以上は約22%、最終のB2以上は約2%に合わせています。大人になってからも英語を続けた人が伸びるように、21歳・26歳・最終の区切りは高3よりゆるくしています（B1以上は 高3 約22% → 21歳 約28% → 26歳以降 約35%。推定）。</li>
+    <li>英語をあきらめる：各分かれ道で自分から選べるほか、英語を続ける最低ライン（中3は英検CSE 1150、高3は英検CSE 1400、21歳はTOEIC 120＝CEFR A1）に届かないと、そこで英語人生が終わります。順位のシミュレーションでも、最低ラインに届かない人と各分かれ道で3%の人が英語をあきらめます。</li>
+    <li>人生延長：26歳の受験の成績で「英語を仕事にする道」を選ぶと、スピンが3〜4回増えて最長34歳まで続きます（観光・インバウンドの仕事＝TOEIC 550、英語の先生＝英検準1級またはTOEIC 785、海外駐在＝海外部門か外資系でTOEIC 705、海外の大学院・MBA＝IELTS 5.5、通訳・翻訳者＝英検1級またはIELTS 7.0）。英語の先生は文部科学省が英語教員に目標としている英検準1級（B2）を参考にした目安です。</li>
+    <li>カードのレア度（N・R・SR・SSR・UR）は英語力とは別に、総合値・金と虹の回数・RUSHの最高連数・全開花・条件付きの道を選んだ回数で決まります。目安はNが5%、Rが69%、SRが22%、SSRが3.3%、URが0.4%（条件付きの道を積極的に選ぶほど上がりやすい）。</li>
+    <li>TOEICの比較：大学生の平均（公開テスト601点、学年別557〜614点、大学院生642点）と学内受験の平均466点はIIBC「DATA &amp; ANALYSIS 2026」（2025年度）。海外部門への期待705点はIIBC「英語活用実態調査2022」。大学別の平均はIIBCが公表しておらず、日経のデータを引いたランキング（就活生の自己申告がもと）の参考値です。</li>
+    <li>TOEIC受験者の中の順位（推定）：日本のTOEIC L&amp;R受験者（公開テストとIPテスト）の平均564点・標準偏差181点（IIBC「2025 Report on Test Takers Worldwide」）の正規分布で近似し、人数は2025年度の受験者196.4万人（IIBC「DATA &amp; ANALYSIS 2026」）で数えています。実際の分布とは差があります。CEFRと「同い年 約100万人中」の順位は、英語を勉強していない人も含めた同い年全員との比較です。このゲームの最終のTOEICは、同い年全員の平均が約405点ですが、点数が上位半分の人だけで見ると平均は約563点で、実際の受験者の平均564点とほぼ同じです。同い年の上位半分が、実際にTOEICを受ける人たちにあたると考えています。</li>
+    <li>英検・TOEIC・IELTSは各団体の登録商標です。このゲームは各団体とは関係ありません。</li>
+   </ul>
+  </details>
+ </div>
+</section>
+
+<div class="demo" id="demo" hidden></div>
+
+</body>
+</html>
