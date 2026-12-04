@@ -306,4 +306,68 @@ body.rushing{background:repeating-linear-gradient(135deg,#0b0b10 0 28px,#1d1806 
 @keyframes sIn{0%{transform:translateX(-120%) rotate(-12deg)}22%{transform:translateX(6%) rotate(3deg)}30%,100%{transform:none}}
 @keyframes sBub{0%,18%{transform:scale(.2);opacity:0}32%{transform:scale(1.08);opacity:1}40%,100%{transform:none;opacity:1}}
 
+/* ===== 質感：金属の筐体、ドラムのリール、LEDの帯、アーケードのボタン、重いカットイン ===== */
+:root{--chrome:linear-gradient(135deg,#fafaff 0,#9a9aab 22%,#f4f4fa 42%,#5e5e6e 64%,#d6d6e2 82%,#8a8a99 100%);
+ --goldm:linear-gradient(180deg,#fffbe0 0,#ffe27a 30%,#ffc400 48%,#a87200 52%,#ffd84a 78%,#fff1a8 100%);
+ --redm:linear-gradient(180deg,#ff9b8f 0,#ff3b2b 45%,#b8100a 55%,#ff5a48 100%);
+ --bluem:linear-gradient(180deg,#9cc4ff 0,#2f7dff 45%,#0d47c9 55%,#4b92ff 100%)}
+html,body{background:radial-gradient(120% 70% at 50% -10%,#24203a 0,#0b0b10 55%) fixed,#0b0b10}
+/* 筐体：金属の枠と上下のランプ */
+.cab{background:linear-gradient(180deg,#24242e 0,#121218 38%,#0c0c11 100%)}
+.cab::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;background:var(--chrome);pointer-events:none;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.cab::after{content:"";position:absolute;left:28px;right:28px;top:5px;height:6px;border-radius:3px;pointer-events:none;
+ background:radial-gradient(circle,var(--lamp,#ffd31a) 0 2px,#0000 2.6px) 0 50%/14px 6px repeat-x;filter:drop-shadow(0 0 4px var(--lamp,#ffd31a));opacity:.55}
+@media(max-width:480px){.cab::after{top:3px;left:20px;right:20px}}
+.cab.spinning::after,.cab.rush::after{opacity:1;animation:chase .5s linear infinite}
+.cab.lit-red{--lamp:#ff4a3a}.cab.lit-gold{--lamp:#ffd31a}.cab.lit-rainbow{--lamp:#fff}
+.cab.lit-red::after,.cab.lit-gold::after,.cab.lit-rainbow::after{opacity:1}
+@keyframes chase{to{background-position-x:14px}}
+.age,.meter b{background:var(--goldm);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #0009)}
+.cab.spinning .meter b{color:transparent}
+/* リール：窓は黒い奥、リールは筒の陰とガラスの照り */
+.win{background:linear-gradient(180deg,#2c2c38,#0a0a0e);box-shadow:inset 0 0 0 1px #000,inset 0 2px 0 #ffffff1a,inset 0 8px 18px #000c}
+.reel{background:linear-gradient(180deg,#c9c9d2 0,#fff 26%,#fff 74%,#c9c9d2 100%);box-shadow:0 0 0 1px #000,0 1px 0 #ffffff24}
+.reel::after{background:linear-gradient(180deg,#000a 0,#0000 24%,#0000 76%,#000a 100%),linear-gradient(165deg,#ffffff8c 0,#fff0 34%)}
+.tl{text-shadow:0 2px 0 #0002}
+.tl.n{color:#26262e}
+.tl.red,.tl.gold,.tl.blue{-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 #0006)}
+.tl.red{background-image:linear-gradient(180deg,#ff6a58 0,#e8261c 48%,#b30f07 52%,#e8261c 100%)}
+.tl.gold{background-image:linear-gradient(180deg,#ffd84a 0,#e6a800 48%,#a87200 52%,#e0a000 100%);filter:drop-shadow(0 0 1px #5a3c00) drop-shadow(0 2px 0 #5a3c00)}
+.tl.blue{background-image:linear-gradient(180deg,#4b8fff 0,#1f62f0 48%,#0b3fb0 52%,#1f6fff 100%)}
+.tl.rainbow{filter:drop-shadow(0 2px 0 #0007)}
+.rl>span{text-shadow:0 1px 0 #000}
+.sv{text-shadow:0 2px 0 #000}
+/* 帯：LEDの表示板 */
+.ban{background:radial-gradient(circle,#ffffff14 1px,#0000 1.6px) 0 0/5px 5px,linear-gradient(#07070b,#101016);
+ box-shadow:inset 0 0 0 1px #000,inset 0 2px 8px #000,0 1px 0 #ffffff14;text-shadow:0 0 10px currentColor}
+.ban.blue{background:radial-gradient(circle,#ffffff22 1px,#0000 1.6px) 0 0/5px 5px,linear-gradient(#3b86ff,#0d47c9)}
+.ban.red{background:radial-gradient(circle,#ffffff22 1px,#0000 1.6px) 0 0/5px 5px,linear-gradient(#ff5a48,#b8100a)}
+.ban.gold{background:radial-gradient(circle,#ffffff33 1px,#0000 1.6px) 0 0/5px 5px,var(--goldm);color:#2a1d00;text-shadow:0 1px 0 #fff8}
+.ban.rush{background:radial-gradient(circle,#0000001a 1px,#0000 1.6px) 0 0/5px 5px,linear-gradient(#ffe680,#ffc400);text-shadow:none}
+.ban.rainbow{background:radial-gradient(circle,#ffffff33 1px,#0000 1.6px) 0 0/5px 5px,var(--rb)}
+/* 出来事：ガラスの板 */
+.ev{background:linear-gradient(180deg,#ffffff14,#ffffff06);box-shadow:inset 0 0 0 1px #ffffff14,inset 0 1px 0 #ffffff1f}
+/* ボタン：アーケードの押しボタン */
+.go{background:linear-gradient(180deg,#fff6a0 0,#ffd31a 42%,#f0b400 58%,#ffcf2e 100%);
+ box-shadow:inset 0 2px 0 #fffc,inset 0 -3px 0 #0002,0 6px 0 #8a6200,0 10px 28px #ffd31a55;text-shadow:0 1px 0 #fff8}
+.go:active{transform:translateY(4px);box-shadow:inset 0 2px 0 #fffc,inset 0 -2px 0 #0002,0 2px 0 #8a6200,0 4px 14px #ffd31a55}
+.go.rushgo{background:linear-gradient(180deg,#fff,#ffeaa0);box-shadow:inset 0 2px 0 #fff,0 6px 0 #c99a00,0 0 0 3px var(--hit),0 0 30px #ffd31a99}
+/* 横の箱：金属のふち */
+.box{background:linear-gradient(180deg,#1c1c25,#121218);box-shadow:inset 0 0 0 1px #ffffff14,inset 0 1px 0 #ffffff1f}
+.tot .n{background:var(--goldm);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tot .n small{-webkit-text-fill-color:var(--mute)}
+.st b i{background:var(--goldm)}
+/* カットイン：白い閃光、太い縁取り、金属の文字 */
+.cut::after{content:"";position:absolute;inset:0;background:#fff;opacity:0}
+.cut.on::after{animation:flashIn var(--d,900ms) linear both}
+@keyframes flashIn{0%{opacity:.9}10%{opacity:0}100%{opacity:0}}
+.cut.dark.on::after,.cut.night.on::after{animation:none}
+.cut b{text-shadow:0 0 0 #000,3px 3px 0 #000,-3px 3px 0 #000,3px -3px 0 #000,-3px -3px 0 #000,0 8px 0 #000,0 0 40px #000;letter-spacing:.01em}
+.cut.gold b{background:var(--goldm);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+ filter:drop-shadow(3px 0 0 #000) drop-shadow(-3px 0 0 #000) drop-shadow(0 3px 0 #000) drop-shadow(0 -3px 0 #000) drop-shadow(0 8px 0 #000)}
+.cut.rainbow b{filter:drop-shadow(3px 0 0 #000) drop-shadow(-3px 0 0 #000) drop-shadow(0 3px 0 #000) drop-shadow(0 -3px 0 #000) drop-shadow(0 8px 0 #000)}
+.cut small{text-shadow:0 2px 0 #000,0 0 12px #000;-webkit-text-fill-color:#fff;letter-spacing:.04em}
+.cut.gold::before{background:repeating-conic-gradient(from 0deg,#ffd31a66 0 6deg,#0000 6deg 12deg),radial-gradient(circle,#5a3d00cc 0,#000d 70%)}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cut.on{opacity:1}.cut.on::before{opacity:1}}
