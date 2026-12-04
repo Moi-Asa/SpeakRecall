@@ -12,7 +12,9 @@ const FRAME={N:['灰','#9aa0a6','#3a3e45','#24272c','#e6e8eb','#5f6368'],R:['青
 const TN={rainbow:'虹',gold:'金',red:'赤',blue:'青','':''};
 // 演出の文字は英語（下に小さく日本語）
 const TE={rainbow:'RAINBOW',gold:'GOLD',red:'RED',blue:'BLUE','':''};
-const TH=78,OFF=16;
+const TH=78;let OFF=16;
+// リールの高さが画面で変わっても、目を真ん中に止める
+const setOff=()=>{const r=document.querySelector('.reel');if(r&&r.clientHeight)OFF=Math.round((r.clientHeight-TH)/2)};
 // TOEIC受験者の中での位置（推定）
 const TK=Math.round(TOEIC_TAKERS.n/10000);
 const topTxt=sc=>{const q=toeicTop(sc)*100;return (q<1?q.toFixed(1):Math.round(q))+'%'};
@@ -62,7 +64,7 @@ const markStop=(j,v)=>{const b=reelBox(j),t=tierOf(v);b.classList.remove('stop',
  else if(t==='gold'){tone(1319,.14,.06);shake(false);buzz(50);confetti(24,'gold',b)}
  else tone(v>=7?880:620,.05,.05)};
 // reach：手前のリールに金以上が出ていたら、最後のリールを長く回す（リーチ）
-const spinReels=(idx,vals,slow,quiet)=>new Promise(done=>{const rd=reduce();let mx=0;$('cab').classList.add('spinning');
+const spinReels=(idx,vals,slow,quiet)=>new Promise(done=>{setOff();const rd=reduce();let mx=0;$('cab').classList.add('spinning');
  idx.forEach(j=>reelBox(j).classList.remove('h-red','h-gold','h-rainbow','stop','reach'));
  let n=0;const t=quiet?0:setInterval(()=>tone(260+(n++%4)*50,.03,.022),80);
  const last=idx.length-1,reach=!quiet&&idx.length>1&&vals.slice(0,last).some(v=>v>=10);
@@ -72,7 +74,7 @@ const spinReels=(idx,vals,slow,quiet)=>new Promise(done=>{const rd=reduce();let 
   setTimeout(()=>{if(!quiet)markStop(j,vals[o])},rd?0:d*1000)});
  if(reach&&!rd){const at=(0.7+0.32*(last-1))*(slow?2.2:1)*1000+60;setTimeout(()=>{reelBox(idx[last]).classList.add('reach');ban('rush','REACH!');for(let i=0;i<14;i++)tone(500+i*60,.05,.04,'square',0,i*.1)},at)}
  setTimeout(()=>{if(t)clearInterval(t);$('cab').classList.remove('spinning');done()},rd?120:mx*1000+120)});
-const setReels=vals=>vals.forEach((v,j)=>{const el=$('r'+j);el.style.transition='none';el.innerHTML=tile(v);el.style.transform=`translateY(${OFF}px)`});
+const setReels=vals=>(setOff(),vals).forEach((v,j)=>{const el=$('r'+j);el.style.transition='none';el.innerHTML=tile(v);el.style.transform=`translateY(${OFF}px)`});
 // 先生の演出：赤以上が出る回だけ出る。帯の色がその回の最高の色（画面には「確定」と書かない）
 const SENSEI={red:{p:.35,t:[['Nice job!','いい感じだね！'],['Keep it up!','その調子！'],['Good going!','いいよ、いいよ']]},gold:{p:.5,t:[['Excellent!','すばらしい！'],['Amazing!','先生、ちょっと感動してる'],["You're on fire!",'絶好調だね！']]},rainbow:{p:.65,t:[['Perfect!!','完璧！'],["You're a genius!",'君は天才か!?'],['Nothing left to teach!','教えることはもうない…']]}};
 const sensei=async t=>{const c=$('sensei'),o=SENSEI[t],ms=t==='rainbow'?1800:t==='gold'?1600:1400;c.className='sensei '+t;c.style.setProperty('--d',ms+'ms');const ln=o.t[Math.floor(R()*o.t.length)];$('sline').textContent=ln[0];$('ssub').textContent=ln[1];
@@ -109,17 +111,20 @@ const head=()=>{const s=FLOW[S.k];$('age').textContent=s.fin?(S.L.yrs?`${25+S.L.
  $('stg').textContent=s.t==='spin'?`${lives}回目の人生・${stepsDone()+1}/${spinsTotal()}回目`:s.t==='br'?'分かれ道':s.fin?'最終判定':'受験'};
 const gainTxt=(g,fx)=>{const a=K.map(k=>`${k}+${g[k]}`).join(' ');const b=K.filter(k=>fx[k]).map(k=>`${KN[k]}${fx[k]>0?'+':''}${fx[k]}`).join(' ');return b?`${a}（うち あるある ${b}）`:a};
 const render=()=>{draw();save()};
-const draw=()=>{const st=S.scr;$('start').hidden=st!=='start';$('play').hidden=st==='start';$('out').hidden=st!=='out';document.body.classList.toggle('playing',st==='game');document.body.classList.toggle('starting',st==='start');drawSide();
+// スマホではスクロールしないで遊べるように、筐体の上端を画面の上にそろえる
+const phone=()=>matchMedia('(max-width:820px)').matches;
+const fitPhone=()=>{if(!phone()||!S||S.scr!=='game')return;const t=$('cab').getBoundingClientRect().top+scrollY-8;if(Math.abs(scrollY-t)>2)scrollTo({top:t,behavior:'auto'})};
+const draw=()=>{const st=S.scr;$('start').hidden=st!=='start';$('play').hidden=st==='start';$('out').hidden=st!=='out';document.body.classList.toggle('playing',st==='game');document.body.classList.toggle('starting',st==='start');document.body.classList.toggle('panel',st==='game'&&!!S.L&&(!!S.ex||FLOW[S.k]?.t==='br'));drawSide();fitPhone();
  if(st==='start'){$('age').textContent='小5';$('stg').textContent='4本のリール＝4技能。1年ずつ回す';return}
  const s=FLOW[S.k];head();$('br').hidden=true;$('ex').hidden=!S.ex;$('go').hidden=false;$('go').disabled=false;$('go').classList.toggle('rushgo',S.L.rush>0&&st==='game');
  if(S.ex){showEx();return}
  if(st==='out'){$('go').textContent='もう1回';return}
  if(s.t==='br'){$('go').hidden=true;$('br').hidden=false;$('brt').textContent=s.q;
   const any=s.opts.some(o=>meets(S.L,o,s));$('brt').textContent=any?s.q:'どの道の条件も満たしていない…';
-  $('bro').innerHTML=s.opts.map(o=>{const ok=meets(S.L,o,s);return `<button class="opt${ok?'':' no'}${o.req?' gate':''}" data-k="${o.k}"${ok?'':' disabled'}><b>${esc(o.n)}</b><span>${esc(o.d)}</span>${o.rl?`<em class="${ok?'ok':'ng'}">${ok?'条件クリア':'条件未達'}：${esc(o.rl)}</em>`:''}</button>`}).join('')+`<button class="opt quit" data-k="__quit"><b>英語をあきらめる</b><span>${any?'ここで英語人生を終える':'英語人生はここで終わり'}</span></button>`+(s.min?`<p class="mine">英語を続ける最低ライン：${esc(s.min.rl)}${any?'':'（未達）'}</p>`:'')+`<p class="mine">${esc(mine())}</p>`;
+  $('bro').innerHTML=s.opts.map(o=>{const ok=meets(S.L,o,s);return `<button class="opt${ok?'':' no'}${o.req?' gate':''}" data-k="${o.k}"${ok?'':' disabled'}><b>${esc(o.n)}</b><span>${esc(o.d)}</span>${o.rl?`<em class="${ok?'ok':'ng'}">${ok?'条件クリア':'条件未達'}<span class="rl">：${esc(o.rl)}</span></em>`:''}</button>`}).join('')+`<button class="opt quit" data-k="__quit"><b>英語をあきらめる</b><span>${any?'ここで英語人生を終える':'英語人生はここで終わり'}</span></button>`+(s.min?`<p class="mine">英語を続ける最低ライン：${esc(s.min.rl)}${any?'':'（未達）'}</p>`:'')+`<p class="mine">${esc(mine())}</p>`;
   ban('','分かれ道');return}
  $('go').textContent=s.t==='ex'?(s.fin?'結果を見る':`${EXN[s.exam(S.L)]}を受ける`):(S.L.rush>0?'RUSH中！ 1年を回す':'タップして1年を回す')};
-const mine=()=>{const e=S.L.ex,x=e.uni||e.hs||e.jh;if(!x)return '';const w=e.uni?'21歳':e.hs?'高3':'中3';return `あなたの成績（${w}）：英検CSE ${x.cse}・TOEIC ${x.toeic}・IELTS ${x.ielts?x.ielts.toFixed(1):'4.0未満'}`};
+const mine=()=>{const e=S.L.ex,x=e.w25||e.uni||e.hs||e.jh;if(!x)return '';const w=e.w25?'26歳':e.uni?'21歳':e.hs?'高3':'中3';return `あなたの成績（${w}）：英検CSE ${x.cse}・TOEIC ${x.toeic}・IELTS ${x.ielts?x.ielts.toFixed(1):'4.0未満'}`};
 const advance=()=>{S.k++;while(FLOW[S.k]&&!active(FLOW[S.k],S.L))S.k++};
 const exTxt=(ex,x)=>ex==='eiken'?`${x.grade}${x.lv==='A0'?'止まり':'合格'}`:ex==='toeic'?`${x.toeic}点`:(x.ielts?`バンド ${x.ielts.toFixed(1)}`:'バンド 4.0未満');
 const showEx=()=>{const s=FLOW[S.k],x=S.ex,ex=s.exam(S.L);$('ex').hidden=false;$('exn').textContent=`${s.age} ${EXN[ex]}`;
@@ -225,7 +230,7 @@ const finish=async(F,restored)=>{S.fin=F;if(!F.rar)F.rar=rarityOf(S.L);
 const begin=e=>{e.preventDefault();track('はじめる');const f=new FormData($('start'));const name=($('nm').value.trim()||'あなた').slice(0,10);
  S={scr:'game',name,type:f.get('tp'),goal:f.get('gl'),L:null,k:0,log:[],ex:null,force:null};S.L=newLife(R,S.type,name,S.goal);
  jingle('blue');setReels([7,10,13,4]);ban('','タップして1年を回す');$('ev').textContent=`${name}、小学5年生。英語の授業がはじまる。`;render();
- if(matchMedia('(max-width:820px)').matches)$('cab').scrollIntoView({behavior:reduce()?'auto':'smooth',block:'start'})};
+ fitPhone()};
 const again=()=>{lives++;try{localStorage.setItem('eslot-lives',lives)}catch(e){}S={scr:'start',log:[]};render();scrollTo({top:0,behavior:'auto'})};
 $('start').addEventListener('submit',begin);$('go').onclick=go;$('again').onclick=again;
 $('bro').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;b.dataset.k==='__quit'?quit():choose(b.dataset.k)});
