@@ -87,10 +87,17 @@ def main():
     about = replace_once(about, FAQ_OLD, FAQ_NEW, 'about FAQ')
     about = replace_once(about, '<a href="/about/terms.html">Terms</a>', '<a href="/about/terms.html">Terms</a><a href="/about/tokushoho.html">特定商取引法</a>', 'about footer')
 
+    home_path = PUBLIC.parent / 'index.html'
+    home = home_path.read_text(encoding='utf-8')
+    home = replace_once(home, '<!-- release-1.1:pricing --><p>無料で使えます。</p>',
+                        '<p>無料で使えます。もっと使いたい方には「SpeakRecall Pro」（月額900円・年額9,000円、iPhone版で購入）があります。</p>', 'home pricing')
+
     (out / 'about' / 'terms.html').write_text(terms, encoding='utf-8')
     (out / 'about' / 'privacy.html').write_text(privacy, encoding='utf-8')
     (out / 'about' / 'tokushoho.html').write_text(tokushoho(args.seller, args.date), encoding='utf-8')
     (out / 'about.html').write_text(about, encoding='utf-8')
+    # The home page lives outside public/ (Vite's index.html); with --out it is written next to the others.
+    (home_path if out == PUBLIC else out / 'index.html').write_text(home, encoding='utf-8')
     print('written:', out)
 
 

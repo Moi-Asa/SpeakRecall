@@ -19,6 +19,12 @@
       "runtimeExecutable": "backend/.venv/Scripts/python.exe",
       "runtimeArgs": ["-m", "http.server", "8090", "--bind", "127.0.0.1", "--directory", "exports/release-1.1/preview"],
       "port": 8090
+    },
+    {
+      "name": "eigo-slot",
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8091", "--bind", "127.0.0.1", "--directory", "../eigo-slot"],
+      "port": 8091
     }
   ]
 }
