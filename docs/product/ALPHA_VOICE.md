@@ -1,6 +1,6 @@
 # Web α: voice review
 
-> **2026-11-25: 音声はiOSの端末内認識だけになった。** Webの音声回答・匿名デモと、録音の送信は廃止（[VOICE-IOS-20261125.md](records/VOICE-IOS-20261125.md)）。以下は廃止前の説明を含む。
+> **2026-11-25: 音声はiOSの端末内認識だけになった。** Webの音声回答・匿名デモと、録音の送信は廃止（[VOICE-IOS-20261125.md](../records/VOICE-IOS-20261125.md)）。以下は廃止前の説明を含む。
 
 ## Current feedback flow (2026-11-11)
 

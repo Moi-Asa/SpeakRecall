@@ -24,7 +24,7 @@
 
 ## ビルドなしの更新
 
-`expo-updates` 58.0.21を追加（`runtimeVersion` はバージョン、チャンネルは `production`）。[OTA_UPDATE.md](../OTA_UPDATE.md)。ロックファイルの変化は追加した4つだけ。
+`expo-updates` 58.0.21を追加（`runtimeVersion` はバージョン、チャンネルは `production`）。[OTA_UPDATE.md](../release/OTA_UPDATE.md)。ロックファイルの変化は追加した4つだけ。
 
 Expoの確認（`expo install --check`）は、SDK 58の細かい更新（例: expo 58.0.23→58.0.26）を案内している。残りのビルドを減らさないため、今回は上げない。
 

@@ -23,7 +23,7 @@
 | Web | Proの表示だけ（Webでは売らない） |
 | 文書 | 利用規約・プライバシーの更新、特定商取引法の表記、自動更新の説明（3.1.2） |
 
-APIキーの振り分け（docs/AI_COST.md）は `profiles.plan` を見ているので、そのまま効く。
+APIキーの振り分け（docs/business/AI_COST.md）は `profiles.plan` を見ているので、そのまま効く。
 
 ## 決まっていないこと
 
@@ -43,7 +43,7 @@ APIキーの振り分け（docs/AI_COST.md）は `profiles.plan` を見ている
 | データベース | `supabase/migrations/20261202_app_store_subscriptions.sql`（購入の記録、`profiles.manual_pro`、プランの切り替え、期限切れの処理、状態の取得）。テスト `frontend/tests/app-store-subscriptions-database.test.mjs` |
 | サーバー | `backend/app/app_store.py`。`POST /api/v1/purchases/app-store`（アプリからの署名つき取引）、`POST /api/v1/app-store/notifications`（Appleからの通知V2）、`GET /api/v1/purchases/status`。15分ごとに期限切れを処理。Apple公式 `app-store-server-library==3.1.2`。テスト `backend/tests/test_app_store.py` |
 | iOS | `expo-iap@6.7.0`（`app.json` のプラグイン）、`mobile/src/lib/store.ios.ts`、`ProPanel.tsx`（アカウント → SpeakRecall Pro）、枠を使い切ったときの「Proにする」。**版を1.1.0に上げた** |
-| 文書 | `docs/IAP_LEGAL_DRAFT.md`（規約・プライバシー・特定商取引法の案） |
+| 文書 | `docs/business/IAP_LEGAL_DRAFT.md`（規約・プライバシー・特定商取引法の案） |
 
 ## 公開までの順番
 

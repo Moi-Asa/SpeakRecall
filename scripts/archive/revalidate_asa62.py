@@ -2,7 +2,7 @@
 import copy,json,sys
 from pathlib import Path
 from uuid import uuid5,NAMESPACE_URL
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'backend'))
 from app.phrases import GeneratedMaterials
 from app.diagnostics import validation_issues

@@ -1,7 +1,7 @@
 """ASA68 opt-in English-to-Japanese checks, no cards or quota writes."""
 import asyncio,json,sys,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'backend'))
+ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'backend'));sys.path.insert(0,str(ROOT/'scripts'))
 import compare_material_cost as capture
 from app import phrases
 from app.config import Settings

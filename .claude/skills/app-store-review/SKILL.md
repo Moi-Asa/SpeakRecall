@@ -13,11 +13,11 @@ mjmirza/app-store-compliance（OpenRoots ORA 2.3）の進め方を参考に、�
 - iPhoneだけ・縦固定・日本だけ・無料（App内課金は1.1）。Expo SDK 58、EASでビルド、修正はEAS Update。
 - ログイン: Apple・Google・デモ（ログインなし）。メールログインはiOSにない。
 - AI: OpenAI。初回に送る内容と相手を示して同意を取る。音声は端末内で文字にし、文字だけ送る。
-- 公開の決定と残りは `docs/APP_STORE.md`、入力する文の案は `docs/APP_STORE_TEXT.md`。
+- 公開の決定と残りは `docs/release/APP_STORE.md`、入力する文の案は `docs/release/APP_STORE_TEXT.md`。
 
 ## 進め方
 
-1. **読む**: `docs/APP_STORE.md`、`docs/APP_STORE_TEXT.md`、`mobile/app.json`、最新の `docs/records/`。何が済み・未公開・実機未確認かを分ける。
+1. **読む**: `docs/release/APP_STORE.md`、`docs/release/APP_STORE_TEXT.md`、`mobile/app.json`、最新の `docs/records/`。何が済み・未公開・実機未確認かを分ける。
 2. **コードと設定を見る**: 下の表の「確かめ方」を順に行う。読むだけ。直すのは本人の依頼があってから。
 3. **人にしか分からない点を聞く**: 実機の動き、App Store Connectの画面、サーバーの状態、年齢制限の回答。推測で埋めない。
 4. **結果を出す**: 表（番号・ガイドライン・重さ・今の状態・直し方・場所）を重い順に。最後に判定を1つ。
@@ -45,7 +45,7 @@ mjmirza/app-store-compliance（OpenRoots ORA 2.3）の進め方を参考に、�
 | 11 | 5.1.1(ii) 許可の説明文 | 理由があいまい | `mobile/app.json` のマイク・音声認識・Face ID・写真の文。使わない権限の文が「使いません」と書いてあるか |
 | 12 | 5.1.1(v) アカウント削除 | アプリ内で消せない | アカウント → 「アカウントを削除」。実機で、消えたこと・同じAppleでもう一度入ると新しいアカウントになることを確かめたか。Appleの連携解除（`Sign in with Apple key: accepted`） |
 | 13 | 5.1.2(i) AIへの送信 | 送る前に、相手と内容を示した同意がない | 初回の同意画面に「OpenAI」と送る内容があるか。プライバシー画面の文が送り先を分かる名前で書いているか（「Luna」だけにしない） |
-| 14 | App Privacyの回答 | 回答と実際の送信が違う | `docs/APP_STORE.md` の回答案。expo-updatesはインストールごとのIDとエラー文をExpoへ送る（`docs/OTA_UPDATE.md`）。これを「識別子」「診断」に含めるかを決める |
+| 14 | App Privacyの回答 | 回答と実際の送信が違う | `docs/release/APP_STORE.md` の回答案。expo-updatesはインストールごとのIDとエラー文をExpoへ送る（`docs/release/OTA_UPDATE.md`）。これを「識別子」「診断」に含めるかを決める |
 | 15 | プライバシーマニフェスト | 必要な理由のAPIの申告がない | EASビルドに `PrivacyInfo.xcprivacy` が入るか。Expoの各モジュールが持つ分で足りるか、`app.json` の `ios.privacyManifests` が要るか |
 | 16 | 年齢制限 | 新しい質問に答えていない | 2026年の質問票（4+/9+/13+/16+/18+）。2026-11-16から位置情報の共有と出会いの質問が追加され、2027-01-12までに答える（未確認）。AIが生成する文は年齢の判断に入る |
 | 17 | 輸出規制 | 暗号化の申告 | `usesNonExemptEncryption: false` 設定済み |
@@ -65,7 +65,7 @@ App Store Connectの「App Review Information」のNotesに英語で書く。
 5. 地域: 日本のみ、日本語のみ。
 6. 規制業種の書類: なし。
 
-案は `docs/APP_STORE_TEXT.md` にある。
+案は `docs/release/APP_STORE_TEXT.md` にある。
 
 ## 守ること
 

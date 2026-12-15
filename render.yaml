@@ -22,7 +22,7 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
-      # Separate OpenAI projects. When either is set, each plan uses only its own key (docs/AI_COST.md).
+      # Separate OpenAI projects. When either is set, each plan uses only its own key (docs/business/AI_COST.md).
       - key: OPENAI_API_KEY_FREE
         sync: false
       - key: OPENAI_API_KEY_PRO

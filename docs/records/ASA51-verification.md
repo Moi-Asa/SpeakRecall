@@ -23,7 +23,7 @@ Two consecutive Goods or the fifth answer's rating completes the phrase immediat
 
 ## Token/cost observation
 
-Explicit opt-in smoke (`scripts/asa51_live_smoke.py --run-paid-check`) made exactly two provider calls using one synthetic phrase; no user cards or Supabase writes. Luna classification: input 340 / output 85 tokens, 3515ms. Terra materials: input 1636 / output 653 tokens, 9094ms; validated five applications/two conversations and exact confirmed English. Both effort none; existing 3600 output cap and no SDK retries retained. Safe metrics log: backend/logs/asa51_live_smoke.json (ignored).
+Explicit opt-in smoke (`scripts/archive/asa51_live_smoke.py --run-paid-check`) made exactly two provider calls using one synthetic phrase; no user cards or Supabase writes. Luna classification: input 340 / output 85 tokens, 3515ms. Terra materials: input 1636 / output 653 tokens, 9094ms; validated five applications/two conversations and exact confirmed English. Both effort none; existing 3600 output cap and no SDK retries retained. Safe metrics log: backend/logs/asa51_live_smoke.json (ignored).
 
 Previous ASA-49 historical Terra example recorded input 1473 / output 341 tokens; current output is about 1.91x that sample. This is one observational sample, not a controlled or average billing estimate. Existing ai_usage/ai_requests accounting records actual input/output tokens per generation in production; no extra requests per exercise. No additional paid comparisons were run.
 

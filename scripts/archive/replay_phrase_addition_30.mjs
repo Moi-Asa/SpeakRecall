@@ -5,7 +5,7 @@ import {createLesson} from '../frontend/src/practiceModel.ts'
 import {selectedInsight} from '../frontend/src/expressionInsight.ts'
 const name=process.argv[2]??'phrase-addition-30-20261105'
 if(!/^[a-zA-Z0-9-]+$/.test(name))throw new Error('Invalid report name')
-const directory=new URL(`../exports/${name}/`,import.meta.url)
+const directory=new URL(`../../exports/${name}/`,import.meta.url)
 const source=JSON.parse(readFileSync(new URL('results.json',directory),'utf8'))
 const results=[]
 globalThis.fetch=()=>{throw new Error('Network forbidden during storage replay')}

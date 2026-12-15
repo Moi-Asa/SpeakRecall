@@ -36,7 +36,7 @@ grammarStats.tsは保存済みタグ付き評価から軸別/構造別/primary_s
 - frontend/src/phraseStorage.ts、cloudApi.ts：保存・取得・再送の対応。
 - frontend/src/grammarStats.ts：参考件数の集計。製品UIにはタグやスコアを追加しない。
 - backend/tests、frontend/src/grammar.test.mjs、frontend/tests/database.test.mjs、grammarSamples.ts、reviewEntryFixture.tsx：代表例・DB権限・再送・リロード検証。
-- scripts/asa57_live_smoke.py：明示実行時だけ合成1件を生成する測定スクリプト。
+- scripts/archive/asa57_live_smoke.py：明示実行時だけ合成1件を生成する測定スクリプト。
 
 ## 検証
 

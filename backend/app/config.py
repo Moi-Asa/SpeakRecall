@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     # Optional price overrides: {"model": [input, cached_input, output]} in USD per one million tokens.
     ai_prices_json: str = ''
 
-    # App Store subscriptions (docs/IAP_PLAN.md). Off until Apple's root certificates and the products exist.
+    # App Store subscriptions (docs/business/IAP_PLAN.md). Off until Apple's root certificates and the products exist.
     app_store_enabled: bool = False
     app_store_bundle_id: str = 'com.moiasa.speakrecall'
     app_store_app_apple_id: int = 6837630604

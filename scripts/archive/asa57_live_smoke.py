@@ -1,7 +1,7 @@
 """Opt-in single paid synthetic generation; no Supabase/user-card writes."""
 import argparse,asyncio,json,sys,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'backend'))
 from app.config import Settings
 from app.phrases import MaterialsRequest,LearningChoice,generate_materials,ai_metrics

@@ -39,7 +39,7 @@ AI結果だけで履歴や習熟度を更新しません。ユーザーが採用
 
 ## 実APIでの小規模計測
 
-`scripts/measure_asa71.py`。PCで英語例文を合成した2.1秒の音声3回、テキスト評価5例。ユーザーの録音や本番カードは使用していません。実測ログ：`exports/asa71/measurements.json`。
+`scripts/archive/measure_asa71.py`。PCで英語例文を合成した2.1秒の音声3回、テキスト評価5例。ユーザーの録音や本番カードは使用していません。実測ログ：`exports/asa71/measurements.json`。
 
 | 処理 | n | p50 | p95（nearest rank） |
 | --- | ---: | ---: | ---: |

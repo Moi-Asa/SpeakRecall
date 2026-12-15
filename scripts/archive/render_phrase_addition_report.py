@@ -1,7 +1,7 @@
 """Render saved synthetic live-test results without additional AI calls."""
 from pathlib import Path
 import argparse,json,html,sys
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 def text(value):return str(value if value is not None else '')
 def insight_lines(option):
  i=option.get('insight') or {}

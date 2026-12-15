@@ -4,7 +4,7 @@ about page, and a new page for the Specified Commercial Transactions Act (特定
 Run on release day, after the SQL 20261203_free_limits.sql is applied:
   python scripts/release_1_1_pages.py --date 2026年12月10日 --seller "氏名"
 The seller's name is given on the command line, so it stays out of the repository until release.
---out writes the pages into another folder to look at them first. Texts approved on 2026-12-03 (docs/IAP_LEGAL_DRAFT.md).
+--out writes the pages into another folder to look at them first. Texts approved on 2026-12-03 (docs/business/IAP_LEGAL_DRAFT.md).
 """
 import argparse
 import html

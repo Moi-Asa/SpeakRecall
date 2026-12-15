@@ -1,7 +1,7 @@
 """Opt-in paired synthetic prompt checks. No Supabase writes or learner inputs."""
 import argparse,asyncio,json,sys,time,hashlib
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'backend'))
 from openai import AsyncOpenAI
 from openai.lib._pydantic import to_strict_json_schema

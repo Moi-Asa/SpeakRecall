@@ -1,8 +1,8 @@
 """Opt-in paired 30-case Suggest benchmark. No card/account/quota writes."""
 import argparse,asyncio,json,math,sys,time,hashlib
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/'backend'))
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'backend'));sys.path.insert(0,str(ROOT/'scripts'))
 import compare_material_cost as capture
 from app.config import Settings
 from app.phrases import ExpressionSuggestions,GenerateRequest

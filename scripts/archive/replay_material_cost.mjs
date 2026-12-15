@@ -6,7 +6,7 @@ import {createLesson} from '../frontend/src/practiceModel.ts'
 import {wireMaterials} from '../frontend/src/cloudApi.ts'
 const name=process.argv[2]??'material-cost-comparison-20261109'
 if(!/^[a-zA-Z0-9-]+$/.test(name))throw Error('Invalid experiment name')
-const directory=new URL(`../exports/${name}/`,import.meta.url)
+const directory=new URL(`../../exports/${name}/`,import.meta.url)
 const source=JSON.parse(readFileSync(new URL('results.json',directory),'utf8'))
 globalThis.fetch=()=>{throw Error('Network forbidden')}
 const results=[]

@@ -57,4 +57,4 @@ render.yamlも4項目に変更しました。Blueprintの同期を利用して�
 
 新規test_model_routing.pyで4経路の送信モデル、none、1回の呼び出し、トークン集計、用途別上書き、旧共通モデル設定の無効化、モデル/effort別キャッシュをモック検証します。既存の生成フロー・手動保存・認証・RLS・月間制限のテストとnpm run buildも実行します。
 
-変更ファイル：backend/app/config.py、phrases.py、cloud.py、main.py、backend/.env.example、README.md、backend/tests/test_model_routing.py、render.yaml、scripts/asa49_live_smoke.py。
+変更ファイル：backend/app/config.py、phrases.py、cloud.py、main.py、backend/.env.example、README.md、backend/tests/test_model_routing.py、render.yaml、scripts/archive/asa49_live_smoke.py。

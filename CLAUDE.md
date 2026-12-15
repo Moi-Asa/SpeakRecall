@@ -58,7 +58,7 @@ node scripts/check.mjs backend        # backend / web / mobile を選べる
 - `.env` `.env.local` は読まない・書かない・表示しない。設定名は `.env.example` を見る。
 - **ローカルのバックエンドを起動する前に確認する。** `backend/.env` の接続先とワーカー設定によっては、
   本番の教材ジョブを処理してAI料金が発生する。テストの実行にはサーバー起動は要らない。
-- AIを呼ぶ `scripts/*.py`（`*_live_smoke` `compare_*` `measure_*` `tune_*` `run_*` と一部の `check_*`）は有料。
+- AIを呼ぶ `scripts/*.py` と `scripts/archive/*.py`（`*_live_smoke` `compare_*` `measure_*` `tune_*` `run_*` と一部の `check_*`）は有料。
 - push、デプロイ、EASビルド、EAS Update、TestFlight提出、SQL適用、実ユーザーデータの変更は、依頼なしに行わない。
 
 ## Git

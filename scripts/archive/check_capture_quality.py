@@ -1,6 +1,6 @@
 """Synthetic selection eval. No real conversations, DB writes or token changes.
 
-Run from repo root: backend/.venv/Scripts/python.exe scripts/check_capture_quality.py
+Run from repo root: backend/.venv/Scripts/python.exe scripts/archive/check_capture_quality.py
 Golden selections are provisional engineering expectations, not human approval.
 """
 import asyncio

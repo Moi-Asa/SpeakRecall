@@ -1,6 +1,6 @@
 # Appleの連携解除 2026-11-25
 
-アカウント削除のときに、Sign in with Appleのトークンを失効させる。変更前は `backups/before-apple-revoke-20261125/`。使い方と鍵の設定は [APPLE_LOGIN.md](../APPLE_LOGIN.md)。
+アカウント削除のときに、Sign in with Appleのトークンを失効させる。変更前は `backups/before-apple-revoke-20261125/`。使い方と鍵の設定は [APPLE_LOGIN.md](../release/APPLE_LOGIN.md)。
 
 ## 決めたこと
 
