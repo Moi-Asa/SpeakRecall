@@ -5,7 +5,7 @@ import {createCard} from './cloudApi.ts'
 import type {PhraseDraft,StoredPhrase,StorageAccess} from './phraseStorage'
 import {newId} from './ids.ts'
 
-export type GenerationInput={japanese:string;context:string;english:string;generationId:string;choice?:LearningChoice;insight?:SavedExpressionInsight;promptLanguage?:'ja'|'en'|'paraphrase';paraphraseLevel?:'b1'|'b2'|'c1'}
+export type GenerationInput={japanese:string;context:string;english:string;generationId:string;choice?:LearningChoice;insight?:SavedExpressionInsight;promptLanguage?:'ja'|'en'|'paraphrase';paraphraseLevel?:'b1'|'b2'|'c1';paraphraseBase?:string;paraphraseSiblings?:string[]}
 export type GenerationJob=GenerationInput&{id:string;state:'queued'|'running'|'error';error?:string;materials?:PhraseSuggestion}
 type Dependencies={generate:typeof generateMaterials;save:(draft:PhraseDraft,id:string,scope:{owner:string;signal:AbortSignal})=>Promise<StoredPhrase>}
 const dependencies:Dependencies={generate:generateMaterials,save:createCard}

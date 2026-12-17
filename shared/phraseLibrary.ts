@@ -29,3 +29,8 @@ export function cardKind(card:Pick<StoredPhrase,'english'|'practiceType'|'materi
 export function filterKind<T extends Pick<StoredPhrase,'english'|'practiceType'|'materials'>>(cards:T[],kind:KindFilter){
  return kind==='all'?cards:cards.filter(card=>cardKind(card)===kind);
 }
+/** List title. Cards from a paraphrase set read "show → indicate"; the full task stays in the detail. */
+export function phraseTitle(card:Pick<StoredPhrase,'japanese'|'targetExpression'|'materials'>){
+ const base=card.materials?.paraphraseBase,target=card.targetExpression??card.materials?.target_structure;
+ return base&&target?`${base} → ${target}`:card.japanese;
+}

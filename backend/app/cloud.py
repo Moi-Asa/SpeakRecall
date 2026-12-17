@@ -44,6 +44,8 @@ class QueuedCardInput(BaseModel):
     # Only sent for English-to-English cards, so earlier Japanese saves stay identical for idempotent retries.
     prompt_language: Literal['en','paraphrase'] | None=None
     paraphrase_level: Literal['b1','b2','c1'] | None=None
+    paraphrase_base: str | None=Field(default=None,max_length=40)
+    paraphrase_siblings: list[str] | None=Field(default=None,max_length=5)
 
 
 class ReviewInput(BaseModel):

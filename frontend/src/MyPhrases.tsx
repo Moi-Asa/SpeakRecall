@@ -1,5 +1,5 @@
 import ContextHint from './ContextHint';
-import {filterPhrases,filterKind,phraseFilters,phraseFilterLabels,kindFilters,kindFilterLabels,type KindFilter,type PhraseFilter} from '../../shared/phraseLibrary';
+import {phraseTitle,filterPhrases,filterKind,phraseFilters,phraseFilterLabels,kindFilters,kindFilterLabels,type KindFilter,type PhraseFilter} from '../../shared/phraseLibrary';
 import {uiText as t,useUiLanguage} from "./uiLanguage";
 import {useEffect,useRef,useState} from 'react'
 import {masteryOf} from './mastery'
@@ -31,7 +31,7 @@ export default function MyPhrases({scope='local',cards,onHome,onPractice,onEdit,
   <p className="form-note library-summary">{t("{count}件 · 個別練習では復習予定は変わりません。",{count})}</p>
   <ContextHint id="swipe" enabled={count>0}/>
   {matches.length>0?<table className="phrase-table"><thead><tr><th scope="col">{t("日本語")}</th><th scope="col">{t("英語")}</th><th scope="col"><span className="library-sr-only">{t("操作")}</span></th></tr></thead><tbody>
-   {matches.slice(0,visible+deletion.hidden.size).map(card=><SwipePhraseRow key={card.id} level={masteryOf(card).level} levelLabel={t(phraseFilterLabels[masteryOf(card).level])} phraseId={card.id} japanese={card.japanese} english={card.english} onDetail={onDetail?()=>onDetail(card):undefined} open={revealed===card.id} pending={deletion.hidden.has(card.id)} onOpen={value=>setRevealed(value?card.id:null)} onDelete={()=>remove(card)} onDeleteKey={()=>{setMenu(card.id);setConfirm(card.id)}}>
+   {matches.slice(0,visible+deletion.hidden.size).map(card=><SwipePhraseRow key={card.id} level={masteryOf(card).level} levelLabel={t(phraseFilterLabels[masteryOf(card).level])} phraseId={card.id} japanese={phraseTitle(card)} english={card.english} onDetail={onDetail?()=>onDetail(card):undefined} open={revealed===card.id} pending={deletion.hidden.has(card.id)} onOpen={value=>setRevealed(value?card.id:null)} onDelete={()=>remove(card)} onDeleteKey={()=>{setMenu(card.id);setConfirm(card.id)}}>
      <RowActions label={t('{phrase}の操作',{phrase:card.japanese})} open={menu===card.id} contentKey={confirm===card.id?'confirm':'actions'} onOpenChange={open=>{setMenu(open?card.id:null);setConfirm(null)}}>
       {confirm===card.id?<><p>{t("このカードと履歴を削除しますか？")}</p><button onClick={()=>remove(card)}>{t("削除する")}</button><button onClick={()=>setConfirm(null)}>{t("キャンセル")}</button></>:<>
        {onDetail&&<button onClick={()=>{setMenu(null);onDetail(card)}}>{t("詳細・履歴")}</button>}

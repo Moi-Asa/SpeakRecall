@@ -1,9 +1,9 @@
 from app.target_matching import matches_target
-from app.prompts import prompt_for
+from app.prompts import PARAPHRASE_SET_CARD,PARAPHRASE_SET_CARD_VERSION,prompt_for
 from uuid import uuid4
 from pydantic.json_schema import SkipJsonSchema
 from app.grammar import GrammarLabel
-from app.japanese_prompt import EnglishPromptRequest,EnglishPromptResult,JapanesePromptResult,reveals_answer
+from app.japanese_prompt import EnglishPromptRequest,EnglishPromptResult,JapanesePromptResult,ParaphraseSetRequest,ParaphraseSetResult,contains_stem,reveals_answer
 from app.suggestions import QuickSuggestions
 from app.insights import ExpressionInsight,SavedExpressionInsight,optional_insight
 import asyncio
@@ -50,6 +50,9 @@ class GenerateRequest(BaseModel):
     prompt_language: Literal['ja','en','paraphrase'] = Field(default='ja',exclude_if=lambda value:value=='ja')
     # CEFR level of paraphrase tasks. Only for prompt_language=paraphrase.
     paraphrase_level: Literal['b1','b2','c1'] | None = Field(default=None,exclude_if=lambda value:value is None)
+    # Cards chosen from a paraphrase set: the plain word they upgrade and the other words of the set.
+    paraphrase_base: str | None = Field(default=None,max_length=40,exclude_if=lambda value:value is None)
+    paraphrase_siblings: list[str] | None = Field(default=None,max_length=5,exclude_if=lambda value:value is None)
 
 
 class LearningChoice(BaseModel):
@@ -146,6 +149,7 @@ class PhraseSuggestion(BaseModel):
     # Set by the server for English-to-English cards; never requested from the model.
     promptLanguage: SkipJsonSchema[Literal['ja','en','paraphrase']] = Field(default='ja',exclude_if=lambda value:value=='ja')
     paraphraseLevel: SkipJsonSchema[Literal['b1','b2','c1'] | None] = Field(default=None,exclude_if=lambda value:value is None)
+    paraphraseBase: SkipJsonSchema[str | None] = Field(default=None,exclude_if=lambda value:value is None)
     @field_validator('expressionInsight',mode='before')
     @classmethod
     def optional_saved_explanation(cls,value):
@@ -412,17 +416,19 @@ async def classify_expression(payload: ClassifyRequest, settings: Settings) -> C
 
 async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
     # The Japanese-prompt endpoint shares the request type but always writes Japanese.
-    mode='ja' if output_type is JapanesePromptResult else getattr(payload,'prompt_language',None) or 'ja'
+    mode='ja' if output_type is JapanesePromptResult else 'paraphrase' if output_type is ParaphraseSetResult else getattr(payload,'prompt_language',None) or 'ja'
     level=getattr(payload,'paraphrase_level',None) if mode=='paraphrase' else None
     english_only=mode in ('en','paraphrase') or output_type is EnglishPromptResult
+    base_word=getattr(payload,'paraphrase_base',None) if mode=='paraphrase' else None
     operation='reverse' if output_type in (JapanesePromptResult,EnglishPromptResult) else 'suggest' if output_type is ExpressionSuggestions else 'classify' if output_type is ClassificationProposal else 'materials'
     generation_type = {PhraseSuggestion:CurrentGeneratedSuggestion, ConfirmedMaterials:CurrentGeneratedMaterials}.get(output_type, output_type)
     quick=output_type is ExpressionSuggestions and settings.quick_suggestions
     if quick:generation_type=QuickSuggestions
     compact=output_type is ConfirmedMaterials and settings.ai_compact_materials
     if compact:generation_type=CompactGeneratedMaterials
-    prompt_version,instructions=prompt_for(('suggest_quick' if quick else 'compact_materials' if compact else operation)+('_paraphrase' if mode=='paraphrase' else '_en' if english_only else '')+(f'@{level}' if level else ''))
-    model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal,JapanesePromptResult,EnglishPromptResult))
+    prompt_version,instructions=prompt_for(('suggest_quick' if quick else 'compact_materials' if compact else operation)+('_paraphrase' if mode=='paraphrase' else '_en' if english_only else '')+(f'@{level}' if level else '')) if output_type is not ParaphraseSetResult else prompt_for(f'paraphrase_set@{level}')
+    if base_word:prompt_version,instructions=f'{prompt_version}+{PARAPHRASE_SET_CARD_VERSION}',instructions+PARAPHRASE_SET_CARD
+    model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal,JapanesePromptResult,EnglishPromptResult,ParaphraseSetResult))
     started=time.monotonic();status="failed"
     metrics=ai_metrics.get()
     if metrics is None:metrics={"calls":0,"input":0,"output":0}
@@ -463,7 +469,7 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                     raise ValueError('Japanese question reveals original English')
                 if output_type is EnglishPromptResult and reveals_answer(suggestion.prompt,payload.english):
                     raise ValueError('English question reveals original English')
-                if output_type in (ExpressionSuggestions, ClassificationProposal, JapanesePromptResult, EnglishPromptResult):
+                if output_type in (ExpressionSuggestions, ClassificationProposal, JapanesePromptResult, EnglishPromptResult, ParaphraseSetResult):
                     status="succeeded"
                     return suggestion
                 choice = payload.learning_choice if isinstance(payload,MaterialsRequest) else None
@@ -486,6 +492,14 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                         raise LearningConstraintError('English-only card contains Japanese')
                     suggestion.promptLanguage='paraphrase' if mode=='paraphrase' else 'en'
                     if level:suggestion.paraphraseLevel=level
+                    if mode=='paraphrase':
+                        for item in [suggestion.sentence_practice,*suggestion.variations,*(suggestion.conversations or [])]:item.prompt=close_rephrase(item.prompt)
+                        if suggestion.conversations:suggestion.conversation_practice=suggestion.conversations[0].model_copy(deep=True)
+                    if base_word:
+                        # Every task of a set card must say the plain word so the learner upgrades it.
+                        if any(not contains_stem(item.prompt,base_word) for item in [*suggestion.variations,*(suggestion.conversations or [])]):
+                            raise LearningConstraintError('Paraphrase set task does not use the base word')
+                        suggestion.paraphraseBase=base_word
                 status="succeeded"
                 return suggestion
     except (LearningConstraintError, ValidationError) as error:
@@ -507,8 +521,17 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
         try:write_generation({'operation':operation,'model':model,'reasoning_effort':effort,'prompt_version':prompt_version,'input_tokens':metrics.get('input') if metrics.get('usage_known') else None,'output_tokens':metrics.get('output') if metrics.get('usage_known') else None,'duration_ms':round((time.monotonic()-started)*1000),'status':status})
         except Exception:pass
 
+def close_rephrase(text:str)->str:
+    """A long source sometimes loses its closing quote at the 100-character limit; close it instead of failing."""
+    if not text.startswith('Rephrase: "') or text.rstrip().endswith('"'):return text
+    body=text.rstrip().rstrip(':;,- ')
+    return (body if len(body)<100 else body[:99].rstrip())+'"'
+
 async def generate_japanese_prompt(payload:EnglishPromptRequest,settings:Settings)->JapanesePromptResult:
     return await call_ai(payload,settings,JapanesePromptResult)
 
 async def generate_english_prompt(payload:EnglishPromptRequest,settings:Settings)->EnglishPromptResult:
     return await call_ai(payload,settings,EnglishPromptResult)
+
+async def generate_paraphrase_set(payload:ParaphraseSetRequest,settings:Settings)->ParaphraseSetResult:
+    return await call_ai(payload,settings,ParaphraseSetResult)

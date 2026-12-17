@@ -1,4 +1,5 @@
 export * from '../../shared/domain/apiTypes.ts'
+import {parseParaphraseSet} from '../../shared/domain/paraphraseSet.ts'
 import type {HealthResponse,PhraseSuggestion,LearningChoice,ClassificationProposal,ExpressionSuggestions,PracticeType} from '../../shared/domain/apiTypes.ts'
 import {sessionHeaders} from './session.ts'
 import {requireAiConsent} from './aiConsent.ts'
@@ -96,6 +97,10 @@ export async function classifyExpression(japanese:string,context:string,english:
 
 export type JapanesePrompt={japanese:string;explanation:string}
 export type EnglishPrompt={prompt:string;explanation:string}
+/** A plain word -> 3-5 more precise words; each chosen word is saved as its own card. */
+export async function generateParaphraseSet(english:string,context:string,level:'b1'|'b2'|'c1',signal:AbortSignal,jobId?:string){
+ return parseParaphraseSet(await post('paraphrase-set',{english,context,paraphrase_level:level},signal,jobId))
+}
 /** English-to-English cards: the recall task itself is in English. */
 export async function generateEnglishPrompt(english:string,context:string,signal:AbortSignal,jobId?:string,paraphrase?:'b1'|'b2'|'c1'):Promise<EnglishPrompt>{
  const data=await post('english-prompt',{english,context,...(paraphrase?{prompt_language:'paraphrase',paraphrase_level:paraphrase}:{})},signal,jobId)

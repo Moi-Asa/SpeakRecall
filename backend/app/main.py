@@ -12,8 +12,8 @@ from pydantic import ValidationError
 
 from app.apple import check_key as check_apple_key, revoke as revoke_apple
 from app.config import Settings
-from app.japanese_prompt import EnglishPromptRequest,EnglishPromptResult,JapanesePromptResult
-from app.phrases import generate_english_prompt,generate_japanese_prompt
+from app.japanese_prompt import EnglishPromptRequest,EnglishPromptResult,JapanesePromptResult,ParaphraseSetRequest,ParaphraseSetResult
+from app.phrases import generate_english_prompt,generate_japanese_prompt,generate_paraphrase_set
 from app.cloud import SupabaseGateway, CardInput, ReviewInput, AttemptsInput, QueuedCardInput, AccountDeletionInput
 from app.diagnostics import PROMPT_VERSION, failure_info, write_failure
 from app.ai_cost import AiBudgetError, CostGuard, ai_api_key, reserve_text_amount, usage_fields
@@ -172,6 +172,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def english_prompt(request:Request,payload:EnglishPromptRequest):
         # English-to-English cards: the recall task itself is written in English.
         return await ai_request(request,payload,'suggest',generate_english_prompt,draft=True)
+
+    @app.post('/api/v1/phrases/paraphrase-set',response_model=ParaphraseSetResult)
+    async def paraphrase_set(request:Request,payload:ParaphraseSetRequest):
+        # A plain word -> 3-5 upgrade candidates. Each chosen word is then saved as its own card.
+        return await ai_request(request,payload,'suggest',generate_paraphrase_set,draft=True)
 
     @app.post('/api/v1/cards/ai')
     async def save_ai(request:Request,data:QueuedCardInput):

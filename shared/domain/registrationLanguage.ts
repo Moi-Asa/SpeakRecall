@@ -21,6 +21,11 @@ export function registrationActionLabel(value:string,language:InputLanguage,othe
   return englishInput(value,language)?reverseLabel(prompt):'英訳する'
  }
 }
+/** A word or short phrase rather than a sentence: paraphrase mode then offers a set of upgrade words. */
+export function wordInput(value:string,language:InputLanguage){
+ const text=value.trim()
+ return englishInput(text,language)&&!/[.!?]$/u.test(text)&&text.split(/\s+/u).length<=4
+}
 /** True when the typed phrase will be treated as English (an English-to-English card is then possible). */
 export function englishInput(value:string,language:InputLanguage){
  return language==='en'||(language==='auto'&&!!value.trim()&&detectLanguage(value).language==='en')

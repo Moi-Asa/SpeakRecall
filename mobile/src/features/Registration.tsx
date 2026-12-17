@@ -4,9 +4,10 @@ import {ChatGptButton} from '../components/ChatGptButton';
 import {ContextHint} from '../components/ContextHint';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useRef, useState } from "react";
-import { Keyboard, ScrollView, Text, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
-import { detectLanguage,englishInput,registrationPlan,registrationActionLabel } from "../../../shared/domain/registrationLanguage";
+import { detectLanguage,englishInput,registrationPlan,registrationActionLabel,wordInput } from "../../../shared/domain/registrationLanguage";
+import { setCardInput, type ParaphraseSet } from "../../../shared/domain/paraphraseSet";
 import type { InputLanguage,ParaphraseLevel,PromptLanguage } from "../../../shared/domain/registrationLanguage";
 import { paraphraseLevels } from "../../../shared/domain/registrationLanguage";
 import { selectedInsight } from "../../../shared/domain/expressionInsight";
@@ -44,11 +45,15 @@ export default function Registration() {
     [error, setError] = useState(""),
     [upgrade, setUpgrade] = useState(false),
     [details, setDetails] = useState(false),
-    [reviewed, setReviewed] = useState(false);
+    [reviewed, setReviewed] = useState(false),
+    // Paraphrase set: upgrade candidates for a plain word; each chosen word is saved as its own card.
+    [set, setSet] = useState<ParaphraseSet>(),
+    [chosen, setChosen] = useState<string[]>([]);
   const operation = useRef(false),
     id = useRef(Crypto.randomUUID()),
     origin = useRef(""),
-    fromEnglish = useRef(false);
+    fromEnglish = useRef(false),
+    setIds = useRef(new Map<string, string>());
   // The demo shows the AI flow with one fixed sample; nothing is sent or generated.
   const sample = lib.demo && !manual,
     aiInput = sample ? demoSuggestion.japanese : input;
@@ -86,6 +91,7 @@ export default function Registration() {
   }
   function changed() {
     id.current = Crypto.randomUUID();
+    setIds.current.clear();
     setReviewed(false);
   }
   // Keeps what was typed when AI creation is unavailable.
@@ -108,6 +114,8 @@ export default function Registration() {
     setOptions([]);
     setSelected(undefined);
     setCardLanguage("ja");
+    setSet(undefined);
+    setChosen([]);
     setStage("input");
     changed();
   }
@@ -137,11 +145,20 @@ export default function Registration() {
       const next = plan.operation === "reverse" ? promptLanguage : "ja";
       setCardLanguage(next);
       setCardLevel(level);
+      setSet(undefined);
       fromEnglish.current = plan.fromEnglish;
       origin.current = plan.english;
       setReviewed(false);
       if (plan.operation === "confirm") {
         setJp(plan.japanese);
+        setEn(plan.english);
+        setOptions([]);
+        setSelected(undefined);
+      } else if (plan.operation === "reverse" && next === "paraphrase" && wordInput(plan.english, language)) {
+        const result = await lib.api.paraphraseSet(plan.english, context, id.current, level);
+        setSet(result);
+        setChosen([result.options[0].word]);
+        setJp("");
         setEn(plan.english);
         setOptions([]);
         setSelected(undefined);
@@ -183,6 +200,28 @@ export default function Registration() {
   }
   async function save() {
     await run("save", async () => {
+      if (set && !manual) {
+        if (!chosen.length) throw Error("覚える語を選んでください。");
+        if (quota !== null && chosen.length > quota) throw Error("AI枠が足りません。選ぶ語を減らしてください。");
+        let status = "";
+        for (const option of set.options.filter((item) => chosen.includes(item.word))) {
+          // One id per word keeps a retried save from creating the same card twice.
+          if (!setIds.current.has(option.word)) setIds.current.set(option.word, Crypto.randomUUID());
+          const card = await lib.queue({
+            ...setCardInput(set, option),
+            context: context.trim(),
+            generationId: setIds.current.get(option.word)!,
+            promptLanguage: "paraphrase",
+            paraphraseLevel: cardLevel,
+          });
+          status = card.materialStatus ?? status;
+        }
+        setJp(`${set.base} → ${chosen.join(" / ")}`);
+        setEn("");
+        setSavedStatus(status);
+        setStage("saved");
+        return;
+      }
       const japanese = jp.trim(),
         english = en.trim();
       if (!japanese || !english)
@@ -289,6 +328,30 @@ export default function Registration() {
                   changed();
                 }}
               />
+            ) : set && !manual ? (
+              <View accessibilityLabel={t("{base} の言い換え", { base: set.base })} style={{ gap: 8 }}>
+                <Text style={ui.note}>{t("{base} の言い換え", { base: set.base })}</Text>
+                {set.options.map((option) => {
+                  const on = chosen.includes(option.word);
+                  return (
+                    <Pressable
+                      key={option.word}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on, disabled: !!busy }}
+                      disabled={!!busy}
+                      onPress={() => setChosen((list) => (on ? list.filter((w) => w !== option.word) : [...list, option.word]))}
+                      style={[ui.card, { flexDirection: "row", gap: 12, alignItems: "flex-start", opacity: on ? 1 : 0.7 }]}
+                    >
+                      <Text style={[ui.text, { fontWeight: "700" }]}>{on ? "✓" : "○"}</Text>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={[ui.text, { fontWeight: "700" }]}>{option.word}</Text>
+                        <Text style={ui.note}>{option.nuance}</Text>
+                        <Text style={ui.note}>{option.example}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
             ) : (
               <>
                 <Field
@@ -392,10 +455,14 @@ export default function Registration() {
                 : stage === "input"
                 ? manual
                   ? t("日英ペアを確認")
-                  : t(registrationActionLabel(aiInput,language,"",canChooseQuestion?promptLanguage:"ja"))
+                  : canChooseQuestion && promptLanguage === "paraphrase" && wordInput(aiInput, language)
+                    ? t("言い換えの候補を作る")
+                    : t(registrationActionLabel(aiInput,language,"",canChooseQuestion?promptLanguage:"ja"))
                 : manual || sample
                   ? t("保存する")
-                  : t("保存して教材を準備")
+                  : set
+                    ? t("{count}枚を保存して教材を準備", { count: chosen.length })
+                    : t("保存して教材を準備")
             }
             loading={!!busy && !asking}
             disabled={

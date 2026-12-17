@@ -41,9 +41,9 @@ export async function getAccess():Promise<AccessStatus>{
  return result
 }
 
-export async function saveQueuedCard(input:{japanese:string;context:string;english:string;generationId:string;choice?:import('./api').LearningChoice;insight?:import('./expressionInsight').SavedExpressionInsight;promptLanguage?:'ja'|'en'|'paraphrase';paraphraseLevel?:'b1'|'b2'|'c1'},id:string,owner:string){
+export async function saveQueuedCard(input:{japanese:string;context:string;english:string;generationId:string;choice?:import('./api').LearningChoice;insight?:import('./expressionInsight').SavedExpressionInsight;promptLanguage?:'ja'|'en'|'paraphrase';paraphraseLevel?:'b1'|'b2'|'c1';paraphraseBase?:string;paraphraseSiblings?:string[]},id:string,owner:string){
  await requireAiConsent()
- return normalizeCard(await request('cards/ai','POST',{id,generation_id:input.generationId,japanese:input.japanese,context:input.context,english:input.english,...(input.choice?{learning_choice:input.choice}:{}),...(input.insight?{insight:input.insight}:{}),...(input.promptLanguage&&input.promptLanguage!=='ja'?{prompt_language:input.promptLanguage}:{}),...(input.promptLanguage==='paraphrase'&&input.paraphraseLevel?{paraphrase_level:input.paraphraseLevel}:{})},{owner}))
+ return normalizeCard(await request('cards/ai','POST',{id,generation_id:input.generationId,japanese:input.japanese,context:input.context,english:input.english,...(input.choice?{learning_choice:input.choice}:{}),...(input.insight?{insight:input.insight}:{}),...(input.promptLanguage&&input.promptLanguage!=='ja'?{prompt_language:input.promptLanguage}:{}),...(input.promptLanguage==='paraphrase'&&input.paraphraseLevel?{paraphrase_level:input.paraphraseLevel}:{}),...(input.promptLanguage==='paraphrase'&&input.paraphraseBase?{paraphrase_base:input.paraphraseBase,paraphrase_siblings:input.paraphraseSiblings??[]}:{})},{owner}))
 }
 export async function retryMaterials(id:string,owner:string){await requireAiConsent();return normalizeCard(await request(`cards/${id}/materials/retry`,'POST',{}, {owner}))}
 

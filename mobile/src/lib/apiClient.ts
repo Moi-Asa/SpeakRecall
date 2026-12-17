@@ -1,3 +1,4 @@
+import { parseParaphraseSet } from "../../../shared/domain/paraphraseSet.ts";
 import type { ApiBootstrap } from "../../../shared/apiContract.ts";
 import type {
   StoredPhrase,
@@ -194,6 +195,8 @@ export function createNativeApi(
         insight?: unknown;
         promptLanguage?: "ja" | "en" | "paraphrase";
         paraphraseLevel?: "b1" | "b2" | "c1";
+        paraphraseBase?: string;
+        paraphraseSiblings?: string[];
       },
       signal?: AbortSignal,
     ) {
@@ -209,6 +212,7 @@ export function createNativeApi(
           // Sent only for English-to-English cards, so Japanese saves stay identical on retry.
           ...(input.promptLanguage && input.promptLanguage !== "ja" ? { prompt_language: input.promptLanguage } : {}),
           ...(input.promptLanguage === "paraphrase" && input.paraphraseLevel ? { paraphrase_level: input.paraphraseLevel } : {}),
+          ...(input.promptLanguage === "paraphrase" && input.paraphraseBase ? { paraphrase_base: input.paraphraseBase, paraphrase_siblings: input.paraphraseSiblings ?? [] } : {}),
         }),
       );
     },
@@ -309,6 +313,26 @@ export function createNativeApi(
       )
         throw new Error("日本語の設問を確認できませんでした。");
       return data;
+    },
+    // A plain word -> several more precise words; each chosen word becomes its own card.
+    async paraphraseSet(
+      english: string,
+      context: string,
+      id: string,
+      level: "b1" | "b2" | "c1",
+      signal?: AbortSignal,
+    ) {
+      await consent();
+      return parseParaphraseSet(
+        await request<unknown>(
+          "phrases/paraphrase-set",
+          true,
+          signal,
+          "POST",
+          { english, context, paraphrase_level: level },
+          id,
+        ),
+      );
     },
     // English-to-English cards: the recall task itself is in English.
     async englishPrompt(

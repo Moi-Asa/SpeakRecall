@@ -3,7 +3,7 @@ import {Button,ContentUnavailableView,ContextMenu,HStack,Host,Image,List,Menu,Na
 import {accessibilityLabel,background,buttonStyle,contentShape,controlSize,disabled,font,foregroundStyle,frame,labelsHidden,lineLimit,listRowBackground,listRowInsets,listStyle,navigationTitle,padding,pickerStyle,scrollContentBackground,searchable,shapes,tag,tint,toolbarTitleDisplayMode} from '@expo/ui/swift-ui/modifiers';
 import {designTokens as tokens} from '../../../shared/designTokens';
 import {masteryOf,type Mastery} from '../../../shared/domain/mastery';
-import {phraseFilters,phraseFilterLabels,kindFilters,kindFilterLabels,type KindFilter,type PhraseFilter} from '../../../shared/phraseLibrary';
+import {phraseTitle,phraseFilters,phraseFilterLabels,kindFilters,kindFilterLabels,type KindFilter,type PhraseFilter} from '../../../shared/phraseLibrary';
 import {uiText as t,useUiLanguage} from '../lib/uiLanguage';
 import {useAppearance} from './Appearance';
 import type {PhraseListProps} from './PhraseList.types';
@@ -24,10 +24,10 @@ export function PhraseList(props:PhraseListProps){
   return <SwipeActions modifiers={[listRowBackground(tokens.colors.background),listRowInsets({top:10,bottom:10,leading:20,trailing:20})]}>
    <ContextMenu>
     <ContextMenu.Trigger>
-     <NavigationLink value={item.id} modifiers={[accessibilityLabel(`${item.japanese} · ${item.english} · ${status}`)]}>
+     <NavigationLink value={item.id} modifiers={[accessibilityLabel(`${phraseTitle(item)} · ${item.english} · ${status}`)]}>
       <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
        <Image systemName={preparing?(item.materialStatus==='failed'?'exclamationmark.circle':'clock'):masterySymbol[level]} size={12} color={preparing&&item.materialStatus==='failed'?tokens.colors.error:tokens.colors.muted}/>
-       <Text modifiers={[font({textStyle:'body',weight:'medium'}),lineLimit(2),frame({maxWidth:Infinity,alignment:'leading'})]}>{item.japanese}</Text>
+       <Text modifiers={[font({textStyle:'body',weight:'medium'}),lineLimit(2),frame({maxWidth:Infinity,alignment:'leading'})]}>{phraseTitle(item)}</Text>
        <Text modifiers={[font({textStyle:'subheadline'}),foregroundStyle(tokens.colors.muted),lineLimit(2),frame({maxWidth:Infinity,alignment:'leading'})]}>{item.english}</Text>
       </HStack>
      </NavigationLink>
