@@ -6,9 +6,13 @@ export function detectLanguage(value:string):{language:'ja'|'en';ambiguous:boole
  return {language:jp?'ja':'en',ambiguous:(jp&&en)||(!jp&&!en)||value.trim().length<=6}
 }
 export type RegistrationPlan={operation:'suggest'|'reverse'|'confirm';japanese:string;english:string;fromEnglish:boolean}
-/** ja: Japanese recall tasks (the default). en: English-to-English cards, whose task is written in English. */
-export type PromptLanguage='ja'|'en'
-const reverseLabel=(prompt:PromptLanguage)=>prompt==='en'?'英語の設問を作る':'日本語の設問を作る'
+/** ja: Japanese recall tasks (the default). en: English-to-English cards, whose task is written in English.
+ * paraphrase: English cards whose tasks give another English sentence to say again with the phrase. */
+export type PromptLanguage='ja'|'en'|'paraphrase'
+/** CEFR level of paraphrase cards. B1 everyday, B2 about IELTS 6, C1 IELTS 7 or higher (academic). */
+export type ParaphraseLevel='b1'|'b2'|'c1'
+export const paraphraseLevels:{value:ParaphraseLevel;label:string}[]=[{value:'b1',label:'B1・日常'},{value:'b2',label:'B2・IELTS 6'},{value:'c1',label:'C1・IELTS 7+'}]
+const reverseLabel=(prompt:PromptLanguage)=>prompt==='en'?'英語の設問を作る':prompt==='paraphrase'?'言い換えの問題を作る':'日本語の設問を作る'
 export function registrationActionLabel(value:string,language:InputLanguage,other='',prompt:PromptLanguage='ja'){
  try{
   const plan=registrationPlan(value,language,other)
@@ -23,6 +27,7 @@ export function englishInput(value:string,language:InputLanguage){
 }
 /** Saved cards: the materials say so once ready; before that, a task without Japanese text is an English task. */
 export function cardPromptLanguage(card:{japanese:string;materials?:{promptLanguage?:string}|null}):PromptLanguage{
+ if(card.materials?.promptLanguage==='paraphrase'||(!card.materials?.promptLanguage&&/^Rephrase:/i.test(card.japanese.trim())))return 'paraphrase'
  return card.materials?.promptLanguage==='en'||(card.materials?.promptLanguage!=='ja'&&!!card.japanese.trim()&&!japanese(card.japanese))?'en':'ja'
 }
 export function registrationPlan(value:string,language:InputLanguage,other=''):RegistrationPlan{

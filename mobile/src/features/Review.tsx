@@ -36,6 +36,8 @@ import type {
 import type { StoredPhrase } from "../../../shared/domain/phraseStorage";
 import { nativeAttemptRecords } from "../../../shared/domain/nativeHistory";
 import { dueCards } from "../../../shared/domain/reviewQueue";
+import { cardKind, filterKind, kindFilterLabels, type KindFilter } from "../../../shared/phraseLibrary";
+import { Segmented } from "../components/Segmented";
 import { reviewSaveFailure } from "../../../shared/domain/reviewSaveFailure";
 import type { ReviewSaveFailure } from "../../../shared/domain/reviewSaveFailure";
 import {
@@ -310,7 +312,9 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     [round, setRound] = useState(0),
     [skipped, setSkipped] = useState(0),
     [adding, setAdding] = useState(false),
-    [addError, setAddError] = useState("");
+    [addError, setAddError] = useState(""),
+    // Words and phrases share one schedule; this only narrows what this session shows.
+    [kind, setKind] = useState<KindFilter>("all");
   const latestCards = useRef(library.cards),
     finished = useRef(new Set<string>());
   latestCards.current = library.cards;
@@ -319,7 +323,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     void getCheckpoint(library.owner!, "review")
       .then((raw) => {
         if (!active) return;
-        const cards = dueCards(latestCards.current),
+        const cards = dueCards(filterKind(latestCards.current, kind)),
           resume = restoreCheckpoint(
             raw,
             library.owner!,
@@ -327,8 +331,9 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
             latestCards.current,
             true,
           );
+        setIndex(0);
         setIds(
-          resume
+          resume && (kind === "all" || cardKind(resume.card) === kind)
             ? [
                 resume.card.id,
                 ...cards
@@ -344,14 +349,14 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     return () => {
       active = false;
     };
-  }, [library.owner, reload]);
+  }, [library.owner, reload, kind]);
   useEffect(() => {
     setIds((previous) =>
       previous === null
         ? null
-        : extendReviewDeck(previous, library.cards, finished.current),
+        : extendReviewDeck(previous, filterKind(library.cards, kind), finished.current),
     );
-  }, [library.cards, ids]);
+  }, [library.cards, ids, kind]);
   async function addSample() {
     if (adding) return;
     setAdding(true);
@@ -382,6 +387,9 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
     .slice(index)
     .map((id) => library.cards.find((c) => c.id === id))
     .find(Boolean);
+  const waiting = dueCards(library.cards).filter((c) => !finished.current.has(c.id)),
+    words = waiting.filter((c) => cardKind(c) === "word").length,
+    mixed = words > 0 && words < waiting.length;
   if (!card && library.cards.length)
     return (
       <View style={ui.page}>
@@ -394,6 +402,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
         </ScrollView>
         <View style={styles.doneActions}>
           {(!skipped||finished.current.size>0)&&<Button label={t("ChatGPTで話す")} onPress={()=>{void openChatGpt();}}/>}
+          {kind !== "all" && waiting.length > 0 && <Button label={t("残り{count}件を復習",{count:waiting.length})} onPress={() => setKind("all")} />}
           <Button quiet={!skipped||finished.current.size>0} label={t("＋ フレーズ追加")} onPress={onAdd} />
         </View>
       </View>
@@ -424,6 +433,17 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
   const remaining = ids.slice(index).filter((id) => library.cards.some((c) => c.id === id)).length;
   return (
     <View style={[ui.page,{gap:4}]}>
+      {(mixed || kind !== "all") && (
+        <Segmented
+          label={t("復習する種類")}
+          value={kind}
+          options={(["all", "word", "phrase"] as KindFilter[]).map((value) => ({
+            value,
+            label: `${t(kindFilterLabels[value])} ${value === "all" ? waiting.length : value === "word" ? words : waiting.length - words}`,
+          }))}
+          onChange={setKind}
+        />
+      )}
       <View accessible accessibilityLabel={t("残り{count}フレーズ",{count:remaining})} style={styles.remaining}>
         {Platform.OS==="ios"?<SymbolView name="rectangle.stack" size={15} tintColor={colors.muted}/>:<Text style={ui.note}>▤</Text>}
         <Text style={[ui.note,{fontVariant:["tabular-nums"]}]}>{remaining}</Text>

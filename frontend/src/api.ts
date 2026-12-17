@@ -67,8 +67,8 @@ export async function suggestExpressions(japanese: string, context: string, sign
   if (!strings(data?.main, ['english','explanation']) || !Array.isArray(data?.alternatives) || data.alternatives.length > 3 || !data.alternatives.every((item: unknown) => strings(item, ['english','explanation']))) throw new Error('候補の形式を確認できませんでした。')
   return data
 }
-export async function generateMaterials(japanese: string, context: string, english: string, signal: AbortSignal, jobId?: string, learningChoice?:LearningChoice, owner?:string, promptLanguage:'ja'|'en'='ja'): Promise<PhraseSuggestion> {
-  const result = parseMaterials(await post('materials', { japanese, context, english,...(learningChoice?{learning_choice:learningChoice}:{}),...(promptLanguage==='en'?{prompt_language:'en'}:{}) }, signal, jobId, owner), japanese)
+export async function generateMaterials(japanese: string, context: string, english: string, signal: AbortSignal, jobId?: string, learningChoice?:LearningChoice, owner?:string, promptLanguage:'ja'|'en'|'paraphrase'='ja', paraphraseLevel?:'b1'|'b2'|'c1'): Promise<PhraseSuggestion> {
+  const result = parseMaterials(await post('materials', { japanese, context, english,...(learningChoice?{learning_choice:learningChoice}:{}),...(promptLanguage!=='ja'?{prompt_language:promptLanguage}:{}),...(promptLanguage==='paraphrase'&&paraphraseLevel?{paraphrase_level:paraphraseLevel}:{}) }, signal, jobId, owner), japanese)
   if (result.variations?.length !== 5 || result.conversations?.length !== 2) throw new Error('応用5問・会話2問が揃っていません。もう一度生成してください。')
   if ((result.exerciseVersion===2||result.practice_type === 'pattern' || result.practice_type === 'vocabulary') && !result.target_forms?.length) throw new Error('教材の対象表現を確認できませんでした。もう一度生成してください。')
   if(learningChoice&&(result.practice_type!==learningChoice.practiceType||result.target_structure!==learningChoice.targetExpression))throw new Error('確認した学び方と生成教材が一致しません。教材は保存していません。')
@@ -97,8 +97,8 @@ export async function classifyExpression(japanese:string,context:string,english:
 export type JapanesePrompt={japanese:string;explanation:string}
 export type EnglishPrompt={prompt:string;explanation:string}
 /** English-to-English cards: the recall task itself is in English. */
-export async function generateEnglishPrompt(english:string,context:string,signal:AbortSignal,jobId?:string):Promise<EnglishPrompt>{
- const data=await post('english-prompt',{english,context},signal,jobId)
+export async function generateEnglishPrompt(english:string,context:string,signal:AbortSignal,jobId?:string,paraphrase?:'b1'|'b2'|'c1'):Promise<EnglishPrompt>{
+ const data=await post('english-prompt',{english,context,...(paraphrase?{prompt_language:'paraphrase',paraphrase_level:paraphrase}:{})},signal,jobId)
  if(!strings(data,['prompt','explanation'])||!data.prompt.trim()||data.prompt.length>100||data.explanation.length>120||/[\u3040-\u30ff\u3400-\u9fff]/u.test(data.prompt))throw new Error('英語の設問を確認できませんでした。入力は保持しています。もう一度お試しください。')
  return data
 }

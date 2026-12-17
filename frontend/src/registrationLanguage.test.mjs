@@ -61,3 +61,16 @@ test('The English prompt request is sent to its own endpoint and rejects Japanes
   await assert.rejects(generateEnglishPrompt('I ended up staying home.','',new AbortController().signal))
  }finally{globalThis.fetch=original}
 })
+test('Paraphrase cards have their own label and are recognised once saved',async()=>{
+ const {registrationActionLabel,cardPromptLanguage}=await import('./registrationLanguage.ts')
+ assert.equal(registrationActionLabel('I ended up staying home.','auto','','paraphrase'),'言い換えの問題を作る')
+ assert.equal(cardPromptLanguage({japanese:'Rephrase: "In the end, I stayed in."'}),'paraphrase')
+ assert.equal(cardPromptLanguage({japanese:'Say it.',materials:{promptLanguage:'paraphrase'}}),'paraphrase')
+ const {generateEnglishPrompt}=await import('./api.ts')
+ const original=globalThis.fetch;let sent
+ try{
+  globalThis.fetch=async(_url,init)=>{sent=JSON.parse(init.body);return new Response(JSON.stringify({prompt:'Rephrase: "In the end, I stayed in."',explanation:'x'}),{status:200,headers:{'Content-Type':'application/json'}})}
+  await generateEnglishPrompt('I ended up staying home.','',new AbortController().signal,undefined,'c1')
+  assert.equal(sent.prompt_language,'paraphrase');assert.equal(sent.paraphrase_level,'c1')
+ }finally{globalThis.fetch=original}
+})

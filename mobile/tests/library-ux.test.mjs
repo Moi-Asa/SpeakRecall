@@ -38,3 +38,19 @@ test('a dropped connection keeps write access; only 401/403 or another account r
  assert.equal(accessAfterRefreshFailure({owner:'b',allowed:true},'a',false),false);
  assert.equal(accessAfterRefreshFailure({owner:'a',allowed:false},'a',false),false);
 });
+test('Words and phrases share one list and can be shown or reviewed apart',async()=>{
+ const {cardKind,filterKind}=await import('../../shared/phraseLibrary.ts')
+ const {dueCards}=await import('../../shared/domain/reviewQueue.ts')
+ const base={japanese:'x',context:'',createdAt:'2026-12-01T00:00:00Z',nextReviewAt:'2026-12-01T00:00:00Z',hasReviewed:true}
+ const cards=[
+  {...base,id:'a',english:'crucial',practiceType:'vocabulary'},
+  {...base,id:'b',english:'I ended up staying home.',practiceType:'reaction'},
+  {...base,id:'c',english:'mitigate.'},
+  {...base,id:'d',english:'a significant proportion of',practiceType:'vocabulary'},
+  {...base,id:'e',english:'Could you say that again?'},
+ ]
+ assert.deepEqual(cards.map(cardKind),['word','phrase','word','word','phrase'])
+ assert.deepEqual(filterKind(cards,'word').map(c=>c.id),['a','c','d'])
+ assert.equal(filterKind(cards,'all').length,5)
+ assert.deepEqual(dueCards(filterKind(cards,'phrase'),new Date('2026-12-17T00:00:00Z')).map(c=>c.id).sort(),['b','e'])
+})

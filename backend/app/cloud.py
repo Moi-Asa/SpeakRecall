@@ -42,7 +42,8 @@ class QueuedCardInput(BaseModel):
     learning_choice: LearningChoice | None=None
     insight: SavedExpressionInsight | None=None
     # Only sent for English-to-English cards, so earlier Japanese saves stay identical for idempotent retries.
-    prompt_language: Literal['en'] | None=None
+    prompt_language: Literal['en','paraphrase'] | None=None
+    paraphrase_level: Literal['b1','b2','c1'] | None=None
 
 
 class ReviewInput(BaseModel):

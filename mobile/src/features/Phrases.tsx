@@ -1,6 +1,6 @@
 import {ContextHint} from '../components/ContextHint';
 import { cardPromptLanguage } from "../../../shared/domain/registrationLanguage";
-import {filterPhrases,phraseFilters,phraseFilterLabels,type PhraseFilter} from '../../../shared/phraseLibrary';
+import {filterPhrases,filterKind,phraseFilters,phraseFilterLabels,kindFilters,kindFilterLabels,type KindFilter,type PhraseFilter} from '../../../shared/phraseLibrary';
 import {PhraseList} from '../components/PhraseList';
 import {useDeletionQueue} from "../lib/useDeletionQueue";
 import {useAppearance} from "../components/Appearance";
@@ -87,7 +87,7 @@ export default function Phrases() {
     });
   }
   const {reduceMotion}=useAppearance(),native=Platform.OS==='ios';
-  const [browsingDetail,setBrowsingDetail]=useState(false),[showSearch,setShowSearch]=useState(false),[showFilters,setShowFilters]=useState(false),[filter,setFilter]=useState<PhraseFilter>('all');
+  const [browsingDetail,setBrowsingDetail]=useState(false),[showSearch,setShowSearch]=useState(false),[showFilters,setShowFilters]=useState(false),[filter,setFilter]=useState<PhraseFilter>('all'),[kind,setKind]=useState<KindFilter>('all');
   const deletion=useDeletionQueue(lib.owner??'none',lib.remove,()=>{if(!reduceMotion)LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)});
   useFocusEffect(useCallback(()=>()=>deletion.queue.cancelPending(),[deletion.queue]));
   useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active')deletion.queue.cancelPending()});return()=>sub.remove()},[deletion.queue]);
@@ -97,14 +97,14 @@ export default function Phrases() {
     AccessibilityInfo.announceForAccessibility(t('削除しました。元に戻せます。'));
   }
   const visibleCards=lib.cards.filter(card=>!deletion.hidden.has(card.id));
-  const filtered=filterPhrases(visibleCards,query,filter);
+  const filtered=filterKind(filterPhrases(visibleCards,query,filter),kind);
   return (
     <View style={[ui.page,native&&styles.native]}>
       {!native&&!browsingDetail&&<View style={ui.row}>
         <Text accessibilityRole="header" style={ui.title}>{t("フレーズ一覧")}</Text>
         <Text style={ui.note}>{lib.cards.filter(item=>!deletion.hidden.has(item.id)).length}</Text>
       </View>}
-      {!native&&!browsingDetail&&<View style={ui.row}><LinkButton label={t(showSearch?'検索を閉じる':'検索')} onPress={()=>{setShowSearch(value=>!value);if(showSearch)setQuery('')}}/><LinkButton label={t(showFilters?'絞り込みを閉じる':'絞り込み')} onPress={()=>setShowFilters(value=>!value)}/><Text style={ui.note}>{filter!=='all'?t(phraseFilterLabels[filter]):''}</Text></View>}
+      {!native&&!browsingDetail&&<View style={ui.row}><LinkButton label={t(showSearch?'検索を閉じる':'検索')} onPress={()=>{setShowSearch(value=>!value);if(showSearch)setQuery('')}}/><LinkButton label={t(showFilters?'絞り込みを閉じる':'絞り込み')} onPress={()=>setShowFilters(value=>!value)}/><Text style={ui.note}>{[kind!=='all'?t(kindFilterLabels[kind]):'',filter!=='all'?t(phraseFilterLabels[filter]):''].filter(Boolean).join(' · ')}</Text></View>}
       {!native&&!browsingDetail&&showSearch&&<SearchField
         label={t("フレーズを検索")}
         placeholder={t("検索")}
@@ -112,9 +112,10 @@ export default function Phrases() {
         value={query}
         onChangeText={setQuery}
       />}
+      {!native&&!browsingDetail&&showFilters&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>{kindFilters.map(value=><LinkButton key={value} label={`${kind===value?'✓ ':''}${value==='all'?t('単語とフレーズ'):t(kindFilterLabels[value])}`} onPress={()=>setKind(value)}/>)}</View>}
       {!native&&!browsingDetail&&showFilters&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>{phraseFilters.map(value=><LinkButton key={value} label={`${filter===value?'✓ ':''}${t(phraseFilterLabels[value])}`} onPress={()=>setFilter(value)}/>)}</View>}
       {(!native||!browsingDetail)&&<View style={native&&styles.inset}><ContextHint id="swipe" enabled={!browsingDetail&&visibleCards.length>0}/></View>}
-      {native||filtered.length||browsingDetail?<PhraseList key={lib.owner} cards={filtered} allCards={native?visibleCards:lib.cards} filter={filter} onFilter={setFilter} onQuery={setQuery} enabled={lib.canWrite} onOpen={open} onDelete={stageDelete} onDetailChange={setBrowsingDetail} onPractice={item=>{open(item);setMode('practice')}} onEdit={item=>{open(item);setJp(item.japanese);setEn(item.english);setContext(item.context);setMode('edit')}}/>:<EmptyState title={t(visibleCards.length?'該当するフレーズがありません。':'最初のフレーズを追加')}/>}
+      {native||filtered.length||browsingDetail?<PhraseList key={lib.owner} cards={filtered} allCards={native?visibleCards:lib.cards} filter={filter} onFilter={setFilter} kind={kind} onKind={setKind} onQuery={setQuery} enabled={lib.canWrite} onOpen={open} onDelete={stageDelete} onDetailChange={setBrowsingDetail} onPractice={item=>{open(item);setMode('practice')}} onEdit={item=>{open(item);setJp(item.japanese);setEn(item.english);setContext(item.context);setMode('edit')}}/>:<EmptyState title={t(visibleCards.length?'該当するフレーズがありません。':'最初のフレーズを追加')}/>}
       {deletion.state.entries.length>0&&<UndoPlace native={native}><View style={styles.undo} accessibilityLiveRegion="polite">
         <Text style={ui.note}>{deletion.undoCount?t('削除しました。元に戻せます。'):t('削除中…')}</Text>
         {deletion.undoCount>0&&<LinkButton label={t('元に戻す')} onPress={()=>deletion.queue.undoAll()} onFocus={()=>deletion.queue.pause()} onBlur={()=>deletion.queue.resume()}/>}
@@ -155,7 +156,7 @@ export default function Phrases() {
             ) : mode === "edit" ? (
               <>
                 <Field
-                  label={cardPromptLanguage(card) === "en" ? t("設問") : t("日本語")}
+                  label={cardPromptLanguage(card) !== "ja" ? t("設問") : t("日本語")}
                   value={jp}
                   maxLength={1000}
                   onChangeText={setJp}

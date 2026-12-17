@@ -192,7 +192,8 @@ export function createNativeApi(
         context: string;
         generationId: string;
         insight?: unknown;
-        promptLanguage?: "ja" | "en";
+        promptLanguage?: "ja" | "en" | "paraphrase";
+        paraphraseLevel?: "b1" | "b2" | "c1";
       },
       signal?: AbortSignal,
     ) {
@@ -206,7 +207,8 @@ export function createNativeApi(
           context: input.context,
           ...(input.insight ? { insight: input.insight } : {}),
           // Sent only for English-to-English cards, so Japanese saves stay identical on retry.
-          ...(input.promptLanguage === "en" ? { prompt_language: "en" } : {}),
+          ...(input.promptLanguage && input.promptLanguage !== "ja" ? { prompt_language: input.promptLanguage } : {}),
+          ...(input.promptLanguage === "paraphrase" && input.paraphraseLevel ? { paraphrase_level: input.paraphraseLevel } : {}),
         }),
       );
     },
@@ -314,6 +316,8 @@ export function createNativeApi(
       context: string,
       id: string,
       signal?: AbortSignal,
+      // A level means a paraphrase task at that CEFR level.
+      paraphrase?: "b1" | "b2" | "c1",
     ) {
       await consent();
       const data = await request<{ prompt: string; explanation: string }>(
@@ -321,7 +325,7 @@ export function createNativeApi(
         true,
         signal,
         "POST",
-        { english, context },
+        { english, context, ...(paraphrase ? { prompt_language: "paraphrase", paraphrase_level: paraphrase } : {}) },
         id,
       );
       if (
@@ -332,7 +336,7 @@ export function createNativeApi(
         typeof data.explanation !== "string" ||
         data.explanation.length > 120
       )
-        throw new Error("英語の設問を確認できませんでした。");
+        throw new Error(paraphrase ? "言い換えの問題を確認できませんでした。" : "英語の設問を確認できませんでした。");
       return data;
     },
   };

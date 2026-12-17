@@ -3,7 +3,7 @@ import {Button,ContentUnavailableView,ContextMenu,HStack,Host,Image,List,Menu,Na
 import {accessibilityLabel,background,buttonStyle,contentShape,controlSize,disabled,font,foregroundStyle,frame,labelsHidden,lineLimit,listRowBackground,listRowInsets,listStyle,navigationTitle,padding,pickerStyle,scrollContentBackground,searchable,shapes,tag,tint,toolbarTitleDisplayMode} from '@expo/ui/swift-ui/modifiers';
 import {designTokens as tokens} from '../../../shared/designTokens';
 import {masteryOf,type Mastery} from '../../../shared/domain/mastery';
-import {phraseFilters,phraseFilterLabels,type PhraseFilter} from '../../../shared/phraseLibrary';
+import {phraseFilters,phraseFilterLabels,kindFilters,kindFilterLabels,type KindFilter,type PhraseFilter} from '../../../shared/phraseLibrary';
 import {uiText as t,useUiLanguage} from '../lib/uiLanguage';
 import {useAppearance} from './Appearance';
 import type {PhraseListProps} from './PhraseList.types';
@@ -47,7 +47,7 @@ export function PhraseList(props:PhraseListProps){
    </SwipeActions.Actions>
   </SwipeActions>;
  },[props.enabled,language,remove]);
- const active=props.filter!=='all';
+ const kind=props.kind??'all',active=props.filter!=='all'||kind!=='all';
  return <Host style={{flex:1}} colorScheme="dark" seedColor={tokens.colors.text}><NavigationStack path={path} onPathChange={value=>{setPath(value);current.current.onDetailChange?.(value.length>0)}}>
   <Toolbar modifiers={[navigationTitle(t('フレーズ一覧')),toolbarTitleDisplayMode('large'),searchable(query,{prompt:t('検索'),onChange:text=>current.current.onQuery(text)})]}>
    {props.cards.length
@@ -55,7 +55,10 @@ export function PhraseList(props:PhraseListProps){
     :<ContentUnavailableView title={t(props.allCards.length?'該当するフレーズがありません。':'最初のフレーズを追加')} systemImage={props.allCards.length?'magnifyingglass':'text.book.closed'}/>}
    <Toolbar.Content>
     <ToolbarItem placement="topBarTrailing">
-     <Menu label={<Image systemName={active?'line.3.horizontal.decrease.circle.fill':'line.3.horizontal.decrease'}/>} modifiers={[accessibilityLabel(active?`${t('絞り込み')} · ${t(phraseFilterLabels[props.filter])}`:t('絞り込み'))]}>
+     <Menu label={<Image systemName={active?'line.3.horizontal.decrease.circle.fill':'line.3.horizontal.decrease'}/>} modifiers={[accessibilityLabel(active?`${t('絞り込み')} · ${[kind!=='all'?t(kindFilterLabels[kind]):'',props.filter!=='all'?t(phraseFilterLabels[props.filter]):''].filter(Boolean).join(' · ')}`:t('絞り込み'))]}>
+      {props.onKind&&<Picker label={t('種類')} selection={kind} onSelectionChange={value=>current.current.onKind?.(value as KindFilter)} modifiers={[pickerStyle('inline'),labelsHidden()]}>
+       {kindFilters.map(value=><Text key={value} modifiers={[tag(value)]}>{value==='all'?t('単語とフレーズ'):t(kindFilterLabels[value])}</Text>)}
+      </Picker>}
       <Picker label={t('絞り込み')} selection={props.filter} onSelectionChange={value=>current.current.onFilter(value as PhraseFilter)} modifiers={[pickerStyle('inline'),labelsHidden()]}>
        {phraseFilters.map(value=><Text key={value} modifiers={[tag(value)]}>{t(phraseFilterLabels[value])}</Text>)}
       </Picker>

@@ -7,7 +7,8 @@ import { useRef, useState } from "react";
 import { Keyboard, ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
 import { detectLanguage,englishInput,registrationPlan,registrationActionLabel } from "../../../shared/domain/registrationLanguage";
-import type { InputLanguage,PromptLanguage } from "../../../shared/domain/registrationLanguage";
+import type { InputLanguage,ParaphraseLevel,PromptLanguage } from "../../../shared/domain/registrationLanguage";
+import { paraphraseLevels } from "../../../shared/domain/registrationLanguage";
 import { selectedInsight } from "../../../shared/domain/expressionInsight";
 import type { ExpressionOption } from "../../../shared/domain/apiTypes";
 import { useLibrary } from "../lib/library";
@@ -24,9 +25,11 @@ export default function Registration() {
  useUiLanguage();
   const lib = useLibrary(),
     [language, setLanguage] = useState<InputLanguage>("auto"),
-    // English input defaults to an English-to-English card; the learner can switch back per card.
-    [promptLanguage, setPromptLanguage] = useState<PromptLanguage>("en"),
+    // English input still makes a Japanese question by default; English and paraphrase are chosen per card.
+    [promptLanguage, setPromptLanguage] = useState<PromptLanguage>("ja"),
     [cardLanguage, setCardLanguage] = useState<PromptLanguage>("ja"),
+    [level, setLevel] = useState<ParaphraseLevel>("b1"),
+    [cardLevel, setCardLevel] = useState<ParaphraseLevel>("b1"),
     [input, setInput] = useState(""),
     [context, setContext] = useState(""),
     [jp, setJp] = useState(""),
@@ -56,7 +59,7 @@ export default function Registration() {
   // Only the AI suggestion. Checking a manual pair and saving are not AI.
   // The question-language choice applies only when AI makes a question from English input.
   const canChooseQuestion = !manual && !sample && englishInput(aiInput, language),
-    english = !manual && cardLanguage === "en";
+    english = !manual && cardLanguage !== "ja";
   const asking = busy === "prepare" && !manual && !sample,
     thinking = useThinking(asking);
   async function run(name: string, task: () => Promise<void>) {
@@ -132,6 +135,7 @@ export default function Registration() {
       const plan = registrationPlan(input, language);
       const next = plan.operation === "reverse" ? promptLanguage : "ja";
       setCardLanguage(next);
+      setCardLevel(level);
       fromEnglish.current = plan.fromEnglish;
       origin.current = plan.english;
       setReviewed(false);
@@ -140,11 +144,13 @@ export default function Registration() {
         setEn(plan.english);
         setOptions([]);
         setSelected(undefined);
-      } else if (plan.operation === "reverse" && next === "en") {
+      } else if (plan.operation === "reverse" && next !== "ja") {
         const result = await lib.api.englishPrompt(
           plan.english,
           context,
           id.current,
+          undefined,
+          next === "paraphrase" ? level : undefined,
         );
         setJp(result.prompt);
         setEn(plan.english);
@@ -179,7 +185,7 @@ export default function Registration() {
       const japanese = jp.trim(),
         english = en.trim();
       if (!japanese || !english)
-        throw Error(cardLanguage === "en" && !manual ? "英語の設問を入力してください。" : "日本語と英語を入力してください。");
+        throw Error(cardLanguage === "paraphrase" && !manual ? "言い換えの問題を入力してください。" : cardLanguage === "en" && !manual ? "英語の設問を入力してください。" : "日本語と英語を入力してください。");
       if (japanese.length > 1000 || english.length > 2000)
         throw Error("日本語は1000文字、英語は2000文字以内で入力してください。");
       if (
@@ -209,6 +215,7 @@ export default function Registration() {
           generationId: id.current,
           insight: selectedInsight(selected, english),
           promptLanguage: cardLanguage,
+          ...(cardLanguage === "paraphrase" ? { paraphraseLevel: cardLevel } : {}),
         });
         setSavedStatus(card.materialStatus ?? "");
       }
@@ -284,7 +291,7 @@ export default function Registration() {
             ) : (
               <>
                 <Field
-                  label={english ? t("英語の設問") : t("日本語")}
+                  label={cardLanguage === "paraphrase" && !manual ? t("言い換えの問題") : english ? t("英語の設問") : t("日本語")}
                   value={jp}
                   maxLength={1000}
                   editable={!busy}
@@ -315,8 +322,9 @@ export default function Registration() {
                 label={t("設問の言語")}
                 value={promptLanguage}
                 options={[
-                  { value: "en", label: t("英語") },
                   { value: "ja", label: t("日本語") },
+                  { value: "en", label: t("英語") },
+                  { value: "paraphrase", label: t("言い換え") },
                 ]}
                 disabled={!!busy}
                 onChange={(value) => {
@@ -324,6 +332,21 @@ export default function Registration() {
                   changed();
                 }}
               />
+            )}
+            {stage === "input" && canChooseQuestion && promptLanguage === "paraphrase" && (
+              <>
+                <Text style={ui.note}>{t("言い換えのレベル")}</Text>
+                <Segmented
+                  label={t("言い換えのレベル")}
+                  value={level}
+                  options={paraphraseLevels.map((item) => ({ value: item.value, label: t(item.label) }))}
+                  disabled={!!busy}
+                  onChange={(value) => {
+                    setLevel(value);
+                    changed();
+                  }}
+                />
+              </>
             )}
             {sample && stage === "input" && (
               <Text style={ui.note}>{t("デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。")}</Text>
