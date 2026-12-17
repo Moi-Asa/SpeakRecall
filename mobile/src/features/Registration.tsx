@@ -17,6 +17,7 @@ import { spentQuota } from "../../../shared/aiQuota";
 import { QuotaNote } from "../components/QuotaNote";
 import { ThinkingCapsule, useThinking } from "../components/Thinking";
 import { Segmented } from "../components/Segmented";
+import { MenuChoice } from "../components/MenuChoice";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
 import { openPro, suggestPro } from "../lib/proEntry";
 import { store } from "../lib/store";
@@ -316,37 +317,38 @@ export default function Registration() {
                 ) : null}
               </>
             )}
-            {stage === "input" && canChooseQuestion && <Text style={ui.note}>{t("設問の言語")}</Text>}
             {stage === "input" && canChooseQuestion && (
-              <Segmented
-                label={t("設問の言語")}
-                value={promptLanguage}
-                options={[
-                  { value: "ja", label: t("日本語") },
-                  { value: "en", label: t("英語") },
-                  { value: "paraphrase", label: t("言い換え") },
-                ]}
-                disabled={!!busy}
-                onChange={(value) => {
-                  setPromptLanguage(value);
-                  changed();
-                }}
-              />
-            )}
-            {stage === "input" && canChooseQuestion && promptLanguage === "paraphrase" && (
-              <>
-                <Text style={ui.note}>{t("言い換えのレベル")}</Text>
-                <Segmented
-                  label={t("言い換えのレベル")}
-                  value={level}
-                  options={paraphraseLevels.map((item) => ({ value: item.value, label: t(item.label) }))}
-                  disabled={!!busy}
-                  onChange={(value) => {
-                    setLevel(value);
-                    changed();
-                  }}
-                />
-              </>
+              // One row: question type, plus a compact level menu only for paraphrase.
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Segmented
+                    label={t("設問の言語")}
+                    value={promptLanguage}
+                    options={[
+                      { value: "ja", label: t("日本語") },
+                      { value: "en", label: t("英語") },
+                      { value: "paraphrase", label: t("言い換え") },
+                    ]}
+                    disabled={!!busy}
+                    onChange={(value) => {
+                      setPromptLanguage(value);
+                      changed();
+                    }}
+                  />
+                </View>
+                {promptLanguage === "paraphrase" && (
+                  <MenuChoice
+                    label={t("言い換えのレベル")}
+                    value={level}
+                    options={paraphraseLevels.map((item) => ({ value: item.value, label: t(item.label) }))}
+                    disabled={!!busy}
+                    onChange={(value) => {
+                      setLevel(value);
+                      changed();
+                    }}
+                  />
+                )}
+              </View>
             )}
             {sample && stage === "input" && (
               <Text style={ui.note}>{t("デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。")}</Text>

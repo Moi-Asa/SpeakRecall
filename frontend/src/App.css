@@ -669,3 +669,7 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .ai-consent h2 { margin:0 0 12px; font-size:22px; }
 .ai-consent a { color:inherit; }
 .auth-screen .form-note a { color:inherit; text-underline-offset:3px; }
+/* Question type and paraphrase level share one row so the input step needs no scrolling. */
+.question-choice { display:flex; align-items:center; gap:8px; }
+.question-choice .mode-switch { flex:1; margin:0; }
+.question-choice select { width:auto; flex:none; min-height:44px; padding:0 14px; border-radius:22px; border:0; background:var(--color-surface); color:inherit; font:inherit; font-size:15px; }
