@@ -1,3 +1,4 @@
+import type {CSSProperties} from 'react'
 import ContextHint from './ContextHint';
 import PracticeProgress from './PracticeProgress';
 import {MotionText,AmbientResponse} from './MotionText'
@@ -17,6 +18,7 @@ import { generateMaterials, classifyExpression } from './api'
 import LearningChoiceEditor from './LearningChoiceEditor'
 import type { PhraseSuggestion,LearningChoice,ClassificationProposal } from './api'
 import SpeakingAnswer from './SpeakingAnswer'
+import {promptScale} from '../../shared/promptFit.ts'
 import { ratings, createInitialState, practiceReducer, expectedQuestions, MAX_ATTEMPTS } from './practiceModel'
 
 import type { StoredPhrase, SavedAttempt } from './phraseStorage'
@@ -165,7 +167,7 @@ export default function PracticeSession({ onSkip, onRestart, onHome, phrase, onM
             <p className="question-label">{t('問題')}</p>
             {presentation.context&&<p className="form-note">{presentation.context}</p>}
             {exercise.partner&&<p className="review-partner" lang="en">“{exercise.partner}”</p>}
-            <h1 ref={heading} tabIndex={-1}>{exercise.prompt}</h1>
+            <h1 ref={heading} tabIndex={-1} style={{'--fit':promptScale(exercise.prompt,state.phase==='revealed')} as CSSProperties}>{exercise.prompt}</h1>
           </MotionText>
           {showGuide&&<div className="review-guide"><p className="form-note">{t(presentation.instruction)}</p>{state.phase==='revealed'&&exercise.hint&&<p className="form-note">{exercise.hint}</p>}</div>}
           {showGuide && state.kind !== 'original' && (state.kind === 'variation' ? state.lesson.variations : state.lesson.conversations).length > 1 && <button className="text-button" disabled={generating || !!state.rating || reviewError} onClick={() => dispatch({type:'change-question'})}>{t("別の問題に切り替える")}</button>}

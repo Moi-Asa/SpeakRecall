@@ -67,3 +67,13 @@ test('Paraphrase set cards read "plain → upgrade" in the list and become one c
  assert.throws(()=>parseParaphraseSet({base:'show',options:[]}))
  assert.equal(wordInput('show','auto'),true);assert.equal(wordInput('a significant proportion of','auto'),true);assert.equal(wordInput('I ended up staying home.','auto'),false)
 })
+test('Long review questions shrink to fit instead of scrolling',async()=>{
+ const {promptScale,answerScale,textWidth}=await import('../../shared/promptFit.ts')
+ assert.equal(textWidth('言えた'),6);assert.equal(textWidth('say'),3)
+ assert.equal(promptScale('Tell a friend you stayed home.'),1)
+ const long='Rephrase: "The improvements justify the work needed to update the software."'
+ assert.ok(promptScale(long)<1&&promptScale(long)>0.56)
+ assert.ok(promptScale(long,true)<promptScale(long))
+ assert.equal(promptScale('あ'.repeat(100)),0.56)
+ assert.equal(answerScale('I stayed home.'),1);assert.ok(answerScale('x'.repeat(200))>=0.7)
+})

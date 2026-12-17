@@ -48,6 +48,7 @@ import {
 } from "../lib/checkpoint";
 import { useLibrary } from "../lib/library";
 import { Button, LinkButton, Notice, ui, colors, LoadingState, typography } from "../components/ui";
+import { promptScale, answerScale } from "../../../shared/promptFit.ts";
 
 export function Practice({
   card,
@@ -248,6 +249,8 @@ export function Practice({
   const presentation=practicePresentation(state.kind,exercise,card.context);
   const focus=answerTarget(exercise.reference,state.lesson.manual?undefined:exercise.structure,card.materials?.target_forms,card.materials?.practice_type==='pattern');
   const questionKey=`${state.attempts.length}-${exercise.id}`;
+  const promptBase=viewportHeight<650?styles.compactPrompt:typography.prompt,referenceBase=viewportHeight<650?styles.compactReference:styles.reference;
+  const promptSize=promptScale(exercise.prompt,state.phase==='revealed'),referenceSize=answerScale(exercise.reference);
   return (
     <View style={[ui.page,styles.canvas]}>
       <AmbientResponse signal={ambient}/>
@@ -260,12 +263,12 @@ export function Practice({
         <MotionText key={questionKey}>
           {!!presentation.context&&<Text style={[styles.context,viewportHeight<650&&styles.compactContext]}>{presentation.context}</Text>}
           {!!exercise.partner&&<Text style={[ui.text,styles.partner]}>{exercise.partner}</Text>}
-          <Text accessibilityRole="header" style={[styles.prompt,viewportHeight<650&&styles.compactPrompt]}>{exercise.prompt}</Text>
+          <Text accessibilityRole="header" style={[styles.prompt,{fontSize:Math.round(promptBase.fontSize*promptSize),lineHeight:Math.round(promptBase.lineHeight*promptSize)}]}>{exercise.prompt}</Text>
         </MotionText>
         {state.phase==='revealed'&&<AnswerReveal key={`answer-${questionKey}`}>
           <View style={[styles.answer,viewportHeight<650&&styles.compactAnswer]} accessibilityLiveRegion="polite">
             {voiceResult?.key===questionKey&&<View style={{gap:4}}><Text style={[ui.section,{color:voiceGradeColor(voiceResult.result.label)}]}>AI: {t(voiceResult.result.label)}</Text><Text style={ui.note}>{voiceResult.text}</Text><VoiceFeedback result={voiceResult.result}/></View>}
-            <Text accessibilityLanguage="en-US" accessibilityLabel={`${t('模範英文')}: ${exercise.reference}`} style={[styles.reference,viewportHeight<650&&styles.compactReference]}>{focus.parts.map((part,index)=>part.target?<Text key={index} style={styles.target}>{part.text}</Text>:part.text)}</Text>
+            <Text accessibilityLanguage="en-US" accessibilityLabel={`${t('模範英文')}: ${exercise.reference}`} style={[styles.reference,{fontSize:Math.round(referenceBase.fontSize*referenceSize),lineHeight:Math.round(referenceBase.lineHeight*referenceSize)}]}>{focus.parts.map((part,index)=>part.target?<Text key={index} style={styles.target}>{part.text}</Text>:part.text)}</Text>
             {focus.label&&(viewportHeight>=650||showGuide)&&<View style={styles.chip}><Text accessibilityLabel={`${t('今回の表現')}: ${focus.label}`} style={styles.chipText}>{focus.label}</Text></View>}
           </View>
         </AnswerReveal>}
