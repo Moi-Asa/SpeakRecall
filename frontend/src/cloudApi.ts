@@ -41,9 +41,9 @@ export async function getAccess():Promise<AccessStatus>{
  return result
 }
 
-export async function saveQueuedCard(input:{japanese:string;context:string;english:string;generationId:string;choice?:import('./api').LearningChoice;insight?:import('./expressionInsight').SavedExpressionInsight},id:string,owner:string){
+export async function saveQueuedCard(input:{japanese:string;context:string;english:string;generationId:string;choice?:import('./api').LearningChoice;insight?:import('./expressionInsight').SavedExpressionInsight;promptLanguage?:'ja'|'en'},id:string,owner:string){
  await requireAiConsent()
- return normalizeCard(await request('cards/ai','POST',{id,generation_id:input.generationId,japanese:input.japanese,context:input.context,english:input.english,...(input.choice?{learning_choice:input.choice}:{}),...(input.insight?{insight:input.insight}:{})},{owner}))
+ return normalizeCard(await request('cards/ai','POST',{id,generation_id:input.generationId,japanese:input.japanese,context:input.context,english:input.english,...(input.choice?{learning_choice:input.choice}:{}),...(input.insight?{insight:input.insight}:{}),...(input.promptLanguage==='en'?{prompt_language:'en'}:{})},{owner}))
 }
 export async function retryMaterials(id:string,owner:string){await requireAiConsent();return normalizeCard(await request(`cards/${id}/materials/retry`,'POST',{}, {owner}))}
 

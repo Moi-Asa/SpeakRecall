@@ -11,6 +11,7 @@
 | 文書 | 内容 |
 |---|---|
 | [CONVERSATION-CAPTURE.md](product/CONVERSATION-CAPTURE.md) | ChatGPT英会話の自動登録 |
+| [ENGLISH_ONLY.md](product/ENGLISH_ONLY.md) | 英語で出題するカード（English to English） |
 | [ALPHA_VOICE.md](product/ALPHA_VOICE.md) | 音声回答とAI評価。先頭が最新で、下は過去の経緯 |
 | [UI-LANGUAGE.md](product/UI-LANGUAGE.md) | 画面の日英切替 |
 | [LEARNING_CHOICE.md](product/LEARNING_CHOICE.md) | 学習対象の分類 |

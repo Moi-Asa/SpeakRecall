@@ -38,3 +38,26 @@ test('malformed reverse response rejects without substituting a rewritten Englis
  t.mock.method(globalThis,'fetch',async()=>Response.json({japanese:'Say I agree.',explanation:'Bad question.'}))
  await assert.rejects(generateJapanesePrompt('OK','',new AbortController().signal),/日本語の設問/)
 })
+test('English input can become an English-to-English card, and saved cards report their question language',async()=>{
+ const {registrationActionLabel,englishInput,cardPromptLanguage}=await import('./registrationLanguage.ts')
+ assert.equal(englishInput('I ended up staying home.','auto'),true)
+ assert.equal(englishInput('結局家にいた','auto'),false)
+ assert.equal(registrationActionLabel('I ended up staying home.','auto','','en'),'英語の設問を作る')
+ assert.equal(registrationActionLabel('I ended up staying home.','auto'),'日本語の設問を作る')
+ assert.equal(registrationActionLabel('結局家にいた','auto','','en'),'英訳する')
+ assert.equal(cardPromptLanguage({japanese:'Tell a friend you stayed home.'}),'en')
+ assert.equal(cardPromptLanguage({japanese:'結局家にいたと伝える。'}),'ja')
+ assert.equal(cardPromptLanguage({japanese:'OK',materials:{promptLanguage:'ja'}}),'ja')
+ assert.equal(cardPromptLanguage({japanese:'Say it.',materials:{promptLanguage:'en'}}),'en')
+})
+test('The English prompt request is sent to its own endpoint and rejects Japanese',async()=>{
+ const {generateEnglishPrompt}=await import('./api.ts')
+ const original=globalThis.fetch;let url=''
+ try{
+  globalThis.fetch=async(input)=>{url=String(input);return new Response(JSON.stringify({prompt:'Tell a friend you stayed home.',explanation:'Outcome.'}),{status:200,headers:{'Content-Type':'application/json'}})}
+  const result=await generateEnglishPrompt('I ended up staying home.','',new AbortController().signal)
+  assert.equal(result.prompt,'Tell a friend you stayed home.');assert.match(url,/english-prompt$/)
+  globalThis.fetch=async()=>new Response(JSON.stringify({prompt:'結局家にいた',explanation:'x'}),{status:200,headers:{'Content-Type':'application/json'}})
+  await assert.rejects(generateEnglishPrompt('I ended up staying home.','',new AbortController().signal))
+ }finally{globalThis.fetch=original}
+})

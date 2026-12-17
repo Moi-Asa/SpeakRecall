@@ -1,4 +1,5 @@
 import {ContextHint} from '../components/ContextHint';
+import { cardPromptLanguage } from "../../../shared/domain/registrationLanguage";
 import {filterPhrases,phraseFilters,phraseFilterLabels,type PhraseFilter} from '../../../shared/phraseLibrary';
 import {PhraseList} from '../components/PhraseList';
 import {useDeletionQueue} from "../lib/useDeletionQueue";
@@ -154,7 +155,7 @@ export default function Phrases() {
             ) : mode === "edit" ? (
               <>
                 <Field
-                  label={t("日本語")}
+                  label={cardPromptLanguage(card) === "en" ? t("設問") : t("日本語")}
                   value={jp}
                   maxLength={1000}
                   onChangeText={setJp}

@@ -6,13 +6,24 @@ export function detectLanguage(value:string):{language:'ja'|'en';ambiguous:boole
  return {language:jp?'ja':'en',ambiguous:(jp&&en)||(!jp&&!en)||value.trim().length<=6}
 }
 export type RegistrationPlan={operation:'suggest'|'reverse'|'confirm';japanese:string;english:string;fromEnglish:boolean}
-export function registrationActionLabel(value:string,language:InputLanguage,other=''){
+/** ja: Japanese recall tasks (the default). en: English-to-English cards, whose task is written in English. */
+export type PromptLanguage='ja'|'en'
+const reverseLabel=(prompt:PromptLanguage)=>prompt==='en'?'英語の設問を作る':'日本語の設問を作る'
+export function registrationActionLabel(value:string,language:InputLanguage,other='',prompt:PromptLanguage='ja'){
  try{
   const plan=registrationPlan(value,language,other)
-  return plan.operation==='confirm'?'日英の内容を確認':plan.operation==='reverse'?'日本語の設問を作る':'英訳する'
+  return plan.operation==='confirm'?'日英の内容を確認':plan.operation==='reverse'?reverseLabel(prompt):'英訳する'
  }catch{
-  return (language==='en'||language==='auto'&&value.trim()&&detectLanguage(value).language==='en')?'日本語の設問を作る':'英訳する'
+  return englishInput(value,language)?reverseLabel(prompt):'英訳する'
  }
+}
+/** True when the typed phrase will be treated as English (an English-to-English card is then possible). */
+export function englishInput(value:string,language:InputLanguage){
+ return language==='en'||(language==='auto'&&!!value.trim()&&detectLanguage(value).language==='en')
+}
+/** Saved cards: the materials say so once ready; before that, a task without Japanese text is an English task. */
+export function cardPromptLanguage(card:{japanese:string;materials?:{promptLanguage?:string}|null}):PromptLanguage{
+ return card.materials?.promptLanguage==='en'||(card.materials?.promptLanguage!=='ja'&&!!card.japanese.trim()&&!japanese(card.japanese))?'en':'ja'
 }
 export function registrationPlan(value:string,language:InputLanguage,other=''):RegistrationPlan{
  const input=value.trim(),paired=other.trim()

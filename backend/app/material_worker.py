@@ -25,7 +25,8 @@ async def process_one(settings:Settings,cloud:SupabaseGateway|None=None)->bool:
     context=ai_metrics.set(metrics);started=time.monotonic()
     result=None;error=None;retry=False;failure_details=None;costs=CostGuard(settings,cloud);cost_id=None
     try:
-        payload=MaterialsRequest.model_validate({key:value for key,value in job['payload'].items() if key in ('japanese','context','english','learning_choice')})
+        payload=MaterialsRequest.model_validate({key:value for key,value in job['payload'].items() if key in ('japanese','context','english','learning_choice','prompt_language')})
+        if payload.prompt_language=='en':metrics['prompt_version']=prompt_for(('compact_materials' if settings.ai_compact_materials else 'materials')+'_en')[0]
         # The job owner's plan picks the key and the budget. A full Free budget is not retried by the queue.
         cost_id,_,key=await costs.reserve(user_id=job.get('user_id'),feature='material_worker',model=model,
             amount=reserve_text_amount(settings,model,len(payload.model_dump_json()),3600),request_id=job['lease_token'])

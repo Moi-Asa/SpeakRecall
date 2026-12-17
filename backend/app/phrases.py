@@ -3,7 +3,7 @@ from app.prompts import prompt_for
 from uuid import uuid4
 from pydantic.json_schema import SkipJsonSchema
 from app.grammar import GrammarLabel
-from app.japanese_prompt import EnglishPromptRequest,JapanesePromptResult,reveals_answer
+from app.japanese_prompt import EnglishPromptRequest,EnglishPromptResult,JapanesePromptResult,reveals_answer
 from app.suggestions import QuickSuggestions
 from app.insights import ExpressionInsight,SavedExpressionInsight,optional_insight
 import asyncio
@@ -28,6 +28,8 @@ from app.config import Settings
 from app.diagnostics import validation_issues,write_generation
 
 
+JAPANESE_TEXT = re.compile('[\u3040-\u30ff\u3400-\u9fff]')
+
 def normalize_exercise_text(value: str) -> str:
     return re.sub(r"[\s.!?。！？、,]+", "", unicodedata.normalize("NFKC", value).casefold())
 
@@ -43,6 +45,8 @@ class GenerateRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     japanese: str = Field(min_length=1, max_length=1000)
     context: str = Field(default="", max_length=2000)
+    # en: an English-to-English card. "japanese" then holds the English recall task.
+    prompt_language: Literal['ja','en'] = Field(default='ja',exclude_if=lambda value:value=='ja')
 
 
 class LearningChoice(BaseModel):
@@ -136,6 +140,8 @@ class PhraseSuggestion(BaseModel):
     practice_type: Literal['pattern', 'reaction', 'fixed_phrase', 'vocabulary'] = 'pattern'
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     expressionInsight: SavedExpressionInsight | None = Field(default=None,exclude_if=lambda value:value is None)
+    # Set by the server for English-to-English cards; never requested from the model.
+    promptLanguage: SkipJsonSchema[Literal['ja','en']] = Field(default='ja',exclude_if=lambda value:value=='ja')
     @field_validator('expressionInsight',mode='before')
     @classmethod
     def optional_saved_explanation(cls,value):
@@ -401,14 +407,15 @@ async def classify_expression(payload: ClassifyRequest, settings: Settings) -> C
 
 
 async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
-    operation='reverse' if output_type is JapanesePromptResult else 'suggest' if output_type is ExpressionSuggestions else 'classify' if output_type is ClassificationProposal else 'materials'
+    english_only=getattr(payload,'prompt_language','ja')=='en' or output_type is EnglishPromptResult
+    operation='reverse' if output_type in (JapanesePromptResult,EnglishPromptResult) else 'suggest' if output_type is ExpressionSuggestions else 'classify' if output_type is ClassificationProposal else 'materials'
     generation_type = {PhraseSuggestion:CurrentGeneratedSuggestion, ConfirmedMaterials:CurrentGeneratedMaterials}.get(output_type, output_type)
     quick=output_type is ExpressionSuggestions and settings.quick_suggestions
     if quick:generation_type=QuickSuggestions
     compact=output_type is ConfirmedMaterials and settings.ai_compact_materials
     if compact:generation_type=CompactGeneratedMaterials
-    prompt_version,instructions=prompt_for('suggest_quick' if quick else 'compact_materials' if compact else operation)
-    model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal,JapanesePromptResult))
+    prompt_version,instructions=prompt_for(('suggest_quick' if quick else 'compact_materials' if compact else operation)+('_en' if english_only else ''))
+    model,effort=settings.ai_route(materials=output_type not in (ExpressionSuggestions,ClassificationProposal,JapanesePromptResult,EnglishPromptResult))
     started=time.monotonic();status="failed"
     metrics=ai_metrics.get()
     if metrics is None:metrics={"calls":0,"input":0,"output":0}
@@ -447,7 +454,9 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                 if quick:suggestion=ExpressionSuggestions.model_validate(suggestion.model_dump())
                 if output_type is JapanesePromptResult and reveals_answer(suggestion.japanese,payload.english):
                     raise ValueError('Japanese question reveals original English')
-                if output_type in (ExpressionSuggestions, ClassificationProposal, JapanesePromptResult):
+                if output_type is EnglishPromptResult and reveals_answer(suggestion.prompt,payload.english):
+                    raise ValueError('English question reveals original English')
+                if output_type in (ExpressionSuggestions, ClassificationProposal, JapanesePromptResult, EnglishPromptResult):
                     status="succeeded"
                     return suggestion
                 choice = payload.learning_choice if isinstance(payload,MaterialsRequest) else None
@@ -465,6 +474,10 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
                 for question in [*suggestion.variations,*(suggestion.conversations or [])]:
                     if question.question_id is None:question.question_id=str(uuid4())
                 if suggestion.conversations:suggestion.conversation_practice=suggestion.conversations[0].model_copy(deep=True)
+                if english_only:
+                    if any(JAPANESE_TEXT.search(item.prompt) for item in [suggestion.sentence_practice,*suggestion.variations,*(suggestion.conversations or [])]) or any(JAPANESE_TEXT.search(item.context) for item in suggestion.conversations or []):
+                        raise LearningConstraintError('English-only card contains Japanese')
+                    suggestion.promptLanguage='en'
                 status="succeeded"
                 return suggestion
     except (LearningConstraintError, ValidationError) as error:
@@ -488,3 +501,6 @@ async def call_ai(payload: GenerateRequest, settings: Settings, output_type):
 
 async def generate_japanese_prompt(payload:EnglishPromptRequest,settings:Settings)->JapanesePromptResult:
     return await call_ai(payload,settings,JapanesePromptResult)
+
+async def generate_english_prompt(payload:EnglishPromptRequest,settings:Settings)->EnglishPromptResult:
+    return await call_ai(payload,settings,EnglishPromptResult)

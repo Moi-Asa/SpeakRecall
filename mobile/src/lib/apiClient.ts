@@ -192,6 +192,7 @@ export function createNativeApi(
         context: string;
         generationId: string;
         insight?: unknown;
+        promptLanguage?: "ja" | "en";
       },
       signal?: AbortSignal,
     ) {
@@ -204,6 +205,8 @@ export function createNativeApi(
           english: input.english,
           context: input.context,
           ...(input.insight ? { insight: input.insight } : {}),
+          // Sent only for English-to-English cards, so Japanese saves stay identical on retry.
+          ...(input.promptLanguage === "en" ? { prompt_language: "en" } : {}),
         }),
       );
     },
@@ -303,6 +306,33 @@ export function createNativeApi(
         data.explanation.length > 120
       )
         throw new Error("日本語の設問を確認できませんでした。");
+      return data;
+    },
+    // English-to-English cards: the recall task itself is in English.
+    async englishPrompt(
+      english: string,
+      context: string,
+      id: string,
+      signal?: AbortSignal,
+    ) {
+      await consent();
+      const data = await request<{ prompt: string; explanation: string }>(
+        "phrases/english-prompt",
+        true,
+        signal,
+        "POST",
+        { english, context },
+        id,
+      );
+      if (
+        typeof data?.prompt !== "string" ||
+        !data.prompt.trim() ||
+        data.prompt.length > 100 ||
+        /[\u3040-\u30ff\u3400-\u9fff]/u.test(data.prompt) ||
+        typeof data.explanation !== "string" ||
+        data.explanation.length > 120
+      )
+        throw new Error("英語の設問を確認できませんでした。");
       return data;
     },
   };

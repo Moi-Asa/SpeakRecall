@@ -6,8 +6,8 @@ import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useRef, useState } from "react";
 import { Keyboard, ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
-import { detectLanguage,registrationPlan,registrationActionLabel } from "../../../shared/domain/registrationLanguage";
-import type { InputLanguage } from "../../../shared/domain/registrationLanguage";
+import { detectLanguage,englishInput,registrationPlan,registrationActionLabel } from "../../../shared/domain/registrationLanguage";
+import type { InputLanguage,PromptLanguage } from "../../../shared/domain/registrationLanguage";
 import { selectedInsight } from "../../../shared/domain/expressionInsight";
 import type { ExpressionOption } from "../../../shared/domain/apiTypes";
 import { useLibrary } from "../lib/library";
@@ -24,6 +24,9 @@ export default function Registration() {
  useUiLanguage();
   const lib = useLibrary(),
     [language, setLanguage] = useState<InputLanguage>("auto"),
+    // English input defaults to an English-to-English card; the learner can switch back per card.
+    [promptLanguage, setPromptLanguage] = useState<PromptLanguage>("en"),
+    [cardLanguage, setCardLanguage] = useState<PromptLanguage>("ja"),
     [input, setInput] = useState(""),
     [context, setContext] = useState(""),
     [jp, setJp] = useState(""),
@@ -51,6 +54,9 @@ export default function Registration() {
   const spent = lib.demo || manual ? null : spentQuota(lib.usage),
     offerManual = !!spent && stage === "input";
   // Only the AI suggestion. Checking a manual pair and saving are not AI.
+  // The question-language choice applies only when AI makes a question from English input.
+  const canChooseQuestion = !manual && !sample && englishInput(aiInput, language),
+    english = !manual && cardLanguage === "en";
   const asking = busy === "prepare" && !manual && !sample,
     thinking = useThinking(asking);
   async function run(name: string, task: () => Promise<void>) {
@@ -97,6 +103,7 @@ export default function Registration() {
     setContext("");
     setOptions([]);
     setSelected(undefined);
+    setCardLanguage("ja");
     setStage("input");
     changed();
   }
@@ -123,6 +130,8 @@ export default function Registration() {
         return;
       }
       const plan = registrationPlan(input, language);
+      const next = plan.operation === "reverse" ? promptLanguage : "ja";
+      setCardLanguage(next);
       fromEnglish.current = plan.fromEnglish;
       origin.current = plan.english;
       setReviewed(false);
@@ -131,6 +140,16 @@ export default function Registration() {
         setEn(plan.english);
         setOptions([]);
         setSelected(undefined);
+      } else if (plan.operation === "reverse" && next === "en") {
+        const result = await lib.api.englishPrompt(
+          plan.english,
+          context,
+          id.current,
+        );
+        setJp(result.prompt);
+        setEn(plan.english);
+        setOptions([]);
+        setSelected({ english: plan.english, explanation: result.explanation });
       } else if (plan.operation === "reverse") {
         const result = await lib.api.japanese(
           plan.english,
@@ -160,7 +179,7 @@ export default function Registration() {
       const japanese = jp.trim(),
         english = en.trim();
       if (!japanese || !english)
-        throw Error("日本語と英語を入力してください。");
+        throw Error(cardLanguage === "en" && !manual ? "英語の設問を入力してください。" : "日本語と英語を入力してください。");
       if (japanese.length > 1000 || english.length > 2000)
         throw Error("日本語は1000文字、英語は2000文字以内で入力してください。");
       if (
@@ -189,6 +208,7 @@ export default function Registration() {
           context: context.trim(),
           generationId: id.current,
           insight: selectedInsight(selected, english),
+          promptLanguage: cardLanguage,
         });
         setSavedStatus(card.materialStatus ?? "");
       }
@@ -264,7 +284,7 @@ export default function Registration() {
             ) : (
               <>
                 <Field
-                  label={t("日本語")}
+                  label={english ? t("英語の設問") : t("日本語")}
                   value={jp}
                   maxLength={1000}
                   editable={!busy}
@@ -289,6 +309,22 @@ export default function Registration() {
                 ) : null}
               </>
             )}
+            {stage === "input" && canChooseQuestion && <Text style={ui.note}>{t("設問の言語")}</Text>}
+            {stage === "input" && canChooseQuestion && (
+              <Segmented
+                label={t("設問の言語")}
+                value={promptLanguage}
+                options={[
+                  { value: "en", label: t("英語") },
+                  { value: "ja", label: t("日本語") },
+                ]}
+                disabled={!!busy}
+                onChange={(value) => {
+                  setPromptLanguage(value);
+                  changed();
+                }}
+              />
+            )}
             {sample && stage === "input" && (
               <Text style={ui.note}>{t("デモの教材は見本です。追加したフレーズにはAI生成を行いません。本番のアカウントやフレーズには影響しません。")}</Text>
             )}
@@ -299,8 +335,8 @@ export default function Registration() {
                 <LinkButton
                   label={
                     reviewed
-                      ? t("✓ 日本語との対応を確認済み")
-                      : t("日本語と英語の意味が対応していることを確認")
+                      ? t(english ? "✓ 設問との対応を確認済み" : "✓ 日本語との対応を確認済み")
+                      : t(english ? "変更した英語と設問の対応を確認" : "日本語と英語の意味が対応していることを確認")
                   }
                   onPress={() => setReviewed(!reviewed)}
                 />
@@ -331,7 +367,7 @@ export default function Registration() {
                 : stage === "input"
                 ? manual
                   ? t("日英ペアを確認")
-                  : t(registrationActionLabel(aiInput,language))
+                  : t(registrationActionLabel(aiInput,language,"",canChooseQuestion?promptLanguage:"ja"))
                 : manual || sample
                   ? t("保存する")
                   : t("保存して教材を準備")

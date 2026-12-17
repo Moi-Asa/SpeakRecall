@@ -5,7 +5,7 @@ import {createCard} from './cloudApi.ts'
 import type {PhraseDraft,StoredPhrase,StorageAccess} from './phraseStorage'
 import {newId} from './ids.ts'
 
-export type GenerationInput={japanese:string;context:string;english:string;generationId:string;choice?:LearningChoice;insight?:SavedExpressionInsight}
+export type GenerationInput={japanese:string;context:string;english:string;generationId:string;choice?:LearningChoice;insight?:SavedExpressionInsight;promptLanguage?:'ja'|'en'}
 export type GenerationJob=GenerationInput&{id:string;state:'queued'|'running'|'error';error?:string;materials?:PhraseSuggestion}
 type Dependencies={generate:typeof generateMaterials;save:(draft:PhraseDraft,id:string,scope:{owner:string;signal:AbortSignal})=>Promise<StoredPhrase>}
 const dependencies:Dependencies={generate:generateMaterials,save:createCard}
@@ -55,7 +55,7 @@ export class GenerationQueue{
   try{
    replace()
    if(!current.materials){
-    const materials=await this.deps.generate(job.japanese,job.context,job.english,controller.signal,job.generationId,job.choice,this.owner)
+    const materials=await this.deps.generate(job.japanese,job.context,job.english,controller.signal,job.generationId,job.choice,this.owner,job.promptLanguage)
     if(controller.signal.aborted||!this.active||lifecycle!==this.lifecycle)return
     current={...current,materials:{...materials,expressionInsight:job.insight}};replace()
    }
