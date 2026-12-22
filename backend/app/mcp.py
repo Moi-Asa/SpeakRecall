@@ -278,7 +278,7 @@ def register_mcp(app, settings, cloud):
             try:
                 data = (SaveInput if name == 'save_phrases' else ConversationCapture).model_validate(params.get('arguments', {}))
             except ValidationError:
-                return error(-32602, 'Provide exactly one english/japanese item for explicit saving. Conversation-end capture accepts 0–3 distinct items, each with reason, short user_expression and learning_point. No user_id or extra fields.')
+                return error(-32602, 'Provide exactly one english/japanese item for explicit saving. Conversation-end capture accepts 0–3 distinct items, each with reason, short user_expression and learning_point. Natural English the user already said cannot be saved; with nothing else to save, send items=[]. No user_id or extra fields.')
             try:
                 if name == 'save_conversation_phrases':
                     saved = await rpc('save_conversation_authorized', {'p_token_hash': token_hash, 'p_resource': resource,

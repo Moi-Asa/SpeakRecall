@@ -20,6 +20,7 @@ import { ThinkingCapsule, useThinking } from "../components/Thinking";
 import { Segmented } from "../components/Segmented";
 import { MenuChoice } from "../components/MenuChoice";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
+import { guideRef } from "../lib/guide";
 import { openPro, suggestPro } from "../lib/proEntry";
 import { store } from "../lib/store";
 
@@ -317,6 +318,7 @@ export default function Registration() {
               </Text>
             )}
             {stage === "input" && !manual ? (
+              <View ref={guideRef.add} collapsable={false}>
               <Field
                 label={t("覚えたいフレーズ · 日本語 / 英語")}
                 placeholder="結局行かなかった"
@@ -328,6 +330,7 @@ export default function Registration() {
                   changed();
                 }}
               />
+              </View>
             ) : set && !manual ? (
               <View accessibilityLabel={t("{base} の言い換え", { base: set.base })} style={{ gap: 8 }}>
                 <Text style={ui.note}>{t("{base} の言い換え", { base: set.base })}</Text>

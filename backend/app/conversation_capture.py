@@ -24,14 +24,37 @@ ENDING_GUIDANCE = (
     'If the user is clearly ending practice but you missed the opening setting check, '
     'call get_capture_preferences NOW instead of asking them to request saving again. '
     'When enabled, call save_conversation_phrases with authorization=saved_preference once, '
-    'using 0–3 evidence-backed candidates from this chat, then report saved/duplicate counts. '
-    'No suitable candidates: call with items=[] and say no new learning phrases were selected. '
+    'using 0–3 candidates chosen by WHAT TO SAVE, then report saved/duplicate counts. '
+    'No suitable candidates even after asking once: call with items=[] and say no new learning phrases were selected. '
     'If OFF or cancelled, do not auto-save. If unavailable, expired or failed, '
     'clearly say saving was not completed; never silently end or claim success. '
     'Do not repeat a completed capture for the same ending, including after an empty or duplicate-only result. '
     'If host approval is required, say saving is awaiting on-screen approval and wait; never bypass it. '
     'Do not say saving is complete or give the final farewell while a save is pending. '
     'If the user forcibly closes the conversation or disconnects before tool completion, saving is not guaranteed. '
+)
+
+# Sent twice: in the opening instructions, and again with the live setting at the end,
+# because after a long conversation the opening instructions are far away.
+SELECTION_GUIDANCE = (
+    'WHAT TO SAVE: what the user could NOT say naturally in this chat, never what they can already say. '
+    'Reread every user turn, including the early ones, and fill up to three places strictly in this order: '
+    '(1) they used Japanese for part of what they meant, left a sentence unfinished, or asked how to say it: '
+    'save natural English for exactly what they meant, even if nobody asked or answered (reason=requested_expression). '
+    '(2) English that was understood but clearly unnatural: save the natural version (reason=natural_alternative). '
+    '(3) a grammar mistake, only if the pattern is reusable, such as a tense or a verb pattern (reason=actual_correction). '
+    '(4) at most ONE upgrade, only when simple wording lost a feeling or meaning that the user explained elsewhere in this chat; '
+    'never make it stronger than they said (reason=natural_alternative). '
+    'A lower group never takes a place from a higher one. '
+    'Never save: natural English the user already said, a slip they corrected themselves, article, spelling, punctuation or contraction changes only, '
+    'your own vocabulary, or Japanese asides that are not something they wanted to say in English (such as "wait a moment"). '
+    'If the English was natural, do not improve it. If unsure, leave it out. '
+    'Good: "昨日は結局 I didn\'t go" -> "I ended up not going." Good: "I very like this song" -> "I really like this song." '
+    'Bad: "I\'m going there tomorrow." is already natural. Bad: "It was bad." -> "It was a nightmare." is stronger than they said. '
+    'If nothing qualifies, do not save yet: ask ONCE, "Was there anything you wanted to say in more detail today?" '
+    'If they answer, save the natural English for that answer (reason=requested_expression). '
+    'If they decline or just say goodbye, call the save tool with items=[]; that is a normal result, not a failure. '
+    'Do not ask when you already have something to save. '
 )
 
 CAPTURE_INSTRUCTIONS = (
@@ -44,23 +67,20 @@ CAPTURE_INSTRUCTIONS = (
     'Do not enable or change settings yourself, infer consent from memory, or auto-capture unrelated ordinary chats. '
     'A cancellation or do-not-save request in this chat overrides the saved preference for this chat. '
     'Keep explicit individual save requests working with save_phrases. '
-    + ENDING_GUIDANCE +
+    'During practice, ask natural follow-up questions (why, how, how did you feel) that need more specific English. '
+    + ENDING_GUIDANCE + SELECTION_GUIDANCE +
     'If enabled in settings or explicitly requested in this chat, continue normal conversation and wait until the user explicitly '
-    'ends the conversation (for example: that is all for today / 今日はここまで). Then select zero to THREE useful phrases '
+    'ends the conversation (for example: that is all for today / 今日はここまで). Then select zero to THREE phrases by WHAT TO SAVE '
     'and call save_conversation_phrases once, without asking the user to select again; respect any host approval prompts. '
     'Before using saved_preference, call get_capture_preferences again: if it is now disabled, do not auto-save. '
     'Never save automatically during the conversation, on silence/disconnection, or just because the topic changed. '
     'If the user cancels automatic saving, do not capture on ending. '
-    'Prioritize expressions the user asked how to say (requested_expression), actual grammar/usage corrections '
-    '(actual_correction), or useful concise natural alternatives to the USER\'S OWN words (natural_alternative). '
-    'Do not label natural English wrong, select arbitrary difficult assistant vocabulary, or infer difficulty without evidence. '
-    'Skip cosmetic punctuation, contractions, and synonyms without a substantive reusable learning point. '
     'Skip expressions already explicitly saved in this chat. Do not force three candidates. '
-    'For each selected phrase, include a short verbatim user_expression from THIS conversation and a concise Japanese '
+    'For each selected phrase, include a short user_expression copied character for character from ONE user turn in THIS conversation and a concise Japanese '
     'learning_point. Evidence must actually support the reason; do not invent user words. Keep private names/details out '
     'of saved examples when unnecessary. Never transmit the full conversation or audio. '
     'Prefer reusable short expressions; preserve intended meaning, tense and negation. Add an accurate Japanese meaning. '
-    'No candidates is valid: send items=[] and report nothing suitable to save, rather than inventing a lesson. '
+    'Never invent a lesson to avoid an empty result. '
     'Do not split a larger candidate list across calls or repeatedly capture at the same ending. '
     'Report the returned saved/duplicate counts briefly. Never claim success before the tool completes. '
     'New saved phrases may queue background practice materials. generation_status=pending means queued, not ready. '
@@ -128,6 +148,6 @@ def preference_guidance(enabled: bool) -> str:
     # Delivered with the live setting so the closing workflow is present even
     # when a host has not retained the opening initialize instructions.
     if enabled:
-        return 'Automatic end-of-practice capture is ON. ' + ENDING_GUIDANCE + 'Respect host approval prompts and any explicit per-chat cancellation.'
+        return 'Automatic end-of-practice capture is ON. ' + ENDING_GUIDANCE + SELECTION_GUIDANCE + 'Respect host approval prompts and any explicit per-chat cancellation.'
     return ('Automatic end-of-practice capture is OFF. Do not auto-save on goodbye. '
             'Explicit save requests still work; do not change the setting or imply that phrases were saved.')

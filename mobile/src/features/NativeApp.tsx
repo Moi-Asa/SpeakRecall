@@ -40,7 +40,7 @@ import {
 } from "../components/ui";
 import type { ReactNode } from "react";
 import { CelebrationLayer } from "../components/Celebration";
-import { openTour } from "../components/Tour";
+import { openTour } from "../lib/guide";
 import { ControlIcon } from "../components/ControlIcon";
 import { LearningRing } from "../components/LearningRing";
 

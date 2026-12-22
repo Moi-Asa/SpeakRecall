@@ -4,6 +4,7 @@ import { Redirect, Tabs } from "expo-router";
 import {NativeLiquidDock} from "../../components/NativeLiquidDock";
 import {LiquidDock} from "../../components/LiquidDock";
 import NativeApp from "../../features/NativeApp";
+import { Guide } from "../../components/Guide";
 import { useSession } from "../../lib/session";
 import { useLibrary } from "../../lib/library";
 import { colors } from "../../components/ui";
@@ -17,6 +18,7 @@ export default function LearningTabs() {
   if (!lib.owner) return <Redirect href="/" />;
   return (
     <NativeApp>
+      <Guide>
       {Platform.OS === "ios" ? (
         <NativeLiquidDock owner={lib.owner}/>
       ) : (
@@ -65,6 +67,7 @@ export default function LearningTabs() {
           />
         </Tabs>
       )}
+      </Guide>
     </NativeApp>
   );
 }

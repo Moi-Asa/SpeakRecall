@@ -20,7 +20,7 @@ function FirstPhrase({onAdd,onSample}:{onAdd:()=>void;onSample?:()=>Promise<void
   try{await onSample()}catch{setError('見本を追加できませんでした。接続を確認してお試しください。')}
   finally{setBusy(false)}
  }
- return <section className="review-empty"><h1>{t("最初のフレーズを追加しましょう")}</h1><ContextHint id="navigation"/>{onSample&&<div className="sample-phrase"><span>{t("見本")}</span><p>{samplePhrase.japanese}</p></div>}{error&&<p className="form-error" role="alert">{t(error)}</p>}<div className="review-empty-actions">{onSample&&<button className="button button-primary" disabled={busy} aria-busy={busy} onClick={()=>{void add()}}>{t("見本で始める")}</button>}<button className={`button ${onSample?'button-secondary':'button-primary'}`} disabled={busy} onClick={onAdd}>＋ {t("フレーズ追加")}</button></div></section>
+ return <section className="review-empty"><h1>{t("最初のフレーズを追加しましょう")}</h1><ContextHint id="navigation"/>{onSample&&<div className="sample-phrase"><span>{t("見本")}</span><p>{samplePhrase.japanese}</p></div>}{error&&<p className="form-error" role="alert">{t(error)}</p>}<div className="review-empty-actions">{onSample&&<button data-guide="sample" className="button button-primary" disabled={busy} aria-busy={busy} onClick={()=>{void add()}}>{t("見本で始める")}</button>}<button className={`button ${onSample?'button-secondary':'button-primary'}`} disabled={busy} onClick={onAdd}>＋ {t("フレーズ追加")}</button></div></section>
 }
 /** Each card starts from its latest version and keeps it until the card ends. */
 function DeckCard({cards,queued,...props}:{cards:StoredPhrase[];queued:StoredPhrase}&Omit<Parameters<typeof PracticeSession>[0],'phrase'|'compact'>){

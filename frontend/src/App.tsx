@@ -15,7 +15,7 @@ import {retainInsight} from './expressionInsight.ts'
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from 'react'
 import './App.css'
 import BottomNav from './BottomNav'
-import TourGate from './Tour'
+import Guide from './Guide'
 import {samplePhrase,SAMPLE_PHRASE_ID} from '../../shared/samplePhrase'
 const PrivacyNotice=lazy(()=>import('./PrivacyNotice'))
 import {authConfigured,supabase} from './auth'
@@ -192,6 +192,6 @@ export default function App(){
  </Suspense>
  {message&&<p className="form-note" role="status">{t(message)}</p>}
  </>
- return <><TourGate/><AiConsentHost owner={sessionOwner}/><div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a><div className="header-actions">{authReady&&(!authConfigured||(user&&access==='allowed'))&&<StreakStatus key={`streak:${user??'local'}`} owner={user} cards={phrases} version={learningVersion} now={clock}/>}{user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>} {authReady&&<AccountMenu key={`account:${user??'local'}`} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</div></header><main className="main">{scrollable?content:<ScreenFrame key={screen} fit={screen==='add'}>{content}</ScreenFrame>}
+ return <><AiConsentHost owner={sessionOwner}/><div className={`app ${scrollable?'scrollable-app':'paged-app'}`}><header className="header"><a className="brand" href="#" onClick={event=>{event.preventDefault();void home()}}>SpeakRecall</a><div className="header-actions">{authReady&&(!authConfigured||(user&&access==='allowed'))&&<StreakStatus key={`streak:${user??'local'}`} owner={user} cards={phrases} version={learningVersion} now={clock}/>}{user&&access==='allowed'&&<ServerGenerationStatus cards={phrases} onRetry={retryCard}/>} {authReady&&<AccountMenu key={`account:${user??'local'}`} owner={user} usage={usage} cardCount={phrases.length} busy={busy} onLogout={logout}/>}</div></header><Guide tab={screen==='add'?'add':screen==='library'?'phrases':screen==='review'||screen==='review-done'?'review':null} usable={authReady&&(!authConfigured||(Boolean(user)&&access==='allowed'))} onGo={tab=>{if(tab==='review')void home();else setScreen(tab==='add'?'add':'library');setMessage('')}}/><main className="main">{scrollable?content:<ScreenFrame key={screen} fit={screen==='add'}>{content}</ScreenFrame>}
  </main>{authReady&&(!authConfigured||user)&&<BottomNav current={screen} onHome={()=>{void home()}} onAdd={()=>{setScreen('add');setMessage('')}} onPhrases={()=>{setScreen('library');setMessage('')}}/>}</div></>
 }

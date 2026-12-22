@@ -81,3 +81,15 @@ def test_capture_schema_rejects_before_any_save(gateway):
     for items in ([phrase()]*4,[phrase(transcript='private conversation')],[phrase(user_id=str(uuid4()))]):
         assert call(client(),items).json()['error']['code']==-32602
     assert not any(name.endswith('_save_conversation_authorized') for name,_ in gateway)
+
+
+def test_selection_rules_reach_chatgpt_at_the_start_and_again_at_the_end():
+    from app.conversation_capture import CAPTURE_INSTRUCTIONS, SELECTION_GUIDANCE, preference_guidance
+    assert CAPTURE_INSTRUCTIONS.count(SELECTION_GUIDANCE) == 1
+    assert SELECTION_GUIDANCE in preference_guidance(True)
+    assert 'WHAT TO SAVE' not in preference_guidance(False)
+
+
+def test_a_phrase_said_in_japanese_or_added_at_the_end_is_accepted():
+    ConversationCapture.model_validate({'items': [{'english': 'I ended up not going.', 'japanese': '結局行かなかった。',
+        'reason': 'requested_expression', 'user_expression': '昨日は結局 I didn\'t go', 'learning_point': '結局〜した、は end up'}]})

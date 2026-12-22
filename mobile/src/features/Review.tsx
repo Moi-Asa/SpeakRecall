@@ -48,6 +48,7 @@ import {
 } from "../lib/checkpoint";
 import { useLibrary } from "../lib/library";
 import { Button, LinkButton, Notice, ui, colors, LoadingState, typography } from "../components/ui";
+import { guideRef } from "../lib/guide";
 import { promptScale, answerScale } from "../../../shared/promptFit.ts";
 
 export function Practice({
@@ -428,7 +429,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
         <ContextHint id="navigation" enabled/>
         <Notice message={t(addError)} />
         <View style={styles.doneActions}>
-          <Button label={t("見本で始める")} loading={adding} disabled={!library.canWrite} onPress={()=>{void addSample();}} />
+          <View ref={guideRef.sample} collapsable={false}><Button label={t("見本で始める")} loading={adding} disabled={!library.canWrite} onPress={()=>{void addSample();}} /></View>
           <Button quiet label={t("＋ フレーズ追加")} disabled={adding} onPress={onAdd} />
         </View>
       </View>

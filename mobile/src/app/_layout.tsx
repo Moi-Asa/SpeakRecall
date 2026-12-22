@@ -6,7 +6,6 @@ import { SessionProvider } from "../lib/session";
 import { LibraryProvider } from "../lib/library";
 import { AppearanceProvider } from "../components/Appearance";
 import { colors } from "../components/ui";
-import { TourGate } from "../components/Tour";
 
 const navigationTheme = {
   ...DarkTheme,
@@ -33,7 +32,6 @@ export default function RootLayout() {
                 contentStyle: { backgroundColor: colors.background },
               }}
             />
-            <TourGate />
           </ThemeProvider>
         </AppearanceProvider>
       </LibraryProvider>

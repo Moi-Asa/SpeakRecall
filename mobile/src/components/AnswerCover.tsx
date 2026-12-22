@@ -5,6 +5,7 @@ import {SymbolView} from 'expo-symbols';
 import {designTokens as tokens} from '../../../shared/designTokens';
 import {useAppearance} from './Appearance';
 import {colors} from './ui';
+import {guideRef} from '../lib/guide';
 
 const SWIPE=44;
 /** The one white plane on the question: tap it, or swipe it away, to uncover the answer. */
@@ -16,7 +17,7 @@ export function AnswerCover({label,onReveal,disabled}:{label:string;onReveal:()=
   onMoveShouldSetPanResponder:(_,g)=>!inactive.current&&Math.max(Math.abs(g.dx),Math.abs(g.dy))>10,
   onPanResponderRelease:(_,g)=>{if(!inactive.current&&Math.max(Math.abs(g.dx),Math.abs(g.dy))>=SWIPE)reveal.current()},
  }),[]);
- return <View {...pan.panHandlers}>
+ return <View ref={guideRef.answer} collapsable={false} {...pan.panHandlers}>
   <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled}} disabled={disabled} onPress={onReveal}
    onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
    style={({pressed})=>[styles.cover,compact&&styles.compact,pressed&&styles.pressed,focused&&styles.focused,disabled&&styles.disabled]}>

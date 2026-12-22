@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Linking, Switch, Text, View } from "react-native";
 import { uiText as t, useUiLanguage } from "../lib/uiLanguage";
 import { useLibrary } from "../lib/library";
-import { CHATGPT_APP_URL } from "../../../shared/chatgptLink";
+import { CHATGPT_APP_URL, chatgptSteps } from "../../../shared/chatgptLink";
 import { LinkButton, Notice, colors, ui } from "../components/ui";
 
 /** The saving setting belongs to the account, so the server's answer is the only thing shown as on or off. */
@@ -63,6 +63,11 @@ export default function ChatGptPanel() {
       {CHATGPT_APP_URL
         ? <LinkButton label={t("ChatGPTにSpeakRecallを追加")} onPress={() => { void Linking.openURL(CHATGPT_APP_URL).catch(() => {}); }} />
         : <Text style={ui.note}>{t("会話からの保存は、ChatGPTにSpeakRecallを接続した人だけが使えます。")}</Text>}
+      <View style={{ gap: 10 }}>
+        {chatgptSteps.map((step, index) => <View key={step} accessible accessibilityLabel={`${index + 1}. ${t(step)}`} style={[ui.row, { gap: 12, alignItems: "flex-start" }]}>
+          <Text style={[ui.text, { fontWeight: "700", minWidth: 16 }]}>{index + 1}</Text><Text style={[ui.text, { flex: 1 }]}>{t(step)}</Text>
+        </View>)}
+      </View>
       <SaveSetting key={library.owner} />
     </>
   );
