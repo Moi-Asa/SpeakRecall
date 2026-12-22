@@ -41,6 +41,7 @@ import {
 import type { ReactNode } from "react";
 import { CelebrationLayer } from "../components/Celebration";
 import { openTour } from "../lib/guide";
+import { GuideRing } from "../components/GuideRing";
 import { ControlIcon } from "../components/ControlIcon";
 import { LearningRing } from "../components/LearningRing";
 
@@ -155,13 +156,13 @@ export default function NativeApp({ children }: { children: ReactNode }) {
           <View style={styles.icons}>
             {signedIn && (
               <>
-                <ControlIcon
+                <View><ControlIcon
                   label={t("学習記録")}
                   name={stats.today_completed ? "flame.fill" : "flame"}
                   fallback="♨"
                   active={stats.today_completed}
                   onPress={() => setPanel("stats")}
-                />
+                /><GuideRing id="streak" inset={3} /></View>
                 {pending.length + failed.length > 0 && <ControlIcon
                   label={t("教材の準備状況")}
                   name={
@@ -177,12 +178,12 @@ export default function NativeApp({ children }: { children: ReactNode }) {
                 />}
               </>
             )}
-            <ControlIcon
+            <View><ControlIcon
               label={t("アカウント")}
               name="person.crop.circle"
               fallback="◎"
               onPress={() => setPanel("account")}
-            />
+            /><GuideRing id="account" inset={3} /></View>
           </View>
         </View>
         {!ready || (signedIn && !lib.ready) ? (

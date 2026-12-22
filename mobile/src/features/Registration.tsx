@@ -20,7 +20,7 @@ import { ThinkingCapsule, useThinking } from "../components/Thinking";
 import { Segmented } from "../components/Segmented";
 import { MenuChoice } from "../components/MenuChoice";
 import { Button, Field, LinkButton, Notice, Sheet, ui } from "../components/ui";
-import { guideRef } from "../lib/guide";
+import { GuideRing } from "../components/GuideRing";
 import { openPro, suggestPro } from "../lib/proEntry";
 import { store } from "../lib/store";
 
@@ -267,7 +267,7 @@ export default function Registration() {
     <View style={ui.page}>
       <View style={[ui.row,{justifyContent:"space-between",flexWrap:"wrap"}]}>
         <Text accessibilityRole="header" style={ui.title}>{t("フレーズ追加")}</Text>
-        {stage !== "confirm" && <ChatGptButton />}
+        {stage !== "confirm" && <View><ChatGptButton /><GuideRing id="chatgpt" /></View>}
       </View>
       {stage === "saved" ? (
         <>
@@ -288,6 +288,7 @@ export default function Registration() {
       ) : (
         <>
           {stage === "input" && (
+            <View>
             <Segmented
               label={t("登録方法")}
               value={manual ? "manual" : "ai"}
@@ -302,6 +303,7 @@ export default function Registration() {
                 changed();
               }}
             />
+            <GuideRing id="mode" /></View>
           )}
           {spent && <QuotaNote quota={spent} />}
           {spent && store.available && lib.usage?.plan !== 'pro' && <LinkButton label={t("Proにする")} onPress={openPro} />}
@@ -318,8 +320,8 @@ export default function Registration() {
               </Text>
             )}
             {stage === "input" && !manual ? (
-              <View ref={guideRef.add} collapsable={false}>
               <Field
+                mark={<GuideRing id="input" inset={0} radius={12} />}
                 label={t("覚えたいフレーズ · 日本語 / 英語")}
                 placeholder="結局行かなかった"
                 value={aiInput}
@@ -330,7 +332,6 @@ export default function Registration() {
                   changed();
                 }}
               />
-              </View>
             ) : set && !manual ? (
               <View accessibilityLabel={t("{base} の言い換え", { base: set.base })} style={{ gap: 8 }}>
                 <Text style={ui.note}>{t("{base} の言い換え", { base: set.base })}</Text>
@@ -386,6 +387,7 @@ export default function Registration() {
             {stage === "input" && canChooseQuestion && (
               // One row: question type, plus a compact level menu only for paraphrase.
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <GuideRing id="kind" inset={0} />
                 <View style={{ flex: 1 }}>
                   <Segmented
                     label={t("設問の言語")}
@@ -451,7 +453,7 @@ export default function Registration() {
           </ScrollView>
           <Notice message={t(error)} />
           {upgrade && !!error && <LinkButton label={t("Proにする")} onPress={openPro} />}
-          {thinking ? <ThinkingCapsule label={t("準備中…")}/> : <GlassButton primary
+          {thinking ? <ThinkingCapsule label={t("準備中…")}/> : <View><GlassButton primary
             label={
               offerManual
                 ? t("手動で登録")
@@ -478,7 +480,7 @@ export default function Registration() {
               if (offerManual) useManual();
               else void (stage === "input" ? prepare() : save());
             }}
-          />}
+          /><GuideRing id="submit" radius={34} /></View>}
           <View style={ui.row}>
             <LinkButton
               label={

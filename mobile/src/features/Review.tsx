@@ -48,7 +48,7 @@ import {
 } from "../lib/checkpoint";
 import { useLibrary } from "../lib/library";
 import { Button, LinkButton, Notice, ui, colors, LoadingState, typography } from "../components/ui";
-import { guideRef } from "../lib/guide";
+import { GuideRing } from "../components/GuideRing";
 import { promptScale, answerScale } from "../../../shared/promptFit.ts";
 
 export function Practice({
@@ -260,6 +260,7 @@ export function Practice({
         {!scheduled&&<Text style={ui.note}>{t('個別練習')}</Text>}
       </View>
       <ContextHint id="review" enabled={state.phase==='prompt'}/>
+      <View style={{flex:1,minHeight:0}}>
       <ScrollView style={{flex:1,minHeight:0}} contentContainerStyle={[styles.question,viewportHeight<650&&styles.compactQuestion]} automaticallyAdjustKeyboardInsets>
         <MotionText key={questionKey}>
           {!!presentation.context&&<Text style={[styles.context,viewportHeight<650&&styles.compactContext]}>{presentation.context}</Text>}
@@ -283,6 +284,8 @@ export function Practice({
           }}/>}
         </View>}
       </ScrollView>
+      {scheduled&&<GuideRing id="question" inset={8} radius={24}/>}
+      </View>
       <View style={styles.dock}>
         <Notice message={t(error)}/>
         {pending.current&&Boolean(error)?<>
@@ -429,7 +432,7 @@ export default function Review({ onAdd }: { onAdd: () => void }) {
         <ContextHint id="navigation" enabled/>
         <Notice message={t(addError)} />
         <View style={styles.doneActions}>
-          <View ref={guideRef.sample} collapsable={false}><Button label={t("見本で始める")} loading={adding} disabled={!library.canWrite} onPress={()=>{void addSample();}} /></View>
+          <View><Button label={t("見本で始める")} loading={adding} disabled={!library.canWrite} onPress={()=>{void addSample();}} /><GuideRing id="sample" /></View>
           <Button quiet label={t("＋ フレーズ追加")} disabled={adding} onPress={onAdd} />
         </View>
       </View>

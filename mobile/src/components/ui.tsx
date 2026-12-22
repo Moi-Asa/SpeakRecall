@@ -104,14 +104,16 @@ export function Field({
   label,
   style,
   onFocus,onBlur,
+  mark,
   ...props
-}: TextInputProps & { label: string }) {
+}: TextInputProps & { label: string; /** Drawn over the input, not its label. */ mark?: ReactNode }) {
  useUiLanguage();
   const { width, height } = useWindowDimensions();
   const [focused,setFocused]=useState(false);
   return (
     <View style={ui.field}>
       <Text style={ui.label}>{t(label)}</Text>
+      <View>
       <TextInput
         accessibilityLabel={t(label)}
         multiline
@@ -128,6 +130,8 @@ export function Field({
         ]}
         {...props}
       />
+      {mark}
+      </View>
     </View>
   );
 }

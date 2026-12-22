@@ -580,13 +580,22 @@ h1 { margin: 0; font-size: clamp(32px, 8vw, 40px); font-weight: 700; line-height
 .review-done p { margin:8px 0; font-size:16px; color:var(--color-muted); }
 .review-done-actions { position:relative; display:grid; gap:10px; width:min(100%,480px); }
 .review-done .button { width:100%; }
-/* The first-run guide: a card and an outline over the real screens. */
-.guide-ring { position:fixed; z-index:30; pointer-events:none; box-sizing:border-box; border:3px solid var(--color-text); border-radius:30px; animation:guide-pulse 800ms ease-in-out infinite alternate; }
-@keyframes guide-pulse { from { opacity:.35; } }
-.guide-card { flex:none; width:min(100%,640px); margin:0 auto 12px; box-sizing:border-box; display:flex; align-items:center; gap:10px; padding:8px 8px 8px 16px; border:1px solid var(--color-control-border); border-radius:22px; background:var(--color-pressed); }
-.guide-card p { flex:1; margin:0; font-size:15px; line-height:1.4; font-weight:600; text-wrap:balance; word-break:auto-phrase; }
-.guide-next { min-height:44px; flex:none; min-width:72px; padding:0 16px; border:0; border-radius:22px; background:var(--color-text); color:var(--color-background); font-size:15px; font-weight:700; }
-@media (prefers-reduced-motion:reduce){ .guide-ring { animation:none; } }
+/* The first-run guide: a card above the real screen. The outline is drawn by the control it points at (Guide.tsx). */
+/* The glow is one colour animated on the page, so no control loses an animation of its own. */
+@property --guide-glow { syntax:"<color>"; inherits:true; initial-value:#fff; }
+.app:has(.guide-card) { --guide-glow:var(--color-text); animation:guide-glow 2.2s ease-in-out infinite; }
+@keyframes guide-glow { 50% { --guide-glow:color-mix(in srgb,var(--color-text) 40%,transparent); } }
+.guide-card { flex:none; width:min(100%,640px); margin:0 auto 12px; box-sizing:border-box; padding:10px 8px 6px 16px; border:1px solid var(--color-control-border); border-radius:22px; background:var(--color-pressed); }
+.guide-card p { min-height:42px; margin:0; padding-right:8px; display:grid; align-content:center; font-size:15px; line-height:21px; font-weight:600; word-break:auto-phrase; animation:guide-text 220ms ease-out; }
+/* Room for the outline beside a full-width control. */
+.app:has(.guide-card) .screen-viewport { margin-inline:-10px; padding-inline:10px; overflow:hidden auto; }
+.app:has(.guide-card) .screen-fit .screen-flow { height:auto; min-height:100%; }
+@keyframes guide-text { from { opacity:0; } }
+.guide-card > div { display:flex; align-items:center; gap:10px; }
+.guide-card > div > span { flex:1; color:var(--color-muted); font-size:13px; font-variant-numeric:tabular-nums; }
+.guide-next { min-height:40px; min-width:80px; padding:0 16px; border:0; border-radius:20px; background:var(--color-text); color:var(--color-background); font-size:15px; font-weight:700; }
+.app:has(.guide-card) .header { padding-block:max(12px,env(safe-area-inset-top,0px)) 8px; }
+@media (prefers-reduced-motion:reduce){ .guide-card p,.app:has(.guide-card) { animation:none; } }
 .registration-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; }
 .chatgpt-chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px; border:1px solid var(--glass-border); border-radius:999px; background:var(--glass-fill); color:var(--color-text); font-size:13px; font-weight:600; text-decoration:none; }
 .chatgpt-chip:active { background:var(--color-pressed); }

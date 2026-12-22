@@ -1,4 +1,5 @@
 import {NativeApiError} from '../lib/apiClient';
+import { GuideRing } from "../components/GuideRing";
 import {openPro,suggestPro} from '../lib/proEntry';
 import {uiText as t,useUiLanguage} from "../lib/uiLanguage";
 import { useEffect, useRef, useState } from "react";
@@ -29,7 +30,7 @@ export default function VoiceAnswer(props: Props) {
   const [module] = useState(deviceSpeechModule);
   if (!module)
     return <Text style={[ui.note,{textAlign:'center'}]}>{t("この端末では音声認識を使えません。声に出して、自分で評価してください。")}</Text>;
-  return <DeviceVoiceAnswer {...props} module={module} />;
+  return <View><DeviceVoiceAnswer {...props} module={module} /><GuideRing id="voice" radius={24} /></View>;
 }
 function DeviceVoiceAnswer({
   cardId,
